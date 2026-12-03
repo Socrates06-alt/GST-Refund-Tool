@@ -65,14 +65,20 @@ def read_gstr1_json(path):
         return round(t,2),round(g,2),round(c,2),round(s,2)
     for b in j.get('b2b',[]):
         for i in b['inv']:
-            t,g,c,s=tot(i['itms']); out.append(dict(ostype='B2B',oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s))
+            t,g,c,s=tot(i['itms']); out.append(dict(ostype='B2B',ctin=b.get('ctin'),oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s))
     for b in j.get('b2cl',[]):
         for i in b['inv']:
             t,g,c,s=tot(i['itms']); out.append(dict(ostype='B2C-Large',oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s))
+    for sec,kind in (('b2ba','B2B'),('b2cla','B2C-Large')):   # amended invoices: original number [oinum], amended number [inum]
+        for b in j.get(sec,[]):
+            for i in b['inv']:
+                t,g,c,s=tot(i['itms'])
+                out.append(dict(ostype=kind,ctin=b.get('ctin'),oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s,
+                                amend_of=(kind,b.get('ctin'),norm(i.get('oinum',''))),amend_orig=str(i.get('oinum','')).strip()))
     for b in j.get('cdnr',[]):
         for nt in b['nt']:
             t,g,c,s=tot(nt['itms']); out.append(dict(ostype='B2B',oinum=str(nt['nt_num']).strip(),idt=pdt(nt['nt_dt']),oval=t,oiamt=g,ocamt=c,osamt=s,dtype='Credit Note' if nt.get('ntty')=='C' else 'Debit Note'))
-    for sec,label in (('cdnur','credit/debit notes to unregistered buyers'),('exp','exports'),('nil','nil-rated / exempt supplies'),('at','advances received'),('txpd','advances adjusted'),('b2ba','amended B2B invoices'),('b2cla','amended B2C-Large invoices'),('cdnra','amended credit/debit notes'),('expa','amended exports')):
+    for sec,label in (('cdnur','credit/debit notes to unregistered buyers'),('exp','exports'),('nil','nil-rated / exempt supplies'),('at','advances received'),('txpd','advances adjusted'),('b2csa','amended B2C-Small summary'),('cdnra','amended credit/debit notes'),('expa','amended exports')):
         if j.get(sec):
             excluded.append(dict(src='GSTR-1 '+sec,inum='(section)',idt=None,val=0,iamt=0,camt=0,samt=0,reason='GSTR-1 has %s - this tool does not read this section yet, CA decision'%label))
     if j.get('b2cs'):
@@ -236,6 +242,13 @@ def build(gstin,f,t,files2b,filesg1,notes='skip'):
         if g and g!=gstin: msgs.append('GSTR-1 %s belongs to GSTIN %s, not %s'%(p.split('/')[-1],g,gstin))
         if fp in seen_fp: msgs.append('Two GSTR-1 files for the same period %s'%fp)
         seen_fp.add(fp); out+=a; exc+=b
+    base=[r for r in out if 'amend_of' not in r]; late=[r for r in out if 'amend_of' in r]; out=base
+    for a in late:   # an amended sale replaces its original; if the original is not in the uploaded files, the CA decides
+        k,ct,no=a['amend_of']
+        hit=[r for r in out if r['ostype']==k and norm(r['oinum'])==no and (ct is None or r.get('ctin') in (None,ct))]
+        if len(hit)==1: out[out.index(hit[0])]=a
+        else: exc.append(dict(src='GSTR-1 amendment',inum=a['oinum'],idt=a['idt'],val=a['oval'],iamt=a['oiamt'],camt=a['ocamt'],samt=a['osamt'],
+            reason='Amended sales invoice (replaces %s) - original not found in the uploaded GSTR-1 files, CA decision'%a['amend_orig']))
     if notes=='skip':   # CA instruction: credit/debit notes are not entered in Statement 1A
         skipped=[r for r in inward if 'dtype' in r]+[r for r in out if 'dtype' in r]
         inward=[r for r in inward if 'dtype' not in r]; out=[r for r in out if 'dtype' not in r]
