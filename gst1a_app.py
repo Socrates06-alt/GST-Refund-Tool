@@ -3,6 +3,14 @@ import os, tempfile, uuid, io
 from flask import Flask, request, send_file, render_template_string, abort
 import gst1a
 app=Flask(__name__); STORE={}
+PASSWORD=os.environ.get('APP_PASSWORD')   # set this on the server; when empty (running on your own computer) no login is asked
+@app.before_request
+def need_login():
+    if PASSWORD:
+        au=request.authorization
+        if not au or au.password!=PASSWORD:
+            from flask import Response
+            return Response('Login required',401,{'WWW-Authenticate':'Basic realm="GST tool"'})
 PAGE='''<!doctype html><meta charset=utf-8><title>Statement 1A tool</title>
 <style>body{font:16px system-ui;max-width:860px;margin:30px auto;padding:0 16px;color:#222}h1{font-size:24px}
 .box{border:2px dashed #888;border-radius:10px;padding:24px;text-align:center;background:#fafafa}
@@ -42,4 +50,4 @@ def dl(k,kind):
     if kind=='xlsx':
         b=io.BytesIO(); p=os.path.join(tempfile.mkdtemp(),'x.xlsx'); gst1a.to_excel(r,p); return send_file(p,download_name=name+'.xlsx',as_attachment=True)
     abort(404)
-if __name__=='__main__': app.run(port=5050)
+if __name__=='__main__': app.run(host='127.0.0.1',port=5050)

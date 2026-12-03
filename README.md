@@ -11,3 +11,9 @@ Run the upload screen:
 
 Status: old Statement 1A format (utility v2.0). Not yet tested on the portal; new format (from 1 Dec 2026) not yet added.
 Do not commit client files (GSTR-2B, GSTR-1, generated JSON).
+
+## Hosting (Render)
+Build command: `pip install -r requirements.txt`
+Start command: `gunicorn gst1a_app:app --workers 1 --timeout 120`
+Environment variable: `APP_PASSWORD` = a long password (the page then asks for a login; username can be anything).
+Keep the repository private. Uploaded files are processed in temporary storage; do not rely on the server to keep them.

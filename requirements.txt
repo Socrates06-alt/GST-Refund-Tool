@@ -1,0 +1,4 @@
+flask
+python-calamine
+openpyxl
+gunicorn
