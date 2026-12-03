@@ -22,7 +22,7 @@ def rows_of(wb,name,start=6):
     try: return [x for x in wb.get_sheet_by_name(name).to_python()[start:] if str(x[0]).strip()]
     except Exception: return []
 # ---------- readers ----------
-def read_2b(path):
+def read_2b_xlsx(path):
     wb=W.from_path(path); inward=[]; excluded=[]
     def add(src,x,stin,inum,idt,rcm,val,ig,cg,sg,itc,typ=None):
         r=dict(src=src,stin=stin,inum=inum,idt=idt,rcm=rcm,val=val,iamt=ig,camt=cg,samt=sg,itc=itc,typ=typ)
@@ -51,7 +51,7 @@ def read_2b(path):
         if str(a['row']['itc']).strip().lower()=='yes': inward.append(a['row'])
         else: excluded.append(dict(a['row'],reason='Amended invoice, ITC availability = %s'%a['row']['itc']))
     return inward,excluded
-def read_gstr1(path):
+def read_gstr1_json(path):
     j=json.load(open(path)); out=[]; excluded=[]
     def tot(itms):
         t=g=c=s=0.0
@@ -70,6 +70,104 @@ def read_gstr1(path):
     if j.get('b2cs'):
         excluded.append(dict(src='GSTR-1 B2CS',inum='(summary)',idt=None,val=round(sum(x.get('txval',0) for x in j['b2cs']),2),iamt=0,camt=0,samt=0,reason='B2C small is only a summary in GSTR-1 (no invoice numbers) - CA decision'))
     return out,excluded,j.get('gstin'),j.get('fp')
+
+def _d(x):
+    if isinstance(x,(dt.datetime,)): return x.date()
+    if isinstance(x,dt.date): return x
+    return pdt(x)
+def read_2b_json(path):
+    """GSTR-2B JSON from the portal (data.docdata.b2b / cdnr / b2ba / isd / impg / impgsez)."""
+    j=json.load(open(path)); dd=(j.get('data') or j).get('docdata') or {}
+    inward=[]; excluded=[]
+    def put(src,stin,x,rcm,typ=None):
+        tx=x.get('txval'); ig=x.get('igst'); cg=x.get('cgst'); sg=x.get('sgst')
+        if tx is None and x.get('items'):
+            tx=sum(i.get('txval',0) for i in x['items']); ig=sum(i.get('igst',0) for i in x['items']); cg=sum(i.get('cgst',0) for i in x['items']); sg=sum(i.get('sgst',0) for i in x['items'])
+        r=dict(src=src,stin=stin,inum=str(x.get('inum') or x.get('ntnum')).strip(),idt=pdt(x.get('dt')),rcm=str(x.get('rev','N')).upper()=='Y',
+               val=n(tx),iamt=n(ig),camt=n(cg),samt=n(sg),itc=('Yes' if str(x.get('itcavl','Y')).upper()=='Y' else 'No'),typ=typ)
+        return r
+    def sink(r,note=None):
+        if note: r['dtype']=note
+        if r['itc']=='Yes': inward.append(r)
+        else: excluded.append(dict(r,reason='2B says ITC availability = No'))
+    for b in dd.get('b2b',[]):
+        for x in b.get('inv',[]): sink(put('B2B',b['ctin'],x,None))
+    amend=[]
+    for b in dd.get('b2ba',[]):
+        for x in b.get('inv',[]):
+            amend.append(((b['ctin'],norm(x.get('oinum',''))),put('B2BA',b['ctin'],x,None)))
+    for b in dd.get('cdnr',[]):
+        for x in b.get('nt',[]):
+            t=str(x.get('typ') or x.get('ntty') or 'C').upper()
+            sink(put('CDNR',b['ctin'],x,None),'Credit Note' if t.startswith('C') else 'Debit Note')
+    for b in dd.get('isd',[]):
+        for x in b.get('doclist',[b]):
+            excluded.append(dict(src='ISD',stin=str(b.get('ctin','')),inum=str(x.get('docnum','')),idt=pdt(x.get('docdt')),val=0,iamt=n(x.get('igst')),camt=n(x.get('cgst')),samt=n(x.get('sgst')),
+                reason='ISD credit - has no taxable value, Statement 1A treatment needs CA confirmation'))
+    for name,key in (('IMPG','impg'),('IMPGSEZ','impgsez')):
+        for x in dd.get(key,[]):
+            excluded.append(dict(src=name,stin=str(x.get('ctin','')),inum=str(x.get('benum') or x.get('boenum') or ''),idt=None,val=0,iamt=0,camt=0,samt=0,
+                reason='Import / SEZ bill of entry - type mapping in Statement 1A needs CA confirmation'))
+    for key,r in amend:
+        for h in [q for q in inward if (q['stin'],norm(q['inum']))==key]: inward.remove(h)
+        if r['itc']=='Yes': inward.append(r)
+        else: excluded.append(dict(r,reason='Amended invoice, ITC availability = No'))
+    return inward,excluded
+def read_2b(path):
+    return read_2b_json(path) if path.lower().endswith('.json') else read_2b_xlsx(path)
+def read_gstr1_xlsx(path,own_state=None):
+    """GSTR-1 Excel (sheets b2b, b2cl, cdnr). Uses tax-amount columns if present, otherwise computes them from rate and place of supply."""
+    wb=W.from_path(path); out=[]; excluded=[]; warn=[]
+    def find(hdr,*keys):
+        for i,h in enumerate(hdr):
+            hl=str(h).lower()
+            if any(k in hl for k in keys): return i
+    for sh in wb.sheet_names:
+        low=sh.lower().strip()
+        kind={'b2b':'B2B','b2cl':'B2C-Large','cdnr':'NOTE'}.get(low)
+        if not kind: continue
+        rows=wb.get_sheet_by_name(sh).to_python()
+        hi=next((i for i,r in enumerate(rows[:15]) if any(('invoice number' in str(c).lower() or 'note number' in str(c).lower() or 'note/refund voucher number' in str(c).lower()) for c in r)),None)
+        if hi is None: continue
+        h=rows[hi]
+        c_no=find(h,'invoice number','note/refund voucher number','note number'); c_dt=find(h,'invoice date','note/refund voucher date','note date')
+        c_tx=find(h,'taxable value'); c_ig=find(h,'integrated tax'); c_cg=find(h,'central tax'); c_sg=find(h,'state/ut tax','state tax','state/union'); c_rt=find(h,'rate')
+        c_pos=find(h,'place of supply'); c_ty=find(h,'document type','note type')
+        inv={}
+        for r in rows[hi+1:]:
+            if not str(r[c_no]).strip() or str(r[c_no]).strip().lower().startswith('total'): continue
+            key=str(r[c_no]).strip(); d=_d(r[c_dt]); tx=n(r[c_tx]) if c_tx is not None else 0
+            if c_ig is not None or c_cg is not None:
+                ig=n(r[c_ig]) if c_ig is not None else 0; cg=n(r[c_cg]) if c_cg is not None else 0; sg=n(r[c_sg]) if c_sg is not None else cg
+            else:
+                rate=n(r[c_rt]) if c_rt is not None else 0; pos=str(r[c_pos]).strip()[:2] if c_pos is not None else ''
+                tax=round(tx*rate/100,2)
+                if own_state and pos and pos!=own_state: ig,cg,sg=tax,0,0
+                else: ig,cg,sg=0,round(tax/2,2),round(tax/2,2)
+                warn.append(sh)
+            e=inv.setdefault(key,dict(ostype=kind if kind!='NOTE' else 'B2B',oinum=key,idt=d,oval=0,oiamt=0,ocamt=0,osamt=0))
+            if kind=='NOTE': e['dtype']='Debit Note' if (c_ty is not None and str(r[c_ty]).strip().upper().startswith('D')) else 'Credit Note'
+            e['oval']=round(e['oval']+tx,2); e['oiamt']=round(e['oiamt']+ig,2); e['ocamt']=round(e['ocamt']+cg,2); e['osamt']=round(e['osamt']+sg,2)
+        out+=list(inv.values())
+    if warn: excluded.append(dict(src='GSTR-1 Excel',inum='(tax amounts)',idt=None,val=0,iamt=0,camt=0,samt=0,
+        reason='Excel has no tax-amount columns; tax was calculated from rate and place of supply - compare with GSTR-1 JSON'))
+    return out,excluded
+def read_gstr1(path,own_state=None):
+    if path.lower().endswith('.json'): return read_gstr1_json(path)
+    o,e=read_gstr1_xlsx(path,own_state)
+    from collections import Counter
+    c=Counter('%02d%d'%(r['idt'].month,r['idt'].year) for r in o if r['idt'])
+    return o,e,None,(c.most_common(1)[0][0] if c else None)
+def classify(path):
+    """Look inside a file: returns ('2B'|'1', gstin, period)."""
+    if path.lower().endswith('.json'):
+        j=json.load(open(path))
+        if 'docdata' in (j.get('data') or {}) or 'docdata' in j:
+            d=j.get('data') or j; return '2B',d.get('gstin'),d.get('rtnprd')
+        return '1',j.get('gstin'),j.get('fp')
+    wb=W.from_path(path)
+    if 'Read me' in wb.sheet_names: g,p=detect_2b(path); return '2B',g,p
+    o,e,g,fp=read_gstr1(path); return '1',g,fp
 # ---------- checks ----------
 def check_header(gstin,f,t):
     e=[]
@@ -123,8 +221,8 @@ def build(gstin,f,t,files2b,filesg1,notes='skip'):
         a,b=read_2b(p); inward+=a; exc+=b
     seen_fp=set()
     for p in filesg1:
-        a,b,g,fp=read_gstr1(p)
-        if g!=gstin: msgs.append('GSTR-1 %s belongs to GSTIN %s, not %s'%(p.split('/')[-1],g,gstin))
+        a,b,g,fp=read_gstr1(p,gstin[:2])
+        if g and g!=gstin: msgs.append('GSTR-1 %s belongs to GSTIN %s, not %s'%(p.split('/')[-1],g,gstin))
         if fp in seen_fp: msgs.append('Two GSTR-1 files for the same period %s'%fp)
         seen_fp.add(fp); out+=a; exc+=b
     if notes=='skip':   # CA instruction: credit/debit notes are not entered in Statement 1A
@@ -187,15 +285,17 @@ def run_files(paths):
     """paths: list of uploaded files. Returns dict with gstin, f, t, inward, out, exc, errs, notes, json, ignored"""
     f2b=[];fg1=[];info=[];ids=set();p2=[];p1=[]
     for p in paths:
-        if p.lower().endswith('.xlsx'): g,fp=detect_2b(p); f2b.append(p); p2.append(fp); info.append(('GSTR-2B',os.path.basename(p),g,fp))
-        elif p.lower().endswith('.json'): g,fp=detect_g1(p); fg1.append(p); p1.append(fp); info.append(('GSTR-1',os.path.basename(p),g,fp))
-        else: continue
-        ids.add(g)
+        if not p.lower().endswith(('.xlsx','.json')): continue
+        kind,g,fp=classify(p)
+        if kind=='2B': f2b.append(p); p2.append(fp); info.append(('GSTR-2B',os.path.basename(p),g,fp))
+        else: fg1.append(p); p1.append(fp); info.append(('GSTR-1',os.path.basename(p),g or '(not in Excel)',fp))
+        if g: ids.add(g)
     msgs=[]
     if len(ids)>1: msgs.append('The files belong to different GSTINs: %s'%', '.join(sorted(map(str,ids))))
     if not f2b: msgs.append('No GSTR-2B (.xlsx) file uploaded')
     if not fg1: msgs.append('No GSTR-1 (.json) file uploaded')
-    if sorted(p1)!=sorted(p2) and f2b and fg1: msgs.append('GSTR-2B months %s and GSTR-1 months %s do not match'%(sorted(p2),sorted(p1)))
+    if None in p1+p2: msgs.append('Could not work out the month of one of the files')
+    elif sorted(p1)!=sorted(p2) and f2b and fg1: msgs.append('GSTR-2B months %s and GSTR-1 months %s do not match'%(sorted(p2),sorted(p1)))
     allp=sorted(set(p1+p2),key=lambda s:(s[2:],s[:2]))
     if msgs or not allp: return dict(info=info,errs=[('-','files','',m) for m in msgs],inward=[],out=[],exc=[],json=None,ignored=0)
     gstin=ids.pop(); f,t=allp[0],allp[-1]

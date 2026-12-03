@@ -11,8 +11,8 @@ table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #
 .ok{background:#e7f6ec;border:1px solid #2e9e5b;padding:10px;border-radius:6px}.bad{background:#fdeaea;border:1px solid #c0392b;padding:10px;border-radius:6px}.note{background:#fff7e0;border:1px solid #d9a400;padding:10px;border-radius:6px;margin-top:8px}</style>
 <h1>Statement 1A tool</h1>
 <form method=post enctype=multipart/form-data><div class=box>
-<p><b>1. GSTR-2B</b> Excel file(s) (.xlsx) - one per month<br><input type=file name=files multiple accept=".xlsx" required></p>
-<p><b>2. GSTR-1</b> JSON file(s) (.json) - one per month<br><input type=file name=files multiple accept=".json" required></p>
+<p><b>1. GSTR-2B</b> file(s) - Excel or JSON, one per month<br><input type=file name=files multiple accept=".xlsx,.json" required></p>
+<p><b>2. GSTR-1</b> file(s) - JSON or Excel, one per month<br><input type=file name=files multiple accept=".xlsx,.json" required></p>
 <p><button>Check and create files</button></p></div></form>
 {% if r %}<h2>Result</h2>
 <table><tr><th>File</th><th>Name</th><th>GSTIN</th><th>Month</th></tr>{% for i in r.info %}<tr><td>{{i[0]}}</td><td>{{i[1]}}</td><td>{{i[2]}}</td><td>{{i[3]}}</td></tr>{% endfor %}</table>
