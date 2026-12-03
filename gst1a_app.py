@@ -15,7 +15,7 @@ PAGE='''<!doctype html><meta charset=utf-8><title>Statement 1A tool</title>
 <style>body{font:16px system-ui;max-width:860px;margin:30px auto;padding:0 16px;color:#222}h1{font-size:24px}
 .box{border:2px dashed #888;border-radius:10px;padding:24px;text-align:center;background:#fafafa}
 button,a.b{background:#1a56db;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:16px;text-decoration:none;display:inline-block;margin:4px}
-table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;font-size:14px}
+details{margin:8px 0}summary{cursor:pointer;padding:6px;background:#f1f5fb;border-radius:4px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;font-size:14px}
 .ok{background:#e7f6ec;border:1px solid #2e9e5b;padding:10px;border-radius:6px}.bad{background:#fdeaea;border:1px solid #c0392b;padding:10px;border-radius:6px}.note{background:#fff7e0;border:1px solid #d9a400;padding:10px;border-radius:6px;margin-top:8px}</style>
 <h1>Statement 1A tool</h1>
 <form method=post enctype=multipart/form-data><div class=box>
@@ -30,7 +30,15 @@ table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #
 {% elif r.json %}<div class=ok><b>All checks passed.</b></div>{% endif %}
 {% if r.gstin %}<p>{% if r.json %}<a class=b href="/dl/{{k}}/json">Download JSON</a>{% endif %}<a class=b href="/dl/{{k}}/xlsx">Download Excel</a></p>{% endif %}
 {% if r.ignored %}<div class=note>{{r.ignored}} credit/debit note(s) ignored, as per the CA.</div>{% endif %}
-{% if r.exc %}<div class=note><b>{{r.exc|length}} item(s) the tool cannot place</b> (listed in the Excel, sheet "Check results"):<ul>{% for e in r.exc[:30] %}<li>{{e.get('src')}} {{e.get('inum')}} - {{e.get('reason')}}</li>{% endfor %}</ul></div>{% endif %}
+{% if r.groups %}<h2>For the CA to review ({{r.exc|length}} item{{'s' if r.exc|length!=1 else ''}} not entered in Statement 1A)</h2>
+<p>These are not in the JSON. The Excel file has the same list on the sheet <b>"For CA review"</b>, with a column for the CA's decision.</p>
+<table><tr><th>Source sheet</th><th>What it is</th><th>Rows</th><th>Taxable value</th><th>Question for the CA</th></tr>
+{% for sh,L in r.groups.items() %}<tr><td><b>{{sh}}</b></td><td>{{L[0].kind}}</td><td>{{L|length}}</td><td>{{ '{:,.2f}'.format(L|sum(attribute='val_n')) }}</td><td>{{L[0].ask}}</td></tr>{% endfor %}</table>
+{% for sh,L in r.groups.items() %}<details><summary><b>{{sh}}</b> - {{L|length}} row(s)</summary>
+<p><i>Would go in Statement 1A as:</i> {{L[0].one_a or '-'}}</p>
+<table><tr><th>GSTIN</th><th>Document</th><th>Date</th><th>Taxable</th><th>Tax</th><th>What happened</th></tr>
+{% for d in L[:100] %}<tr><td>{{d.stin}}</td><td>{{d.inum}}{% if d.orig_inum %} <small>(was {{d.orig_inum}})</small>{% endif %}</td><td>{{d.idt.strftime('%d-%m-%Y') if d.idt else ''}}</td><td>{{ '{:,.2f}'.format(d.val) if d.val is not none else '-' }}</td><td>{{ '{:,.2f}'.format(d.tax_n) }}</td><td>{{d.action}}{% if d.note %}. {{d.note}}{% endif %}</td></tr>{% endfor %}</table>
+{% if L|length>100 %}<p>... and {{L|length-100}} more in the Excel file.</p>{% endif %}</details>{% endfor %}{% endif %}
 {% endif %}'''
 @app.route('/',methods=['GET','POST'])
 def home():
@@ -41,6 +49,10 @@ def home():
     try: r=gst1a.run_files(paths)
     except Exception as e: r=dict(info=[],errs=[('-','files','','Could not read the files: %s'%e)],inward=[],out=[],exc=[],json=None,ignored=0)
     k=uuid.uuid4().hex[:8]; STORE[k]=r
+    G=gst1a.review_groups(r) if r.get('exc') else {}
+    for L in G.values():
+        for d in L: d['val_n']=d['val'] or 0; d['tax_n']=gst1a._tax(d)
+    r=dict(r,groups=G)
     return render_template_string(PAGE,r=type('R',(),r)(),k=k)
 @app.route('/dl/<k>/<kind>')
 def dl(k,kind):

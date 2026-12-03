@@ -22,6 +22,86 @@ def rows_of(wb,name,start=6):
     try: return [x for x in wb.get_sheet_by_name(name).to_python()[start:] if str(x[0]).strip()]
     except Exception: return []
 # ---------- readers ----------
+
+# ---------- sheets that are read in full and flagged for the CA ----------
+REVIEW_SHEETS={   # sheet: (first data row index, what it is, where it would go in Statement 1A, question for the CA)
+ 'B2B-CDNR':(6,'Credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','CA said ignore notes. Still right for this note?'),
+ 'B2B-CDNRA':(7,'Amended credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','CA said ignore notes. Still right for this amendment?'),
+ 'B2B-DNR':(6,'Debit note from a supplier','"Type of Document" = Debit Note','CA said ignore notes. Still right for this debit note?'),
+ 'B2B-DNRA':(7,'Amended debit note from a supplier','"Type of Document" = Debit Note','CA said ignore notes. Still right for this amendment?'),
+ 'ISD':(6,'Credit passed down by an Input Service Distributor','"Type of Inward Supply" = Inward Supplies from ISD','The 2B gives no taxable value but the form needs one. Include? If yes, what taxable value to enter?'),
+ 'ISDA':(7,'Amended ISD credit','"Type of Inward Supply" = Inward Supplies from ISD','Same as ISD: include? what taxable value?'),
+ 'IMPG':(6,'Import of goods from outside India (bill of entry)','No matching choice in "Type of Inward Supply"','Does an import belong in Statement 1A at all? (It may belong only in Annexure-B.)'),
+ 'IMPGA':(6,'Amended import of goods from outside India','No matching choice in "Type of Inward Supply"','Same as IMPG: does it belong in Statement 1A?'),
+ 'IMPGSEZ':(6,'Goods bought from an SEZ unit (bill of entry)','"Type of Inward Supply" = Import of Goods from SEZ to DTA, with Port Code','Include in the claim? If yes, the tool can place it.'),
+ 'IMPGSEZA':(6,'Amended goods bought from an SEZ unit','"Type of Inward Supply" = Import of Goods from SEZ to DTA, with Port Code','Include in the claim? If yes, the tool can place it.'),
+ 'ECO':(6,'Purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
+ 'ECOA':(7,'Amended purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
+}
+JMAP={'cdnr':'B2B-CDNR','cdnra':'B2B-CDNRA','dnr':'B2B-DNR','dnra':'B2B-DNRA','b2bdnr':'B2B-DNR','b2bdnra':'B2B-DNRA','isd':'ISD','isda':'ISDA','impg':'IMPG','impga':'IMPGA',
+      'impgsez':'IMPGSEZ','impgseza':'IMPGSEZA','eco':'ECO','ecoa':'ECOA'}
+def _entry(sheet,**f):
+    info=REVIEW_SHEETS.get(sheet,(0,sheet,'','Ask the CA',))
+    e=dict(src=sheet,side='Purchase',kind=info[1],one_a=info[2],ask=info[3],stin='',name='',inum='',orig_inum='',idt=None,val=None,iamt=None,camt=None,samt=None,
+           cess=None,itc='',port='',period='',doc_type='',raw='',note='',reason='')
+    e.update(f); return e
+def review_rows(wb,sheet):
+    """Read one 2B sheet by its own headers. Returns flagged entries (nothing is placed in Statement 1A from here)."""
+    start=REVIEW_SHEETS[sheet][0]; rows=wb.get_sheet_by_name(sheet).to_python(); out=[]
+    ncol=max((len(r) for r in rows),default=0)
+    lab=['']*ncol
+    for r in rows[4:start]:
+        for j,c in enumerate(r):
+            t=str(c).strip()
+            if t: lab[j]=(lab[j]+' '+t).strip()
+    low=[l.lower() for l in lab]
+    def first(rx,lim=None):
+        for j,l in enumerate(low):
+            if re.search(rx,l) and (lim is None or j<lim): return j
+    def last(rx,lim):
+        k=[j for j,l in enumerate(low) if re.search(rx,l) and j<lim]
+        return k[-1] if k else None
+    cT=first(r'taxable value'); cI=first(r'integrated'); cC=first(r'central'); cS=first(r'state/ut tax'); cX=first(r'cess')
+    amb = cT is not None and cT==cI     # header cells overlap in this template - amounts cannot be trusted
+    lim=min([x for x in (cT,cI,cC) if x is not None],default=ncol)
+    cG=first(r'gstin of'); cN=first(r'trade/legal name'); cNo=last(r'(document|note|details)\s*number',lim+1); cDt=last(r'((document|note|details)\s*date|^date$)',lim+1)
+    cO=first(r'(document|note|details)\s*number'); cItc=first(r'itc availability|eligibility of itc'); cP=first(r'port code'); cR=first(r'^reason'); cPer=first(r'period'); cTy=first(r'note type|document type')
+    g=lambda r,j: (r[j] if j is not None and j<len(r) else '')
+    for r in rows[start:]:
+        if not any(str(c).strip() for c in r): continue
+        raw='; '.join('%s: %s'%(lab[j] or ('col %d'%j),str(c).strip()) for j,c in enumerate(r) if str(c).strip() and str(c).strip().upper()!='NA')
+        e=_entry(sheet,stin=str(g(r,cG)).strip(),name=str(g(r,cN)).strip(),inum=str(g(r,cNo)).strip(),idt=pdt(g(r,cDt)) if str(g(r,cDt)).strip() else None,
+                 itc=str(g(r,cItc)).strip(),port=str(g(r,cP)).strip(),period=str(g(r,cPer)).strip(),doc_type=str(g(r,cTy)).strip(),raw=raw,reason=str(g(r,cR)).strip())
+        if cO is not None and cO!=cNo and str(g(r,cO)).strip()!=e['inum']: e['orig_inum']=str(g(r,cO)).strip()
+        if sheet in ('ISD','ISDA'): e['note']='The 2B gives no taxable value for ISD credits'
+        if amb: e['note']='Amounts not read: this sheet\'s headers overlap, see "Raw values"'
+        else:
+            e['val']=n(g(r,cT)) if cT is not None else None
+            e['iamt']=n(g(r,cI)) if cI is not None else None; e['camt']=n(g(r,cC)) if cC is not None else None
+            e['samt']=n(g(r,cS)) if cS is not None else None; e['cess']=n(g(r,cX)) if cX is not None else None
+        out.append(e)
+    return out
+def _leaves(x,inh):
+    if isinstance(x,list):
+        for y in x: yield from _leaves(y,inh)
+    elif isinstance(x,dict):
+        inh=dict(inh,**{k:v for k,v in x.items() if k in('ctin','trdnm','gstin','supfildt','supprd') and not isinstance(v,(list,dict))})
+        kids=[k for k,v in x.items() if isinstance(v,list) and v and isinstance(v[0],dict)]
+        if kids:
+            for k in kids: yield from _leaves(x[k],inh)
+        else: yield dict(inh,**x)
+def review_json(sheet,v):
+    out=[]
+    for x in _leaves(v,{}):
+        pick=lambda *ks: next((x[k] for k in ks if x.get(k) not in (None,'')),None)
+        d=pick('dt','ntdt','docdt','bedt','boedt','idt'); no=pick('inum','ntnum','docnum','boenum','benum','num')
+        out.append(_entry(sheet,stin=str(pick('ctin','gstin','isdgstin') or ''),name=str(pick('trdnm') or ''),inum=str(no or ''),orig_inum=str(pick('oinum','oboenum') or ''),
+            idt=pdt(d) if d else None,val=n(pick('txval','assamt')) if pick('txval','assamt') is not None else None,iamt=n(x.get('igst')) if 'igst' in x else None,
+            camt=n(x.get('cgst')) if 'cgst' in x else None,samt=n(x.get('sgst')) if 'sgst' in x else None,cess=n(x.get('cess')) if 'cess' in x else None,
+            itc=('Yes' if str(pick('itcavl','itcelg') or '').upper() in('Y','YES') else ('No' if pick('itcavl','itcelg') else '')),port=str(pick('portcode','pcode') or ''),
+            period=str(pick('supprd') or ''),doc_type=str(pick('typ','ntty','doctyp') or ''),raw='; '.join('%s: %s'%(k,v) for k,v in x.items() if not isinstance(v,(list,dict)))))
+    return out
+
 def read_2b_xlsx(path):
     wb=W.from_path(path); inward=[]; excluded=[]
     def add(src,x,stin,inum,idt,rcm,val,ig,cg,sg,itc,typ=None):
@@ -33,19 +113,15 @@ def read_2b_xlsx(path):
     for x in rows_of(wb,'B2BA'):   # original inv no [0], original date [1], gstin [2], revised inv [4], revised date [6]
         amend.append(dict(orig=(str(x[2]).strip(),norm(x[0])),row=dict(src='B2BA',stin=str(x[2]).strip(),inum=str(x[4]).strip(),idt=pdt(x[6]),rcm=str(x[9]).strip().lower()=='yes',
             val=n(x[10]),iamt=n(x[11]),camt=n(x[12]),samt=n(x[13]),itc=x[23],typ=None)))
-    for x in rows_of(wb,'ISD'):     # ISD credits carry no taxable value - treatment in Statement 1A needs CA confirmation
-        excluded.append(dict(src='ISD',stin=str(x[0]).strip(),inum=str(x[3]).strip(),idt=pdt(x[4]),val=0,iamt=n(x[7]),camt=n(x[8]),samt=n(x[9]),
-            reason='ISD credit - has no taxable value, Statement 1A treatment needs CA confirmation'))
-    for name in ('IMPG','IMPGSEZ'):
-        for x in rows_of(wb,name):
-            excluded.append(dict(src=name,stin=str(x[0]),inum=str(x[2] if name=='IMPG' else x[4]),idt=None,val=0,iamt=0,camt=0,samt=0,
-                reason='Import / SEZ bill of entry - type mapping in Statement 1A needs CA confirmation'))
     for x in rows_of(wb,'B2B-CDNR',start=6):   # credit/debit notes become their own rows (the form has a document type for them)
         ty=str(x[3]).strip().lower()
         if str(x[0]).strip() and ty in ('credit note','debit note'):
-            add('CDNR',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[5]),str(x[8]).strip().lower()=='yes',n(x[9]),n(x[10]),n(x[11]),n(x[12]),x[22])
-            r=(inward[-1] if str(x[22]).strip().lower()=='yes' else excluded[-1]); r['dtype']='Credit Note' if ty=='credit note' else 'Debit Note'
-    handled={'Read me','ITC Available','ITC not available','ITC Reversal','ITC Rejected','B2B','B2BA','B2B-CDNR','ISD','IMPG','IMPGSEZ'}
+            if str(x[22]).strip().lower()=='yes':   # entered only if the notes switch is on; flagged for the CA either way (see review rows below)
+                add('CDNR',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[5]),str(x[8]).strip().lower()=='yes',n(x[9]),n(x[10]),n(x[11]),n(x[12]),x[22])
+                inward[-1]['dtype']='Credit Note' if ty=='credit note' else 'Debit Note'
+    handled={'Read me','ITC Available','ITC not available','ITC Reversal','ITC Rejected','B2B','B2BA'}|set(REVIEW_SHEETS)
+    for name in REVIEW_SHEETS:
+        if name in wb.sheet_names: excluded+=review_rows(wb,name)
     for name in wb.sheet_names:
         if name in handled: continue
         k=len(rows_of(wb,name,start=6))
@@ -77,7 +153,7 @@ def read_gstr1_json(path):
                                 amend_of=(kind,b.get('ctin'),norm(i.get('oinum',''))),amend_orig=str(i.get('oinum','')).strip()))
     for b in j.get('cdnr',[]):
         for nt in b['nt']:
-            t,g,c,s=tot(nt['itms']); out.append(dict(ostype='B2B',oinum=str(nt['nt_num']).strip(),idt=pdt(nt['nt_dt']),oval=t,oiamt=g,ocamt=c,osamt=s,dtype='Credit Note' if nt.get('ntty')=='C' else 'Debit Note'))
+            t,g,c,s=tot(nt['itms']); out.append(dict(ostype='B2B',ctin=b.get('ctin'),oinum=str(nt['nt_num']).strip(),idt=pdt(nt['nt_dt']),oval=t,oiamt=g,ocamt=c,osamt=s,dtype='Credit Note' if nt.get('ntty')=='C' else 'Debit Note'))
     for sec,label in (('cdnur','credit/debit notes to unregistered buyers'),('exp','exports'),('nil','nil-rated / exempt supplies'),('at','advances received'),('txpd','advances adjusted'),('b2csa','amended B2C-Small summary'),('cdnra','amended credit/debit notes'),('expa','amended exports')):
         if j.get(sec):
             excluded.append(dict(src='GSTR-1 '+sec,inum='(section)',idt=None,val=0,iamt=0,camt=0,samt=0,reason='GSTR-1 has %s - this tool does not read this section yet, CA decision'%label))
@@ -103,7 +179,7 @@ def read_2b_json(path):
     def sink(r,note=None):
         if note: r['dtype']=note
         if r['itc']=='Yes': inward.append(r)
-        else: excluded.append(dict(r,reason='2B says ITC availability = No'))
+        elif not note: excluded.append(dict(r,reason='2B says ITC availability = No'))
     for b in dd.get('b2b',[]):
         for x in b.get('inv',[]): sink(put('B2B',b['ctin'],x,None))
     amend=[]
@@ -114,17 +190,11 @@ def read_2b_json(path):
         for x in b.get('nt',[]):
             t=str(x.get('typ') or x.get('ntty') or 'C').upper()
             sink(put('CDNR',b['ctin'],x,None),'Credit Note' if t.startswith('C') else 'Debit Note')
-    for b in dd.get('isd',[]):
-        for x in b.get('doclist',[b]):
-            excluded.append(dict(src='ISD',stin=str(b.get('ctin','')),inum=str(x.get('docnum','')),idt=pdt(x.get('docdt')),val=0,iamt=n(x.get('igst')),camt=n(x.get('cgst')),samt=n(x.get('sgst')),
-                reason='ISD credit - has no taxable value, Statement 1A treatment needs CA confirmation'))
-    for name,key in (('IMPG','impg'),('IMPGSEZ','impgsez')):
-        for x in dd.get(key,[]):
-            excluded.append(dict(src=name,stin=str(x.get('ctin','')),inum=str(x.get('benum') or x.get('boenum') or ''),idt=None,val=0,iamt=0,camt=0,samt=0,
-                reason='Import / SEZ bill of entry - type mapping in Statement 1A needs CA confirmation'))
     for key,v in dd.items():
-        if key not in ('b2b','b2ba','cdnr','isd','impg','impgsez') and v:
-            excluded.append(dict(src=key,stin='',inum='(%d entries)'%len(v),idt=None,val=0,iamt=0,camt=0,samt=0,reason='2B section "%s" has data - this tool does not read it yet, CA decision'%key))
+        if key in ('b2b','b2ba') or not v: continue
+        sheet=JMAP.get(key.lower())
+        if sheet: excluded+=review_json(sheet,v)
+        else: excluded.append(_entry(key.upper(),kind='2B section "%s"'%key,inum='(%d entries)'%len(v),reason='2B section "%s" has data - this tool does not read it yet'%key))
     for key,r in amend:
         for h in [q for q in inward if (q['stin'],norm(q['inum']))==key]: inward.remove(h)
         if r['itc']=='Yes': inward.append(r)
@@ -252,6 +322,16 @@ def build(gstin,f,t,files2b,filesg1,notes='skip'):
     if notes=='skip':   # CA instruction: credit/debit notes are not entered in Statement 1A
         skipped=[r for r in inward if 'dtype' in r]+[r for r in out if 'dtype' in r]
         inward=[r for r in inward if 'dtype' not in r]; out=[r for r in out if 'dtype' not in r]
+    else:               # notes are entered as rows; the entered purchase notes need no review line
+        exc=[e for e in exc if not (e['src']=='B2B-CDNR' and e.get('itc','').lower()=='yes')]
+    for r in skipped:   # sales-side notes that were left out are listed for the CA too (purchase-side notes come from the 2B sheets)
+        if 'ostype' in r:
+            exc.append(_entry('GSTR-1 cdnr',side='Sales',kind='Credit/debit note issued to a buyer',one_a='"Type of Document" = Credit Note / Debit Note',
+                ask='CA said ignore notes. Still right for this note?',stin=r.get('ctin') or '',inum=r['oinum'],idt=r['idt'],val=r['oval'],iamt=r['oiamt'],camt=r['ocamt'],samt=r['osamt'],doc_type=r['dtype']))
+    for e in exc:
+        if e['src'] in ('B2B-CDNR','B2B-CDNRA','B2B-DNR','B2B-DNRA','GSTR-1 cdnr') and notes=='skip': e['action']='Not entered: credit/debit notes are ignored (CA instruction)'
+        elif str(e.get('itc','')).strip().lower() in ('no','temporarily not available'): e['action']='Left out: 2B says ITC not available'
+        else: e.setdefault('action','Not entered: needs a CA decision')
     build.skipped=skipped
     for r in inward: r['_d']=r['idt']
     inward=[r for r in inward if r['idt'] is not None] if False else inward
@@ -326,6 +406,22 @@ def run_files(paths):
     inward,out,exc,errs=build(gstin,f,t,f2b,fg1,'skip')
     return dict(info=info,gstin=gstin,f=f,t=t,inward=inward,out=out,exc=exc,errs=errs,ignored=len(build.skipped),
                 json=None if errs else to_json(inward,out,gstin,f,t))
+
+def norm_exc(e):
+    d=_entry(e.get('src',''),**{k:v for k,v in e.items() if k!='src'})
+    if d.get('kind')==d['src'] or not d.get('kind'): d['kind']=d['src']
+    d.setdefault('action','Not entered: needs a CA decision')
+    for k,a in (('val','val'),('iamt','iamt'),('camt','camt'),('samt','samt')): pass
+    if not d['reason'] and e.get('reason'): d['reason']=e['reason']
+    return d
+SHEET_ORDER=list(REVIEW_SHEETS)+['GSTR-1 cdnr']
+def review_groups(res):
+    rows=[norm_exc(e) for e in res['exc']]
+    rows.sort(key=lambda d:(SHEET_ORDER.index(d['src']) if d['src'] in SHEET_ORDER else 99,d['src'],str(d['idt'] or ''),d['inum']))
+    groups=collections.OrderedDict()
+    for d in rows: groups.setdefault(d['src'],[]).append(d)
+    return groups
+def _tax(d): return round(sum(x or 0 for x in (d['iamt'],d['camt'],d['samt'],d['cess'])),2)
 def to_excel(res,path):
     import openpyxl
     from openpyxl.styles import Font,PatternFill
@@ -346,7 +442,36 @@ def to_excel(res,path):
     for c in s[1]: c.font=Font(bold=True)
     for e in res['errs']: s.append(list(e))
     if not res['errs']: s.append(['','','','No problems found - all checks passed'])
-    for e in res['exc']: s.append(['',e.get('src',''),e.get('inum',''),'LEFT OUT: '+e.get('reason','')])
+
+    # ---- readable list for the CA ----
+    from openpyxl.styles import Alignment,Border,Side
+    from openpyxl.worksheet.datavalidation import DataValidation
+    rv=wb.create_sheet('For CA review',1); G=review_groups(res)
+    rv.append(['Items the tool did NOT enter in Statement 1A - for the CA to review']); rv['A1'].font=Font(bold=True,size=14)
+    rv.append(['Fill the "CA decision" column. Nothing here is in the JSON.'])
+    rv.append([])
+    rv.append(['Source sheet','What it is','Rows','Taxable value','Total tax','Question for the CA']); 
+    for c in rv[4]: c.font=Font(bold=True,color='FFFFFF'); c.fill=PatternFill('solid',fgColor='1F3A5F')
+    for sh,L in G.items():
+        rv.append([sh,L[0]['kind'],len(L),round(sum(d['val'] or 0 for d in L),2),round(sum(_tax(d) for d in L),2),L[0]['ask']])
+    if not G: rv.append(['Nothing to review - every row in the files was handled.'])
+    rv.append([]); top=rv.max_row+1
+    hdr=['#','Side','Source sheet','What it is','GSTIN','Name','Document no.','Original no.','Date','Taxable value','IGST','CGST','SGST','Cess','ITC (2B)','Port code','What happened','Would go in Statement 1A as','Question for the CA','CA decision','CA notes','Raw values from the file']
+    rv.append(hdr)
+    for c in rv[top]: c.font=Font(bold=True,color='FFFFFF'); c.fill=PatternFill('solid',fgColor='1F3A5F'); c.alignment=Alignment(wrap_text=True,vertical='top')
+    fills=['FFF4E5','E8F1FB','EAF6EC','F6ECF8','FDECEC','F2F2F2']; k=0; first=top+1
+    for gi,(sh,L) in enumerate(G.items()):
+        for d in L:
+            k+=1; rv.append([k,d['side'],sh,d['kind'],d['stin'],d['name'],d['inum'],d['orig_inum'],d['idt'].strftime('%d-%m-%Y') if d['idt'] else '',d['val'],d['iamt'],d['camt'],d['samt'],d['cess'],d['itc'],d['port'],
+                (d['action']+('. '+d['note'] if d['note'] else '')),d['one_a'],d['ask'],'','',d['raw']])
+            for c in rv[rv.max_row]: c.fill=PatternFill('solid',fgColor=fills[gi%len(fills)]); c.alignment=Alignment(wrap_text=True,vertical='top')
+    last=rv.max_row
+    if last>=first:
+        dv=DataValidation(type='list',formula1='"Include in claim,Leave out,Need more info"',allow_blank=True); rv.add_data_validation(dv); dv.add('T%d:T%d'%(first,last))
+        rv.auto_filter.ref='A%d:V%d'%(top,last); 
+    rv.freeze_panes='A%d'%(top+1)
+    for i,w in enumerate([6,9,13,30,17,22,16,14,11,13,11,11,11,8,9,9,36,38,42,16,24,60],1): rv.column_dimensions[openpyxl.utils.get_column_letter(i)].width=w
+    rv.column_dimensions['A'].width=14; rv.column_dimensions['B'].width=30
     t=wb.create_sheet('Totals'); 
     tot=lambda rows,k: round(sum(r[k] for r in rows),2)
     for a in [('','Taxable value','IGST','CGST','SGST'),('Purchases',tot(inw,'val'),tot(inw,'iamt'),tot(inw,'camt'),tot(inw,'samt')),('Sales',tot(out,'oval'),tot(out,'oiamt'),tot(out,'ocamt'),tot(out,'osamt'))]: t.append(list(a))
