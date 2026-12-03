@@ -2,7 +2,7 @@
 Read GSTR-2B (Excel) + GSTR-1 (JSON), any number of months -> populate -> check -> upload JSON + review list.
 Usage: python3 gst1a.py GSTIN FROM_FP TO_FP OUT.json --2b f1.xlsx [f2.xlsx ...] --gstr1 g1.json [g2.json ...] [--include-notes]
 """
-import re, sys, json, csv, datetime as dt, collections
+import os, re, sys, json, csv, datetime as dt, collections
 from python_calamine import CalamineWorkbook as W
 GST=re.compile(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}[Z1-9A-J]{1}[0-9A-Z]{1}$')
 INV=re.compile(r'^[a-zA-Z0-9\/-]{1,16}$')
@@ -187,8 +187,8 @@ def run_files(paths):
     """paths: list of uploaded files. Returns dict with gstin, f, t, inward, out, exc, errs, notes, json, ignored"""
     f2b=[];fg1=[];info=[];ids=set();p2=[];p1=[]
     for p in paths:
-        if p.lower().endswith('.xlsx'): g,fp=detect_2b(p); f2b.append(p); p2.append(fp); info.append(('GSTR-2B',p.split('/')[-1],g,fp))
-        elif p.lower().endswith('.json'): g,fp=detect_g1(p); fg1.append(p); p1.append(fp); info.append(('GSTR-1',p.split('/')[-1],g,fp))
+        if p.lower().endswith('.xlsx'): g,fp=detect_2b(p); f2b.append(p); p2.append(fp); info.append(('GSTR-2B',os.path.basename(p),g,fp))
+        elif p.lower().endswith('.json'): g,fp=detect_g1(p); fg1.append(p); p1.append(fp); info.append(('GSTR-1',os.path.basename(p),g,fp))
         else: continue
         ids.add(g)
     msgs=[]
