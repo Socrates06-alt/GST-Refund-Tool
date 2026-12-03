@@ -62,7 +62,11 @@ def review_rows(wb,sheet):
         k=[j for j,l in enumerate(low) if re.search(rx,l) and j<lim]
         return k[-1] if k else None
     cT=first(r'taxable value'); cI=first(r'integrated'); cC=first(r'central'); cS=first(r'state/ut tax'); cX=first(r'cess')
-    amb = cT is not None and cT==cI     # header cells overlap in this template - amounts cannot be trusted
+    amb=False; swapped=False
+    if cT is not None and cT==cI:     # B2B-DNRA template: the 'Taxable Value' title sits over the four tax columns and 'Tax Amount' over one column -
+        t2=first(r'^tax amount$')      # the two titles look swapped, so the single 'Tax Amount' column is read as the taxable value
+        if t2 is not None: cT=t2; swapped=True
+        else: amb=True
     lim=min([x for x in (cT,cI,cC) if x is not None],default=ncol)
     cG=first(r'gstin of'); cN=first(r'trade/legal name'); cNo=last(r'(document|note|details)\s*number',lim+1); cDt=last(r'((document|note|details)\s*date|^date$)',lim+1)
     cO=first(r'(document|note|details)\s*number'); cItc=first(r'itc availability|eligibility of itc'); cP=first(r'port code'); cR=first(r'^reason'); cPer=first(r'period'); cTy=first(r'note type|document type')
@@ -74,6 +78,7 @@ def review_rows(wb,sheet):
                  itc=str(g(r,cItc)).strip(),port=str(g(r,cP)).strip(),period=str(g(r,cPer)).strip(),doc_type=str(g(r,cTy)).strip(),raw=raw,reason=str(g(r,cR)).strip())
         if cO is not None and cO!=cNo and str(g(r,cO)).strip()!=e['inum']: e['orig_inum']=str(g(r,cO)).strip()
         if sheet in ('ISD','ISDA'): e['note']='The 2B gives no taxable value for ISD credits'
+        if swapped: e['note']='Layout inferred: the Taxable Value and Tax Amount titles look swapped in this sheet. Check against Raw values'
         if amb: e['note']='Amounts not read: this sheet\'s headers overlap, see "Raw values"'
         else:
             e['val']=n(g(r,cT)) if cT is not None else None
