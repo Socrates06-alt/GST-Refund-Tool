@@ -1,0 +1,44 @@
+"""Upload screen: drop GSTR-2B + GSTR-1 files -> checks -> download JSON + Excel.   Run: python3 gst1a_app.py  then open http://localhost:5050"""
+import os, tempfile, uuid, io
+from flask import Flask, request, send_file, render_template_string, abort
+import gst1a
+app=Flask(__name__); STORE={}
+PAGE='''<!doctype html><meta charset=utf-8><title>Statement 1A tool</title>
+<style>body{font:16px system-ui;max-width:860px;margin:30px auto;padding:0 16px;color:#222}h1{font-size:24px}
+.box{border:2px dashed #888;border-radius:10px;padding:24px;text-align:center;background:#fafafa}
+button,a.b{background:#1a56db;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:16px;text-decoration:none;display:inline-block;margin:4px}
+table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;font-size:14px}
+.ok{background:#e7f6ec;border:1px solid #2e9e5b;padding:10px;border-radius:6px}.bad{background:#fdeaea;border:1px solid #c0392b;padding:10px;border-radius:6px}.note{background:#fff7e0;border:1px solid #d9a400;padding:10px;border-radius:6px;margin-top:8px}</style>
+<h1>Statement 1A tool</h1>
+<form method=post enctype=multipart/form-data><div class=box>
+<p>Select the <b>GSTR-2B</b> Excel file(s) and the <b>GSTR-1</b> JSON file(s) together (one pair per month).</p>
+<input type=file name=files multiple accept=".xlsx,.json" required><p><button>Check and create files</button></p></div></form>
+{% if r %}<h2>Result</h2>
+<table><tr><th>File</th><th>Name</th><th>GSTIN</th><th>Month</th></tr>{% for i in r.info %}<tr><td>{{i[0]}}</td><td>{{i[1]}}</td><td>{{i[2]}}</td><td>{{i[3]}}</td></tr>{% endfor %}</table>
+{% if r.gstin %}<p>GSTIN <b>{{r.gstin}}</b> &middot; period <b>{{r.f}}</b> to <b>{{r.t}}</b> &middot; purchase rows <b>{{r.inward|length}}</b> &middot; sales rows <b>{{r.out|length}}</b></p>{% endif %}
+{% if r.errs %}<div class=bad><b>{{r.errs|length}} problem(s). The JSON is not created until these are fixed.</b></div>
+<table><tr><th>Row</th><th>Side</th><th>Document</th><th>Problem</th></tr>{% for e in r.errs[:200] %}<tr><td>{{e[0]}}</td><td>{{e[1]}}</td><td>{{e[2]}}</td><td>{{e[3]}}</td></tr>{% endfor %}</table>
+{% elif r.json %}<div class=ok><b>All checks passed.</b></div>{% endif %}
+{% if r.gstin %}<p>{% if r.json %}<a class=b href="/dl/{{k}}/json">Download JSON</a>{% endif %}<a class=b href="/dl/{{k}}/xlsx">Download Excel</a></p>{% endif %}
+{% if r.ignored %}<div class=note>{{r.ignored}} credit/debit note(s) ignored, as per the CA.</div>{% endif %}
+{% if r.exc %}<div class=note><b>{{r.exc|length}} item(s) the tool cannot place</b> (listed in the Excel, sheet "Check results"):<ul>{% for e in r.exc[:30] %}<li>{{e.get('src')}} {{e.get('inum')}} - {{e.get('reason')}}</li>{% endfor %}</ul></div>{% endif %}
+{% endif %}'''
+@app.route('/',methods=['GET','POST'])
+def home():
+    if request.method=='GET': return render_template_string(PAGE,r=None)
+    d=tempfile.mkdtemp(); paths=[]
+    for f in request.files.getlist('files'):
+        p=os.path.join(d,os.path.basename(f.filename)); f.save(p); paths.append(p)
+    try: r=gst1a.run_files(paths)
+    except Exception as e: r=dict(info=[],errs=[('-','files','','Could not read the files: %s'%e)],inward=[],out=[],exc=[],json=None,ignored=0)
+    k=uuid.uuid4().hex[:8]; STORE[k]=r
+    return render_template_string(PAGE,r=type('R',(),r)(),k=k)
+@app.route('/dl/<k>/<kind>')
+def dl(k,kind):
+    r=STORE.get(k) or abort(404)
+    name='stmt1A_%s_%s'%(r['f'],r['t'])
+    if kind=='json' and r['json']: return send_file(io.BytesIO(r['json'].encode()),download_name=name+'.json',as_attachment=True,mimetype='application/json')
+    if kind=='xlsx':
+        b=io.BytesIO(); p=os.path.join(tempfile.mkdtemp(),'x.xlsx'); gst1a.to_excel(r,p); return send_file(p,download_name=name+'.xlsx',as_attachment=True)
+    abort(404)
+if __name__=='__main__': app.run(port=5050)

@@ -1,0 +1,230 @@
+"""Statement 1A builder, old utility format v2.0 (version 0.3).
+Read GSTR-2B (Excel) + GSTR-1 (JSON), any number of months -> populate -> check -> upload JSON + review list.
+Usage: python3 gst1a.py GSTIN FROM_FP TO_FP OUT.json --2b f1.xlsx [f2.xlsx ...] --gstr1 g1.json [g2.json ...] [--include-notes]
+"""
+import re, sys, json, csv, datetime as dt, collections
+from python_calamine import CalamineWorkbook as W
+GST=re.compile(r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}[Z1-9A-J]{1}[0-9A-Z]{1}$')
+INV=re.compile(r'^[a-zA-Z0-9\/-]{1,16}$')
+T_REG,T_RCM,T_ISD='Inward Supply from Registered Person','Inward supplies liable to reverse charge','Inward Supplies from ISD'
+DOC='Invoice/Bill of Entry'
+def pdt(s):
+    s=str(s).strip()
+    for f in ('%d/%m/%Y','%d-%m-%Y'):
+        try: return dt.datetime.strptime(s,f).date()
+        except: pass
+def n(v):
+    try: return round(float(v),2)
+    except: return 0.0
+def norm(s): return re.sub(r'[^A-Z0-9]','',str(s).upper())
+def eom(y,m): return (dt.date(y+(m==12),m%12+1,1)-dt.timedelta(days=1))
+def rows_of(wb,name,start=6):
+    try: return [x for x in wb.get_sheet_by_name(name).to_python()[start:] if str(x[0]).strip()]
+    except Exception: return []
+# ---------- readers ----------
+def read_2b(path):
+    wb=W.from_path(path); inward=[]; excluded=[]
+    def add(src,x,stin,inum,idt,rcm,val,ig,cg,sg,itc,typ=None):
+        r=dict(src=src,stin=stin,inum=inum,idt=idt,rcm=rcm,val=val,iamt=ig,camt=cg,samt=sg,itc=itc,typ=typ)
+        (inward if str(itc).strip().lower()=='yes' else excluded).append(r if str(itc).strip().lower()=='yes' else dict(r,reason='2B says ITC availability = %s'%itc))
+    for x in rows_of(wb,'B2B'):
+        add('B2B',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[4]),str(x[7]).strip().lower()=='yes',n(x[8]),n(x[9]),n(x[10]),n(x[11]),x[15])
+    amend=[]
+    for x in rows_of(wb,'B2BA'):   # original inv no [0], original date [1], gstin [2], revised inv [4], revised date [6]
+        amend.append(dict(orig=(str(x[2]).strip(),norm(x[0])),row=dict(src='B2BA',stin=str(x[2]).strip(),inum=str(x[4]).strip(),idt=pdt(x[6]),rcm=str(x[9]).strip().lower()=='yes',
+            val=n(x[10]),iamt=n(x[11]),camt=n(x[12]),samt=n(x[13]),itc=x[23],typ=None)))
+    for x in rows_of(wb,'ISD'):     # ISD credits carry no taxable value - treatment in Statement 1A needs CA confirmation
+        excluded.append(dict(src='ISD',stin=str(x[0]).strip(),inum=str(x[3]).strip(),idt=pdt(x[4]),val=0,iamt=n(x[7]),camt=n(x[8]),samt=n(x[9]),
+            reason='ISD credit - has no taxable value, Statement 1A treatment needs CA confirmation'))
+    for name in ('IMPG','IMPGSEZ'):
+        for x in rows_of(wb,name):
+            excluded.append(dict(src=name,stin=str(x[0]),inum=str(x[2] if name=='IMPG' else x[4]),idt=None,val=0,iamt=0,camt=0,samt=0,
+                reason='Import / SEZ bill of entry - type mapping in Statement 1A needs CA confirmation'))
+    for x in rows_of(wb,'B2B-CDNR',start=6):   # credit/debit notes become their own rows (the form has a document type for them)
+        ty=str(x[3]).strip().lower()
+        if str(x[0]).strip() and ty in ('credit note','debit note'):
+            add('CDNR',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[5]),str(x[8]).strip().lower()=='yes',n(x[9]),n(x[10]),n(x[11]),n(x[12]),x[22])
+            r=(inward[-1] if str(x[22]).strip().lower()=='yes' else excluded[-1]); r['dtype']='Credit Note' if ty=='credit note' else 'Debit Note'
+    for a in amend:  # replace original if present
+        hit=[r for r in inward if (r['stin'],norm(r['inum']))==a['orig']]
+        for h in hit: inward.remove(h)
+        if str(a['row']['itc']).strip().lower()=='yes': inward.append(a['row'])
+        else: excluded.append(dict(a['row'],reason='Amended invoice, ITC availability = %s'%a['row']['itc']))
+    return inward,excluded
+def read_gstr1(path):
+    j=json.load(open(path)); out=[]; excluded=[]
+    def tot(itms):
+        t=g=c=s=0.0
+        for it in itms:
+            d=it['itm_det']; t+=d.get('txval',0); g+=d.get('iamt',0); c+=d.get('camt',0); s+=d.get('samt',0)
+        return round(t,2),round(g,2),round(c,2),round(s,2)
+    for b in j.get('b2b',[]):
+        for i in b['inv']:
+            t,g,c,s=tot(i['itms']); out.append(dict(ostype='B2B',oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s))
+    for b in j.get('b2cl',[]):
+        for i in b['inv']:
+            t,g,c,s=tot(i['itms']); out.append(dict(ostype='B2C-Large',oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s))
+    for b in j.get('cdnr',[]):
+        for nt in b['nt']:
+            t,g,c,s=tot(nt['itms']); out.append(dict(ostype='B2B',oinum=str(nt['nt_num']).strip(),idt=pdt(nt['nt_dt']),oval=t,oiamt=g,ocamt=c,osamt=s,dtype='Credit Note' if nt.get('ntty')=='C' else 'Debit Note'))
+    if j.get('b2cs'):
+        excluded.append(dict(src='GSTR-1 B2CS',inum='(summary)',idt=None,val=round(sum(x.get('txval',0) for x in j['b2cs']),2),iamt=0,camt=0,samt=0,reason='B2C small is only a summary in GSTR-1 (no invoice numbers) - CA decision'))
+    return out,excluded,j.get('gstin'),j.get('fp')
+# ---------- checks ----------
+def check_header(gstin,f,t):
+    e=[]
+    if not GST.match(gstin): e.append('Your GSTIN is not valid')
+    for k,v in (('From',f),('To',t)):
+        if not re.match(r'^(0[1-9]|1[0-2])20\d\d$',v): e.append('%s period must be mmyyyy'%k)
+    if not e:
+        if (int(f[2:]),int(f[:2]))>(int(t[2:]),int(t[:2])): e.append('From period is after To period')
+        if (int(f[2:]),int(f[:2]))<(2017,7): e.append('From period before Jul 2017')
+    return e
+def check_in(rows,gstin,to_fp):
+    errs=[]; seen=collections.defaultdict(list); end=eom(int(to_fp[2:]),int(to_fp[:2]))
+    for r in rows:
+        e=[]
+        if not GST.match(r['stin']): e.append('Supplier GSTIN invalid')
+        if r['stin']==gstin: e.append('Supplier GSTIN is your own GSTIN')
+        if not INV.match(r['inum']): e.append('Invoice number must be 1-16 letters, digits, / or -')
+        elif not re.sub(r'[^1-9A-Za-z]','',r['inum']): e.append('Invoice number has only zeros/symbols')
+        if r['idt'] is None: e.append('Invoice date missing or not a real date')
+        else:
+            if r['idt']>end: e.append('Invoice date is after To period')
+            if r['idt']>dt.date.today(): e.append('Invoice date is in the future')
+            if r['idt']<dt.date(2017,7,1): e.append('Invoice date before Jul 2017')
+        if r['iamt'] and (r['camt'] or r['samt']): e.append('Both IGST and CGST/SGST filled')
+        if min(r['val'],r['iamt'],r['camt'],r['samt'])<0: e.append('Negative amount')
+        if r['iamt']+r['camt']+r['samt']>r['val']: e.append('Total tax more than taxable value')
+        if r['idt']: seen[(r['stin'],norm(r['inum']),r['idt'].year,r['idt'].month)].append(r['sno'])
+        if e: errs.append((r['sno'],'inward',r['inum'],'; '.join(e)))
+    for k,v in seen.items():
+        if len(v)>1: errs+=[(s,'inward',k[1],'Duplicate of rows %s'%v) for s in v]
+    return errs
+def check_out(rows,f,t):
+    errs=[]; seen=collections.defaultdict(list); lo=dt.date(int(f[2:]),int(f[:2]),1); hi=eom(int(t[2:]),int(t[:2]))
+    for k,r in enumerate(rows,1):
+        e=[]
+        if not INV.match(r['oinum']): e.append('Invoice number must be 1-16 letters, digits, / or -')
+        elif not re.sub(r'[^1-9A-Za-z]','',r['oinum']): e.append('Invoice number has only zeros/symbols')
+        if r['idt'] is None or not (lo<=r['idt']<=hi): e.append('Outward date missing or outside the period')
+        if r['oiamt'] and (r['ocamt'] or r['osamt']): e.append('Both IGST and CGST/SGST filled')
+        if r['oiamt']+r['ocamt']+r['osamt']>r['oval']: e.append('Total tax more than taxable value')
+        if not (r['oiamt'] or r['ocamt'] or r['osamt']): e.append('Outward row with no tax')
+        if r['idt']: seen[(r['ostype'],('NOTE' if 'dtype' in r else 'INV'),norm(r['oinum']),r['idt'].year,r['idt'].month)].append(k)
+        if e: errs.append((k,'outward',r['oinum'],'; '.join(e)))
+    for key,v in seen.items():
+        if len(v)>1: errs+=[(s,'outward',key[2],'Duplicate of rows %s'%v) for s in v]
+    return errs
+# ---------- build ----------
+def build(gstin,f,t,files2b,filesg1,notes='skip'):
+    inward=[]; exc=[]; out=[]; msgs=[]; skipped=[]
+    for p in files2b:
+        a,b=read_2b(p); inward+=a; exc+=b
+    seen_fp=set()
+    for p in filesg1:
+        a,b,g,fp=read_gstr1(p)
+        if g!=gstin: msgs.append('GSTR-1 %s belongs to GSTIN %s, not %s'%(p.split('/')[-1],g,gstin))
+        if fp in seen_fp: msgs.append('Two GSTR-1 files for the same period %s'%fp)
+        seen_fp.add(fp); out+=a; exc+=b
+    if notes=='skip':   # CA instruction: credit/debit notes are not entered in Statement 1A
+        skipped=[r for r in inward if 'dtype' in r]+[r for r in out if 'dtype' in r]
+        inward=[r for r in inward if 'dtype' not in r]; out=[r for r in out if 'dtype' not in r]
+    build.skipped=skipped
+    for r in inward: r['_d']=r['idt']
+    inward=[r for r in inward if r['idt'] is not None] if False else inward
+    for k,r in enumerate(inward,1): r['sno']=k
+    errs=[('-','header','',m) for m in check_header(gstin,f,t)]+[('-','files','',m) for m in msgs]
+    errs+=check_in(inward,gstin,t)+check_out(out,f,t)
+    return inward,out,exc,errs
+def num(x):
+    s=format(x,'.2f').rstrip('0').rstrip('.'); return s or '0'
+def to_json(inward,out,gstin,f,t):
+    items=[]
+    for k,r in enumerate(inward):
+        o=out[k] if k<len(out) else None
+        base='"sno":%d,"istype":%s,"stin":%s,"idtype":%s,"inum":%s,"idt":%s,"portcd":"","val":%s,"iamt":%s,"camt":%s,"samt":%s'%(
+            r['sno'],json.dumps(r['typ'] or (T_RCM if r['rcm'] else T_REG)),json.dumps(r['stin']),json.dumps(r.get('dtype',DOC)),json.dumps(r['inum']),json.dumps(r['idt'].strftime('%d-%m-%Y')),
+            num(r['val']),num(r['iamt']),num(r['camt']),num(r['samt']))
+        if o: base+=',"ostype":%s,"odtype":%s,"oinum":%s,"oidt":%s,"oval":%s,"oiamt":%s,"ocamt":%s,"osamt":%s'%(
+            json.dumps(o['ostype']),json.dumps(o.get('dtype',DOC)),json.dumps(o['oinum']),json.dumps(o['idt'].strftime('%d-%m-%Y')),num(o['oval']),num(o['oiamt']),num(o['ocamt']),num(o['osamt']))
+        items.append('{'+base+'}')
+    for o in out[len(inward):]:
+        items.append('{"ostype":%s,"odtype":%s,"oinum":%s,"oidt":%s,"oval":%s,"oiamt":%s,"ocamt":%s,"osamt":%s}'%(
+            json.dumps(o['ostype']),json.dumps(o.get('dtype',DOC)),json.dumps(o['oinum']),json.dumps(o['idt'].strftime('%d-%m-%Y')),num(o['oval']),num(o['oiamt']),num(o['ocamt']),num(o['osamt'])))
+    return '{"gstin":%s,"fromFp":%s,"toFp":%s,"refundRsn":"INVITC","version":"2.0","stmt01A":[%s]}'%(json.dumps(gstin),json.dumps(f),json.dumps(t),','.join(items))
+if __name__=='__main__':
+    a=sys.argv[1:]; gstin,f,t,outp=a[:4]
+    notes='include' if '--include-notes' in a else 'skip'
+    a=[x for x in a if x!='--include-notes']
+    i2=a.index('--2b'); ig=a.index('--gstr1')
+    f2b=a[i2+1:ig]; fg1=a[ig+1:]
+    inward,out,exc,errs=build(gstin,f,t,f2b,fg1,notes)
+    print('Credit/debit notes:', 'entered as rows' if notes=='include' else '%d ignored (default; use --include-notes to enter them)'%len(build.skipped))
+    print('Inward rows:',len(inward),'| Outward rows:',len(out),'| Left out for CA decision:',len(exc),'| Problems:',len(errs))
+    for e in errs[:20]: print('  ',e)
+    with open(outp.replace('.json','_review.csv'),'w',newline='') as fh:
+        w=csv.writer(fh); w.writerow(['kind','row/source','document','detail'])
+        for e in errs: w.writerow(['PROBLEM']+list(e[:3])+[e[3]])
+        for x in exc: w.writerow(['CA DECISION',x.get('src'),x.get('inum'),'%s | taxable %s | tax %s'%(x['reason'],x['val'],round(x['iamt']+x['camt']+x['samt'],2))])
+    if errs: print('JSON NOT written - fix the problems first')
+    else: open(outp,'w').write(to_json(inward,out,gstin,f,t)); print('JSON written:',outp)
+
+# ---------- auto-detect + Excel (used by the upload screen) ----------
+MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December']
+def detect_2b(path):
+    wb=W.from_path(path); g=p=fy=None
+    for x in wb.get_sheet_by_name('Read me').to_python()[:12]:
+        k=str(x[0]).strip(); v=next((str(c).strip() for c in x[1:] if str(c).strip()),'')
+        if k=='GSTIN': g=v
+        if k=='Tax Period': p=v
+        if k=='Financial Year': fy=v
+    m=MONTHS.index(p)+1; y=int(fy[:4])+(1 if m<=3 else 0)
+    return g,'%02d%d'%(m,y)
+def detect_g1(path):
+    j=json.load(open(path)); return j.get('gstin'),j.get('fp')
+def run_files(paths):
+    """paths: list of uploaded files. Returns dict with gstin, f, t, inward, out, exc, errs, notes, json, ignored"""
+    f2b=[];fg1=[];info=[];ids=set();p2=[];p1=[]
+    for p in paths:
+        if p.lower().endswith('.xlsx'): g,fp=detect_2b(p); f2b.append(p); p2.append(fp); info.append(('GSTR-2B',p.split('/')[-1],g,fp))
+        elif p.lower().endswith('.json'): g,fp=detect_g1(p); fg1.append(p); p1.append(fp); info.append(('GSTR-1',p.split('/')[-1],g,fp))
+        else: continue
+        ids.add(g)
+    msgs=[]
+    if len(ids)>1: msgs.append('The files belong to different GSTINs: %s'%', '.join(sorted(map(str,ids))))
+    if not f2b: msgs.append('No GSTR-2B (.xlsx) file uploaded')
+    if not fg1: msgs.append('No GSTR-1 (.json) file uploaded')
+    if sorted(p1)!=sorted(p2) and f2b and fg1: msgs.append('GSTR-2B months %s and GSTR-1 months %s do not match'%(sorted(p2),sorted(p1)))
+    allp=sorted(set(p1+p2),key=lambda s:(s[2:],s[:2]))
+    if msgs or not allp: return dict(info=info,errs=[('-','files','',m) for m in msgs],inward=[],out=[],exc=[],json=None,ignored=0)
+    gstin=ids.pop(); f,t=allp[0],allp[-1]
+    inward,out,exc,errs=build(gstin,f,t,f2b,fg1,'skip')
+    return dict(info=info,gstin=gstin,f=f,t=t,inward=inward,out=out,exc=exc,errs=errs,ignored=len(build.skipped),
+                json=None if errs else to_json(inward,out,gstin,f,t))
+def to_excel(res,path):
+    import openpyxl
+    from openpyxl.styles import Font,PatternFill
+    wb=openpyxl.Workbook(); ws=wb.active; ws.title='Statement 1A'
+    hd=['Sr.No','Type of Inward Supply','GSTIN of Supplier','Type of Document','No./B/E','Date','Port Code','Taxable Value','Integrated Tax','Central Tax','State/UT Tax',
+        'Type of Outward Supply','Type of Document','No','Date','Taxable Value','Integrated Tax','Central Tax','State/UT Tax']
+    ws.append(hd)
+    for c in ws[1]: c.font=Font(bold=True)
+    inw,out=res['inward'],res['out']
+    for k in range(max(len(inw),len(out))):
+        r=inw[k] if k<len(inw) else None; o=out[k] if k<len(out) else None
+        row=[r['sno'],r['typ'] or (T_RCM if r['rcm'] else T_REG),r['stin'],r.get('dtype',DOC),r['inum'],r['idt'].strftime('%d-%m-%Y'),'',r['val'],r['iamt'],r['camt'],r['samt']] if r else ['']*11
+        row+=[o['ostype'],o.get('dtype',DOC),o['oinum'],o['idt'].strftime('%d-%m-%Y'),o['oval'],o['oiamt'],o['ocamt'],o['osamt']] if o else ['']*8
+        ws.append(row)
+    ws.freeze_panes='A2'
+    for i,w in enumerate([7,34,18,20,18,12,9,14,13,13,13,16,20,16,12,14,13,13,13],1): ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width=w
+    s=wb.create_sheet('Check results'); s.append(['Row','Side','Document','Problem'])
+    for c in s[1]: c.font=Font(bold=True)
+    for e in res['errs']: s.append(list(e))
+    if not res['errs']: s.append(['','','','No problems found - all checks passed'])
+    for e in res['exc']: s.append(['',e.get('src',''),e.get('inum',''),'LEFT OUT: '+e.get('reason','')])
+    t=wb.create_sheet('Totals'); 
+    tot=lambda rows,k: round(sum(r[k] for r in rows),2)
+    for a in [('','Taxable value','IGST','CGST','SGST'),('Purchases',tot(inw,'val'),tot(inw,'iamt'),tot(inw,'camt'),tot(inw,'samt')),('Sales',tot(out,'oval'),tot(out,'oiamt'),tot(out,'ocamt'),tot(out,'osamt'))]: t.append(list(a))
+    t.append(['Credit/debit notes ignored (as per CA)',res['ignored']])
+    wb.save(path)

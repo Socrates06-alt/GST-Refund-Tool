@@ -1,0 +1,5 @@
+*.json
+*.xlsx
+*.xlsb
+*.csv
+__pycache__/
