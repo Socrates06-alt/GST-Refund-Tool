@@ -67,6 +67,9 @@ def read_gstr1_json(path):
     for b in j.get('cdnr',[]):
         for nt in b['nt']:
             t,g,c,s=tot(nt['itms']); out.append(dict(ostype='B2B',oinum=str(nt['nt_num']).strip(),idt=pdt(nt['nt_dt']),oval=t,oiamt=g,ocamt=c,osamt=s,dtype='Credit Note' if nt.get('ntty')=='C' else 'Debit Note'))
+    for sec,label in (('cdnur','credit/debit notes to unregistered buyers'),('exp','exports'),('nil','nil-rated / exempt supplies'),('at','advances received'),('txpd','advances adjusted'),('b2ba','amended B2B invoices'),('b2cla','amended B2C-Large invoices'),('cdnra','amended credit/debit notes'),('expa','amended exports')):
+        if j.get(sec):
+            excluded.append(dict(src='GSTR-1 '+sec,inum='(section)',idt=None,val=0,iamt=0,camt=0,samt=0,reason='GSTR-1 has %s - this tool does not read this section yet, CA decision'%label))
     if j.get('b2cs'):
         excluded.append(dict(src='GSTR-1 B2CS',inum='(summary)',idt=None,val=round(sum(x.get('txval',0) for x in j['b2cs']),2),iamt=0,camt=0,samt=0,reason='B2C small is only a summary in GSTR-1 (no invoice numbers) - CA decision'))
     return out,excluded,j.get('gstin'),j.get('fp')
