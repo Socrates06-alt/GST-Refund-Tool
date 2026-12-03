@@ -25,6 +25,7 @@ def rows_of(wb,name,start=6):
 
 # ---------- sheets that are read in full and flagged for the CA ----------
 REVIEW_SHEETS={   # sheet: (first data row index, what it is, where it would go in Statement 1A, question for the CA)
+ 'B2BA':(7,'Amended purchase invoice from a supplier','Would replace the original invoice in the same row','The original invoice stays in the claim and this amendment is NOT applied. Apply it (replace the original)?'),
  'B2B-CDNR':(6,'Credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','CA said ignore notes. Still right for this note?'),
  'B2B-CDNRA':(7,'Amended credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','CA said ignore notes. Still right for this amendment?'),
  'B2B-DNR':(6,'Debit note from a supplier','"Type of Document" = Debit Note','CA said ignore notes. Still right for this debit note?'),
@@ -38,7 +39,7 @@ REVIEW_SHEETS={   # sheet: (first data row index, what it is, where it would go 
  'ECO':(6,'Purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
  'ECOA':(7,'Amended purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
 }
-JMAP={'cdnr':'B2B-CDNR','cdnra':'B2B-CDNRA','dnr':'B2B-DNR','dnra':'B2B-DNRA','b2bdnr':'B2B-DNR','b2bdnra':'B2B-DNRA','isd':'ISD','isda':'ISDA','impg':'IMPG','impga':'IMPGA',
+JMAP={'b2ba':'B2BA','cdnr':'B2B-CDNR','cdnra':'B2B-CDNRA','dnr':'B2B-DNR','dnra':'B2B-DNRA','b2bdnr':'B2B-DNR','b2bdnra':'B2B-DNRA','isd':'ISD','isda':'ISDA','impg':'IMPG','impga':'IMPGA',
       'impgsez':'IMPGSEZ','impgseza':'IMPGSEZA','eco':'ECO','ecoa':'ECOA'}
 def _entry(sheet,**f):
     info=REVIEW_SHEETS.get(sheet,(0,sheet,'','Ask the CA',))
@@ -68,8 +69,9 @@ def review_rows(wb,sheet):
         if t2 is not None: cT=t2; swapped=True
         else: amb=True
     lim=min([x for x in (cT,cI,cC) if x is not None],default=ncol)
-    cG=first(r'gstin of'); cN=first(r'trade/legal name'); cNo=last(r'(document|note|details)\s*number',lim+1); cDt=last(r'((document|note|details)\s*date|^date$)',lim+1)
-    cO=first(r'(document|note|details)\s*number'); cItc=first(r'itc availability|eligibility of itc'); cP=first(r'port code'); cR=first(r'^reason'); cPer=first(r'period'); cTy=first(r'note type|document type')
+    cG=first(r'gstin of'); cN=first(r'trade/legal name'); rn,rd=(r'invoice\s*number',r'invoice\s*date') if sheet=='B2BA' else (r'(document|note|details)\s*number',r'((document|note|details)\s*date|^date$)')
+    cNo=last(rn,lim+1); cDt=last(rd,lim+1)
+    cO=first(rn); cItc=first(r'itc availability|eligibility of itc'); cP=first(r'port code'); cR=first(r'^reason'); cPer=first(r'period'); cTy=first(r'note type|document type')
     g=lambda r,j: (r[j] if j is not None and j<len(r) else '')
     for r in rows[start:]:
         if not any(str(c).strip() for c in r): continue
@@ -114,10 +116,6 @@ def read_2b_xlsx(path):
         (inward if str(itc).strip().lower()=='yes' else excluded).append(r if str(itc).strip().lower()=='yes' else dict(r,reason='2B says ITC availability = %s'%itc))
     for x in rows_of(wb,'B2B'):
         add('B2B',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[4]),str(x[7]).strip().lower()=='yes',n(x[8]),n(x[9]),n(x[10]),n(x[11]),x[15])
-    amend=[]
-    for x in rows_of(wb,'B2BA'):   # original inv no [0], original date [1], gstin [2], revised inv [4], revised date [6]
-        amend.append(dict(orig=(str(x[2]).strip(),norm(x[0])),row=dict(src='B2BA',stin=str(x[2]).strip(),inum=str(x[4]).strip(),idt=pdt(x[6]),rcm=str(x[9]).strip().lower()=='yes',
-            val=n(x[10]),iamt=n(x[11]),camt=n(x[12]),samt=n(x[13]),itc=x[23],typ=None)))
     for x in rows_of(wb,'B2B-CDNR',start=6):   # credit/debit notes become their own rows (the form has a document type for them)
         ty=str(x[3]).strip().lower()
         if str(x[0]).strip() and ty in ('credit note','debit note'):
@@ -131,11 +129,6 @@ def read_2b_xlsx(path):
         if name in handled: continue
         k=len(rows_of(wb,name,start=6))
         if k: excluded.append(dict(src=name,stin='',inum='(%d rows)'%k,idt=None,val=0,iamt=0,camt=0,samt=0,reason='2B sheet "%s" has %d row(s) - this tool does not read it yet, CA decision'%(name,k)))
-    for a in amend:  # replace original if present
-        hit=[r for r in inward if (r['stin'],norm(r['inum']))==a['orig']]
-        for h in hit: inward.remove(h)
-        if str(a['row']['itc']).strip().lower()=='yes': inward.append(a['row'])
-        else: excluded.append(dict(a['row'],reason='Amended invoice, ITC availability = %s'%a['row']['itc']))
     return inward,excluded
 def read_gstr1_json(path):
     j=json.load(open(path)); out=[]; excluded=[]
@@ -187,23 +180,15 @@ def read_2b_json(path):
         elif not note: excluded.append(dict(r,reason='2B says ITC availability = No'))
     for b in dd.get('b2b',[]):
         for x in b.get('inv',[]): sink(put('B2B',b['ctin'],x,None))
-    amend=[]
-    for b in dd.get('b2ba',[]):
-        for x in b.get('inv',[]):
-            amend.append(((b['ctin'],norm(x.get('oinum',''))),put('B2BA',b['ctin'],x,None)))
     for b in dd.get('cdnr',[]):
         for x in b.get('nt',[]):
             t=str(x.get('typ') or x.get('ntty') or 'C').upper()
             sink(put('CDNR',b['ctin'],x,None),'Credit Note' if t.startswith('C') else 'Debit Note')
     for key,v in dd.items():
-        if key in ('b2b','b2ba') or not v: continue
+        if key=='b2b' or not v: continue
         sheet=JMAP.get(key.lower())
         if sheet: excluded+=review_json(sheet,v)
         else: excluded.append(_entry(key.upper(),kind='2B section "%s"'%key,inum='(%d entries)'%len(v),reason='2B section "%s" has data - this tool does not read it yet'%key))
-    for key,r in amend:
-        for h in [q for q in inward if (q['stin'],norm(q['inum']))==key]: inward.remove(h)
-        if r['itc']=='Yes': inward.append(r)
-        else: excluded.append(dict(r,reason='Amended invoice, ITC availability = No'))
     return inward,excluded
 def read_2b(path):
     return read_2b_json(path) if path.lower().endswith('.json') else read_2b_xlsx(path)
@@ -335,6 +320,7 @@ def build(gstin,f,t,files2b,filesg1,notes='skip'):
                 ask='CA said ignore notes. Still right for this note?',stin=r.get('ctin') or '',inum=r['oinum'],idt=r['idt'],val=r['oval'],iamt=r['oiamt'],camt=r['ocamt'],samt=r['osamt'],doc_type=r['dtype']))
     for e in exc:
         if e['src'] in ('B2B-CDNR','B2B-CDNRA','B2B-DNR','B2B-DNRA','GSTR-1 cdnr') and notes=='skip': e['action']='Not entered: credit/debit notes are ignored (CA instruction)'
+        elif e['src']=='B2BA': e['action']='Not entered: the original invoice stays in the claim; this amendment is not applied'
         elif str(e.get('itc','')).strip().lower() in ('no','temporarily not available'): e['action']='Left out: 2B says ITC not available'
         else: e.setdefault('action','Not entered: needs a CA decision')
     build.skipped=skipped
