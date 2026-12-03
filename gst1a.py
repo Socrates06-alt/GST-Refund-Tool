@@ -45,6 +45,11 @@ def read_2b_xlsx(path):
         if str(x[0]).strip() and ty in ('credit note','debit note'):
             add('CDNR',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[5]),str(x[8]).strip().lower()=='yes',n(x[9]),n(x[10]),n(x[11]),n(x[12]),x[22])
             r=(inward[-1] if str(x[22]).strip().lower()=='yes' else excluded[-1]); r['dtype']='Credit Note' if ty=='credit note' else 'Debit Note'
+    handled={'Read me','ITC Available','ITC not available','ITC Reversal','ITC Rejected','B2B','B2BA','B2B-CDNR','ISD','IMPG','IMPGSEZ'}
+    for name in wb.sheet_names:
+        if name in handled: continue
+        k=len(rows_of(wb,name,start=6))
+        if k: excluded.append(dict(src=name,stin='',inum='(%d rows)'%k,idt=None,val=0,iamt=0,camt=0,samt=0,reason='2B sheet "%s" has %d row(s) - this tool does not read it yet, CA decision'%(name,k)))
     for a in amend:  # replace original if present
         hit=[r for r in inward if (r['stin'],norm(r['inum']))==a['orig']]
         for h in hit: inward.remove(h)
@@ -111,6 +116,9 @@ def read_2b_json(path):
         for x in dd.get(key,[]):
             excluded.append(dict(src=name,stin=str(x.get('ctin','')),inum=str(x.get('benum') or x.get('boenum') or ''),idt=None,val=0,iamt=0,camt=0,samt=0,
                 reason='Import / SEZ bill of entry - type mapping in Statement 1A needs CA confirmation'))
+    for key,v in dd.items():
+        if key not in ('b2b','b2ba','cdnr','isd','impg','impgsez') and v:
+            excluded.append(dict(src=key,stin='',inum='(%d entries)'%len(v),idt=None,val=0,iamt=0,camt=0,samt=0,reason='2B section "%s" has data - this tool does not read it yet, CA decision'%key))
     for key,r in amend:
         for h in [q for q in inward if (q['stin'],norm(q['inum']))==key]: inward.remove(h)
         if r['itc']=='Yes': inward.append(r)
