@@ -38,6 +38,16 @@ REVIEW_SHEETS={   # sheet: (first data row index, what it is, where it would go 
  'IMPGSEZA':(6,'Amended goods bought from an SEZ unit','"Type of Inward Supply" = Import of Goods from SEZ to DTA, with Port Code','Include in the claim? If yes, the tool can place it.'),
  'ECO':(6,'Purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
  'ECOA':(7,'Amended purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
+ 'B2B (ITC Reversal)':(6,'Invoice whose credit must be reversed (listed under ITC Reversal)','Not claimable - credit is reversed','Confirm it stays out of Statement 1A. It belongs in the reversal details of Annexure-B.'),
+ 'B2BA (ITC Reversal)':(7,'Amended invoice listed under ITC Reversal','Not claimable - credit is reversed','Confirm it stays out of Statement 1A (reversal details of Annexure-B).'),
+ 'B2B(Rejected)':(6,'Invoice whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
+ 'B2BA(Rejected)':(7,'Amended invoice whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
+ 'B2B-CDNR(Rejected)':(6,'Credit/debit note whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
+ 'B2B-CDNRA(Rejected)':(7,'Amended credit/debit note whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
+ 'ECO(Rejected)':(6,'E-commerce document whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
+ 'ECOA(Rejected)':(7,'Amended e-commerce document whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
+ 'ISD(Rejected)':(6,'ISD credit that was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
+ 'ISDA(Rejected)':(7,'Amended ISD credit that was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
 }
 JMAP={'b2ba':'B2BA','cdnr':'B2B-CDNR','cdnra':'B2B-CDNRA','dnr':'B2B-DNR','dnra':'B2B-DNRA','b2bdnr':'B2B-DNR','b2bdnra':'B2B-DNRA','isd':'ISD','isda':'ISDA','impg':'IMPG','impga':'IMPGA',
       'impgsez':'IMPGSEZ','impgseza':'IMPGSEZA','eco':'ECO','ecoa':'ECOA'}
@@ -69,7 +79,7 @@ def review_rows(wb,sheet):
         if t2 is not None: cT=t2; swapped=True
         else: amb=True
     lim=min([x for x in (cT,cI,cC) if x is not None],default=ncol)
-    cG=first(r'gstin of'); cN=first(r'trade/legal name'); rn,rd=(r'invoice\s*number',r'invoice\s*date') if sheet=='B2BA' else (r'(document|note|details)\s*number',r'((document|note|details)\s*date|^date$)')
+    cG=first(r'gstin of'); cN=first(r'trade/legal name'); rn,rd=(r'invoice\s*number',r'invoice\s*date') if (sheet.startswith('B2B') and 'DNR' not in sheet and 'CDNR' not in sheet) else (r'(document|note|details)\s*number',r'((document|note|details)\s*date|^date$)')
     cNo=last(rn,lim+1); cDt=last(rd,lim+1)
     cO=first(rn); cItc=first(r'itc availability|eligibility of itc'); cP=first(r'port code'); cR=first(r'^reason'); cPer=first(r'period'); cTy=first(r'note type|document type')
     g=lambda r,j: (r[j] if j is not None and j<len(r) else '')
@@ -320,6 +330,8 @@ def build(gstin,f,t,files2b,filesg1,notes='skip'):
                 ask='CA said ignore notes. Still right for this note?',stin=r.get('ctin') or '',inum=r['oinum'],idt=r['idt'],val=r['oval'],iamt=r['oiamt'],camt=r['ocamt'],samt=r['osamt'],doc_type=r['dtype']))
     for e in exc:
         if e['src'] in ('B2B-CDNR','B2B-CDNRA','B2B-DNR','B2B-DNRA','GSTR-1 cdnr') and notes=='skip': e['action']='Not entered: credit/debit notes are ignored (CA instruction)'
+        elif 'Reversal' in e['src']: e['action']='Left out: ITC reversal (credit cannot be claimed)'
+        elif 'Rejected' in e['src']: e['action']='Left out: ITC rejected'
         elif e['src']=='B2BA': e['action']='Not entered: the original invoice stays in the claim; this amendment is not applied'
         elif str(e.get('itc','')).strip().lower() in ('no','temporarily not available'): e['action']='Left out: 2B says ITC not available'
         else: e.setdefault('action','Not entered: needs a CA decision')
