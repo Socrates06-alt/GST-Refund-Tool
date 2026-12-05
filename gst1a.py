@@ -202,12 +202,16 @@ def read_gstr1_json(path):
     for b in j.get('b2cl',[]):
         for i in b['inv']:
             t,g,c,s=tot(i['itms']); out.append(dict(ostype='B2C-Large',oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s))
-    for sec,kind in (('b2ba','B2B'),('b2cla','B2C-Large')):   # amended invoices: original number [oinum], amended number [inum]
+    for sec,kind in (('b2ba','B2B'),('b2cla','B2C-Large')):   # amended invoices: the original stays in the claim, the amendment is flagged for the CA (not applied)
         for b in j.get(sec,[]):
             for i in b['inv']:
-                t,g,c,s=tot(i['itms'])
-                out.append(dict(ostype=kind,ctin=b.get('ctin'),oinum=str(i['inum']).strip(),idt=pdt(i['idt']),oval=t,oiamt=g,ocamt=c,osamt=s,
-                                amend_of=(kind,b.get('ctin'),norm(i.get('oinum',''))),amend_orig=str(i.get('oinum','')).strip()))
+                tv,g,c,s=tot(i['itms'])
+                excluded.append(dict(src='GSTR-1 '+sec,side='Sales',stin=b.get('ctin') or '',inum=str(i['inum']).strip(),orig_inum=str(i.get('oinum','')).strip(),idt=pdt(i['idt']),
+                    val=tv,iamt=g,camt=c,samt=s,cess=None,itc='',port='',period='',doc_type='',raw='',note='',
+                    kind='Amended %s sales invoice'%kind,one_a='Would replace the original invoice in the same row',
+                    ask='The original invoice stays in the claim and this amendment is NOT applied. Apply it (replace the original)?',
+                    action='Not entered: the original invoice stays in the claim; this amendment is not applied',
+                    reason='GSTR-1 amendment of invoice %s - not applied, CA decision'%(str(i.get('oinum','')).strip() or '?')))
     for b in j.get('cdnr',[]):
         for nt in b['nt']:
             t,g,c,s=tot(nt['itms']); out.append(dict(ostype='B2B',ctin=b.get('ctin'),oinum=str(nt['nt_num']).strip(),idt=pdt(nt['nt_dt']),oval=t,oiamt=g,ocamt=c,osamt=s,dtype='Credit Note' if nt.get('ntty')=='C' else 'Debit Note'))
