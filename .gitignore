@@ -3,3 +3,4 @@
 *.xlsb
 *.csv
 __pycache__/
+client_data/

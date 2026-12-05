@@ -17,8 +17,8 @@ PAGE='''<!doctype html><meta charset=utf-8><title>Statement 1A tool</title>
 button,a.b{background:#1a56db;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:16px;text-decoration:none;display:inline-block;margin:4px}
 details{margin:8px 0}summary{cursor:pointer;padding:6px;background:#f1f5fb;border-radius:4px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;font-size:14px}
 .nw{white-space:nowrap}.ok{background:#e7f6ec;border:1px solid #2e9e5b;padding:10px;border-radius:6px}.bad{background:#fdeaea;border:1px solid #c0392b;padding:10px;border-radius:6px}.note{background:#fff7e0;border:1px solid #d9a400;padding:10px;border-radius:6px;margin-top:8px}</style>
-<h1>Statement 1A tool</h1>
-<form method=post enctype=multipart/form-data><div class=box>
+<h1>Statement 1A tool - old format (utility v2.0)</h1><p><a href='/'>Go to the new format (v3.0)</a></p>
+<form method=post action='/v2' enctype=multipart/form-data><div class=box>
 <p><b>1. GSTR-2B</b> file(s) - Excel or JSON, one per month<br><input type=file name=files multiple accept=".xlsx,.json" required></p>
 <p><b>2. GSTR-1</b> file(s) - JSON or Excel, one per month<br><input type=file name=files multiple accept=".xlsx,.json" required></p>
 <p><button>Check and create files</button></p></div></form>
@@ -47,7 +47,7 @@ details{margin:8px 0}summary{cursor:pointer;padding:6px;background:#f1f5fb;borde
 {% for d in L[:100] %}<tr><td>{{d.stin}}</td><td>{{d.inum}}{% if d.orig_inum %} <small>(was {{d.orig_inum}})</small>{% endif %}</td><td>{{d.idt.strftime('%d-%m-%Y') if d.idt else ''}}</td><td>{{ '{:,.2f}'.format(d.val) if d.val is not none else '-' }}</td><td>{{ '{:,.2f}'.format(d.tax_n) }}</td><td>{{d.action}}{% if d.note %}. {{d.note}}{% endif %}</td></tr>{% endfor %}</table>
 {% if L|length>100 %}<p>... and {{L|length-100}} more in the Excel file.</p>{% endif %}</details>{% endfor %}{% endif %}
 {% endif %}'''
-@app.route('/',methods=['GET','POST'])
+@app.route('/v2',methods=['GET','POST'])
 def home():
     if request.method=='GET': return render_template_string(PAGE,r=None)
     d=tempfile.mkdtemp(); paths=[]
@@ -71,4 +71,7 @@ def dl(k,kind):
     if kind=='xlsx':
         b=io.BytesIO(); p=os.path.join(tempfile.mkdtemp(),'x.xlsx'); gst1a.to_excel(r,p); return send_file(p,download_name=name+'.xlsx',as_attachment=True)
     abort(404)
-if __name__=='__main__': app.run(host='127.0.0.1',port=5050)
+import stmt1a_v3_app  # noqa: E402,F401  (new-format pages: / and /v3/...)
+if __name__=='__main__':
+    import gst1a_app as _m   # run the imported module, so the new-format pages are on the same app
+    _m.app.run(host='127.0.0.1',port=5050)
