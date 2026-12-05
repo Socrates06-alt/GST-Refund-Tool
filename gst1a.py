@@ -425,6 +425,29 @@ def review_groups(res):
     for d in rows: groups.setdefault(d['src'],[]).append(d)
     return groups
 def _tax(d): return round(sum(x or 0 for x in (d['iamt'],d['camt'],d['samt'],d['cess'])),2)
+
+# ---- page view of the 2B purchase sheets: one section per sheet, heading + rows (empty sections say so) ----
+_CI=('Supplier GSTIN','stin'),('Name','name'),('Invoice no.','inum'),('Date','idt'),('Taxable value','val'),('IGST','iamt'),('CGST','camt'),('SGST','samt'),('Cess','cess'),('ITC availability','itc'),('What happened','action')
+_CN=('Supplier GSTIN','stin'),('Name','name'),('Note type','doc_type'),('Note no.','inum'),('Date','idt'),('Original invoice no.','orig_inum'),('Taxable value','val'),('IGST','iamt'),('CGST','camt'),('SGST','samt'),('Cess','cess'),('ITC availability','itc'),('What happened','action')
+_CD=('ISD GSTIN','stin'),('Name','name'),('Document type','doc_type'),('Document no.','inum'),('Date','idt'),('Original invoice no.','orig_inum'),('IGST','iamt'),('CGST','camt'),('SGST','samt'),('Cess','cess'),('Eligibility of ITC','itc'),('What happened','action')
+_CG=('Port code','port'),('Bill of entry no.','inum'),('Date','idt'),('Taxable value','val'),('IGST','iamt'),('Cess','cess'),('What happened','action')
+_CZ=('Supplier GSTIN','stin'),('Name','name'),('Port code','port'),('Bill of entry no.','inum'),('Date','idt'),('Taxable value','val'),('IGST','iamt'),('Cess','cess'),('What happened','action')
+_CE=('Operator GSTIN','stin'),('Name','name'),('Document type','doc_type'),('Document no.','inum'),('Date','idt'),('Taxable value','val'),('IGST','iamt'),('CGST','camt'),('SGST','samt'),('Cess','cess'),('What happened','action')
+INWARD_VIEW=[('B2B',_CI),('B2B-CDNR',_CN),('B2B-CDNRA',_CN),('B2B-DNR',_CN),('B2B-DNRA',_CN),('ISD',_CD),('ISDA',_CD),('IMPG',_CG),('IMPGA',_CG),
+             ('IMPGSEZ',_CZ),('IMPGSEZA',_CZ),('ECO',_CE),('ECOA',_CE)]
+def inward_sections(res):
+    """Returns (sections, keys_used). A section = dict(key,title,what,one_a,ask,cols,rows). Rows are normalised review entries."""
+    by=collections.defaultdict(list)
+    for e in res.get('exc',[]): d=norm_exc(e); by[d['src']].append(d)
+    out=[]
+    for key,cols in INWARD_VIEW:
+        L=sorted(by.get(key,[]),key=lambda d:(str(d['idt'] or ''),d['inum']))
+        if key=='B2B': title='B2B - ITC not available'; what='Purchase invoice where the 2B says the credit cannot be claimed'; one_a='Would be "Inward Supply from Registered Person" - but the 2B says no ITC, so it is left out'; ask='Confirm these stay out of Statement 1A.'
+        else: i=REVIEW_SHEETS[key]; title=key; what,one_a,ask=i[1],i[2],i[3]
+        for d in L:
+            d['val_n']=d['val'] or 0; d['tax_n']=_tax(d)
+        out.append(dict(key=key,title=title,what=what,one_a=one_a,ask=ask,cols=cols,rows=L))
+    return out,{k for k,_ in INWARD_VIEW}
 def to_excel(res,path):
     import openpyxl
     from openpyxl.styles import Font,PatternFill

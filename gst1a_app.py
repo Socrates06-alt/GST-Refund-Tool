@@ -1,5 +1,5 @@
 """Upload screen: drop GSTR-2B + GSTR-1 files -> checks -> download JSON + Excel.   Run: python3 gst1a_app.py  then open http://localhost:5050"""
-import os, tempfile, uuid, io
+import os, tempfile, uuid, io, collections
 from flask import Flask, request, send_file, render_template_string, abort
 import gst1a
 app=Flask(__name__); STORE={}
@@ -12,11 +12,11 @@ def need_login():
             from flask import Response
             return Response('Login required',401,{'WWW-Authenticate':'Basic realm="GST tool"'})
 PAGE='''<!doctype html><meta charset=utf-8><title>Statement 1A tool</title>
-<style>body{font:16px system-ui;max-width:860px;margin:30px auto;padding:0 16px;color:#222}h1{font-size:24px}
+<style>body{font:16px system-ui;max-width:1240px;margin:30px auto;padding:0 16px;color:#222}h1{font-size:24px}
 .box{border:2px dashed #888;border-radius:10px;padding:24px;text-align:center;background:#fafafa}
 button,a.b{background:#1a56db;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:16px;text-decoration:none;display:inline-block;margin:4px}
 details{margin:8px 0}summary{cursor:pointer;padding:6px;background:#f1f5fb;border-radius:4px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;font-size:14px}
-.ok{background:#e7f6ec;border:1px solid #2e9e5b;padding:10px;border-radius:6px}.bad{background:#fdeaea;border:1px solid #c0392b;padding:10px;border-radius:6px}.note{background:#fff7e0;border:1px solid #d9a400;padding:10px;border-radius:6px;margin-top:8px}</style>
+.nw{white-space:nowrap}.ok{background:#e7f6ec;border:1px solid #2e9e5b;padding:10px;border-radius:6px}.bad{background:#fdeaea;border:1px solid #c0392b;padding:10px;border-radius:6px}.note{background:#fff7e0;border:1px solid #d9a400;padding:10px;border-radius:6px;margin-top:8px}</style>
 <h1>Statement 1A tool</h1>
 <form method=post enctype=multipart/form-data><div class=box>
 <p><b>1. GSTR-2B</b> file(s) - Excel or JSON, one per month<br><input type=file name=files multiple accept=".xlsx,.json" required></p>
@@ -30,8 +30,16 @@ details{margin:8px 0}summary{cursor:pointer;padding:6px;background:#f1f5fb;borde
 {% elif r.json %}<div class=ok><b>All checks passed.</b></div>{% endif %}
 {% if r.gstin %}<p>{% if r.json %}<a class=b href="/dl/{{k}}/json">Download JSON</a>{% endif %}<a class=b href="/dl/{{k}}/xlsx">Download Excel</a></p>{% endif %}
 {% if r.ignored %}<div class=note>{{r.ignored}} credit/debit note(s) ignored, as per the CA.</div>{% endif %}
-{% if r.groups %}<h2>For the CA to review ({{r.exc|length}} item{{'s' if r.exc|length!=1 else ''}} not entered in Statement 1A)</h2>
-<p>These are not in the JSON. The Excel file has the same list on the sheet <b>"For CA review"</b>, with a column for the CA's decision.</p>
+{% if r.gstin %}<h2>GSTR-2B purchase sheets - for the CA</h2>
+<p>Each sheet below is read in full. Nothing in these tables is in the JSON. The Excel file has the same rows on the sheet <b>"For CA review"</b>, with a column for the CA's decision.</p>
+{% for s in r.sections %}<h3>{{s.title}} <small style="font-weight:normal">- {{s.rows|length}} row(s)</small></h3>
+<p><b>What it is:</b> {{s.what}}<br><b>Would go in Statement 1A as:</b> {{s.one_a or '-'}}<br><b>Question for the CA:</b> {{s.ask}}</p>
+{% if s.rows %}<table><tr>{% for c in s.cols %}<th>{{c[0]}}</th>{% endfor %}</tr>
+{% for d in s.rows[:100] %}<tr>{% for c in s.cols %}<td{% if c[1] in ('idt','val','iamt','camt','samt','cess','stin','inum') %} class=nw{% endif %}>{% if c[1]=='idt' %}{{d.idt.strftime('%d-%m-%Y') if d.idt else ''}}{% elif c[1] in ('val','iamt','camt','samt','cess') %}{{ '{:,.2f}'.format(d[c[1]]) if d[c[1]] is not none else '-' }}{% elif c[1]=='action' %}{{d.action}}{% if d.note %}. {{d.note}}{% endif %}{% else %}{{d[c[1]]}}{% endif %}</td>{% endfor %}</tr>{% endfor %}</table>
+{% if s.rows|length>100 %}<p>... and {{s.rows|length-100}} more in the Excel file.</p>{% endif %}
+{% else %}<table><tr>{% for c in s.cols %}<th>{{c[0]}}</th>{% endfor %}</tr><tr><td colspan="{{s.cols|length}}"><i>No rows in this file.</i></td></tr></table>{% endif %}
+{% endfor %}{% endif %}
+{% if r.groups %}<h2>Other items for the CA to review ({{r.other_n}} item{{'s' if r.other_n!=1 else ''}})</h2>
 <table><tr><th>Source sheet</th><th>What it is</th><th>Rows</th><th>Taxable value</th><th>Question for the CA</th></tr>
 {% for sh,L in r.groups.items() %}<tr><td><b>{{sh}}</b></td><td>{{L[0].kind}}</td><td>{{L|length}}</td><td>{{ '{:,.2f}'.format(L|sum(attribute='val_n')) }}</td><td>{{L[0].ask}}</td></tr>{% endfor %}</table>
 {% for sh,L in r.groups.items() %}<details><summary><b>{{sh}}</b> - {{L|length}} row(s)</summary>
@@ -50,9 +58,11 @@ def home():
     except Exception as e: r=dict(info=[],errs=[('-','files','','Could not read the files: %s'%e)],inward=[],out=[],exc=[],json=None,ignored=0)
     k=uuid.uuid4().hex[:8]; STORE[k]=r
     G=gst1a.review_groups(r) if r.get('exc') else {}
+    secs,used=gst1a.inward_sections(r) if r.get('gstin') else ([],set())
+    G=collections.OrderedDict((k,L) for k,L in G.items() if k not in used)
     for L in G.values():
         for d in L: d['val_n']=d['val'] or 0; d['tax_n']=gst1a._tax(d)
-    r=dict(r,groups=G)
+    r=dict(r,groups=G,sections=secs,other_n=sum(len(L) for L in G.values()))
     return render_template_string(PAGE,r=type('R',(),r)(),k=k)
 @app.route('/dl/<k>/<kind>')
 def dl(k,kind):
