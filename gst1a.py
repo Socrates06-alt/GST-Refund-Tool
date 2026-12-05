@@ -98,6 +98,50 @@ def review_rows(wb,sheet):
             e['samt']=n(g(r,cS)) if cS is not None else None; e['cess']=n(g(r,cX)) if cX is not None else None
         out.append(e)
     return out
+
+# ---------- sheets / sections this tool has never seen: shown as plain rows for the CA ----------
+_GST=re.compile(r'^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]{3}$')
+def _cell(c):
+    if isinstance(c,float): return '{:,.2f}'.format(c) if c!=int(c) else str(int(c))
+    if isinstance(c,(dt.datetime,dt.date)): return pdt(c).strftime('%d-%m-%Y') if pdt(c) else str(c)
+    return str(c).strip()
+def unknown_sheet_entries(wb,name):
+    """Every row of a 2B sheet this tool does not know, with the sheet's own headings. Nothing is placed in Statement 1A."""
+    try: rows=wb.get_sheet_by_name(name).to_python()
+    except Exception: return []
+    ncol=max((len(r) for r in rows),default=0)
+    def is_data(r): return any((isinstance(c,(int,float)) and not isinstance(c,bool)) or _GST.match(str(c).strip().upper()) or re.match(r'^\d{1,2}[/-]\d{1,2}[/-]\d{4}$',str(c).strip()) for c in r)
+    start=next((i for i in range(4,len(rows)) if is_data(rows[i])),6)
+    lab=['']*ncol
+    for r in rows[4:start]:
+        for j,c in enumerate(r):
+            t=str(c).strip()
+            if t and t not in lab[j]: lab[j]=(lab[j]+' '+t).strip()
+    heads=[lab[j] or 'Column %d'%(j+1) for j in range(ncol)]
+    title=next((str(c).strip() for r in rows[3:4] for c in r if str(c).strip()),'')
+    out=[]
+    for i,r in enumerate(rows[start:],start+1):
+        if not any(str(c).strip() for c in r): continue
+        cells=[_cell(r[j]) if j<len(r) else '' for j in range(ncol)]
+        e=_entry(name,kind='Sheet this tool does not know%s'%((': '+title) if title else ''),inum='(row %d)'%i,
+                 raw='; '.join('%s: %s'%(heads[j],cells[j]) for j in range(ncol) if cells[j]),
+                 reason='2B sheet "%s" is not known to this tool - rows shown as they are, CA decision'%name,
+                 ask='This sheet is not known to the tool. Does anything here belong in the claim?',one_a='Not placed - sheet not known',action='Not entered: sheet not known to the tool, needs a CA decision')
+        e['heads']=heads; e['cells']=cells; out.append(e)
+    return out
+def unknown_json_entries(key,v):
+    leaves=list(_leaves(v,{})); heads=[]
+    for x in leaves:
+        for k,val in x.items():
+            if not isinstance(val,(list,dict)) and k not in heads: heads.append(k)
+    out=[]
+    for i,x in enumerate(leaves,1):
+        cells=[_cell(x.get(k,'')) if not isinstance(x.get(k,''),(list,dict)) else '' for k in heads]
+        e=_entry(key.upper(),kind='2B section this tool does not know',inum='(entry %d)'%i,raw='; '.join('%s: %s'%(h,c) for h,c in zip(heads,cells) if c),
+                 reason='2B section "%s" is not known to this tool - entries shown as they are, CA decision'%key,
+                 ask='This section is not known to the tool. Does anything here belong in the claim?',one_a='Not placed - section not known',action='Not entered: section not known to the tool, needs a CA decision')
+        e['heads']=heads; e['cells']=cells; out.append(e)
+    return out
 def _leaves(x,inh):
     if isinstance(x,list):
         for y in x: yield from _leaves(y,inh)
@@ -137,8 +181,7 @@ def read_2b_xlsx(path):
         if name in wb.sheet_names: excluded+=review_rows(wb,name)
     for name in wb.sheet_names:
         if name in handled: continue
-        k=len(rows_of(wb,name,start=6))
-        if k: excluded.append(dict(src=name,stin='',inum='(%d rows)'%k,idt=None,val=0,iamt=0,camt=0,samt=0,reason='2B sheet "%s" has %d row(s) - this tool does not read it yet, CA decision'%(name,k)))
+        excluded+=unknown_sheet_entries(wb,name)
     return inward,excluded
 def read_gstr1_json(path):
     j=json.load(open(path)); out=[]; excluded=[]
@@ -198,7 +241,7 @@ def read_2b_json(path):
         if key=='b2b' or not v: continue
         sheet=JMAP.get(key.lower())
         if sheet: excluded+=review_json(sheet,v)
-        else: excluded.append(_entry(key.upper(),kind='2B section "%s"'%key,inum='(%d entries)'%len(v),reason='2B section "%s" has data - this tool does not read it yet'%key))
+        else: excluded+=unknown_json_entries(key,v)
     return inward,excluded
 def read_2b(path):
     return read_2b_json(path) if path.lower().endswith('.json') else read_2b_xlsx(path)
@@ -447,7 +490,16 @@ def inward_sections(res):
         for d in L:
             d['val_n']=d['val'] or 0; d['tax_n']=_tax(d)
         out.append(dict(key=key,title=title,what=what,one_a=one_a,ask=ask,cols=cols,rows=L))
-    return out,{k for k,_ in INWARD_VIEW}
+    known={k for k,_ in INWARD_VIEW}
+    for key,L in by.items():
+        if L and 'heads' in L[0]:      # a sheet or section the tool does not know: its own headings, rows as they are
+            L=sorted(L,key=lambda d:d['inum'])
+            for d in L:
+                for j,c in enumerate(d['cells']): d['c%d'%j]=c
+                d['val_n']=0; d['tax_n']=0
+            out.append(dict(key=key,title=key+(' (sheet not known to the tool)' if L[0]['kind'].startswith('Sheet') else ' (section not known to the tool)'),what='',one_a='',ask='',cols=[(h,'c%d'%j) for j,h in enumerate(L[0]['heads'])]+[('What happened','action')],rows=L))
+            known.add(key)
+    return out,known
 def to_excel(res,path):
     import openpyxl
     from openpyxl.styles import Font,PatternFill
