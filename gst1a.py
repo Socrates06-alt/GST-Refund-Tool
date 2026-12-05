@@ -167,6 +167,7 @@ def read_2b_xlsx(path):
     wb=W.from_path(path); inward=[]; excluded=[]
     def add(src,x,stin,inum,idt,rcm,val,ig,cg,sg,itc,typ=None):
         r=dict(src=src,stin=stin,inum=inum,idt=idt,rcm=rcm,val=val,iamt=ig,camt=cg,samt=sg,itc=itc,typ=typ)
+        if src=='B2B': r['name']=str(x[1]).strip(); r['cess']=n(x[12]) if len(x)>12 else 0.0
         if str(itc).strip().lower()=='yes': inward.append(r)
         else:
             ex=dict(r,reason='2B says ITC availability = %s'%itc,itc=str(itc).strip())
@@ -240,13 +241,14 @@ def read_2b_json(path):
             tx=sum(i.get('txval',0) for i in x['items']); ig=sum(i.get('igst',0) for i in x['items']); cg=sum(i.get('cgst',0) for i in x['items']); sg=sum(i.get('sgst',0) for i in x['items'])
         r=dict(src=src,stin=stin,inum=str(x.get('inum') or x.get('ntnum')).strip(),idt=pdt(x.get('dt')),rcm=str(x.get('rev','N')).upper()=='Y',
                val=n(tx),iamt=n(ig),camt=n(cg),samt=n(sg),itc=('Yes' if str(x.get('itcavl','Y')).upper()=='Y' else 'No'),typ=typ)
-        return r
+        r['cess']=n(x.get('cess')); return r
     def sink(r,note=None):
         if note: r['dtype']=note
         if r['itc']=='Yes': inward.append(r)
         elif not note: excluded.append(dict(r,reason='2B says ITC availability = No'))
     for b in dd.get('b2b',[]):
-        for x in b.get('inv',[]): sink(put('B2B',b['ctin'],x,None))
+        for x in b.get('inv',[]):
+            r=put('B2B',b['ctin'],x,None); r['name']=str(b.get('trdnm','')).strip(); sink(r)
     for b in dd.get('cdnr',[]):
         for x in b.get('nt',[]):
             t=str(x.get('typ') or x.get('ntty') or 'C').upper()
