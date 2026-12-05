@@ -167,7 +167,13 @@ def read_2b_xlsx(path):
     wb=W.from_path(path); inward=[]; excluded=[]
     def add(src,x,stin,inum,idt,rcm,val,ig,cg,sg,itc,typ=None):
         r=dict(src=src,stin=stin,inum=inum,idt=idt,rcm=rcm,val=val,iamt=ig,camt=cg,samt=sg,itc=itc,typ=typ)
-        (inward if str(itc).strip().lower()=='yes' else excluded).append(r if str(itc).strip().lower()=='yes' else dict(r,reason='2B says ITC availability = %s'%itc))
+        if str(itc).strip().lower()=='yes': inward.append(r)
+        else:
+            ex=dict(r,reason='2B says ITC availability = %s'%itc,itc=str(itc).strip())
+            if src=='B2B':   # show the name, cess and the 2B's own reason for the CA
+                ex['name']=str(x[1]).strip(); ex['cess']=n(x[12]) if len(x)>12 else None
+                if len(x)>16 and str(x[16]).strip(): ex['note']='Reason in 2B: %s'%str(x[16]).strip()
+            excluded.append(ex)
     for x in rows_of(wb,'B2B'):
         add('B2B',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[4]),str(x[7]).strip().lower()=='yes',n(x[8]),n(x[9]),n(x[10]),n(x[11]),x[15])
     for x in rows_of(wb,'B2B-CDNR',start=6):   # credit/debit notes become their own rows (the form has a document type for them)
