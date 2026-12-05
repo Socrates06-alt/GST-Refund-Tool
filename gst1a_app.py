@@ -33,7 +33,6 @@ details{margin:8px 0}summary{cursor:pointer;padding:6px;background:#f1f5fb;borde
 {% if r.gstin %}<h2>GSTR-2B purchase sheets - for the CA</h2>
 <p>Each sheet below is read in full. Nothing in these tables is in the JSON. The Excel file has the same rows on the sheet <b>"For CA review"</b>, with a column for the CA's decision.</p>
 {% for s in r.sections %}<h3>{{s.title}} <small style="font-weight:normal">- {{s.rows|length}} row(s)</small></h3>
-<p><b>What it is:</b> {{s.what}}<br><b>Would go in Statement 1A as:</b> {{s.one_a or '-'}}<br><b>Question for the CA:</b> {{s.ask}}</p>
 {% if s.rows %}<table><tr>{% for c in s.cols %}<th>{{c[0]}}</th>{% endfor %}</tr>
 {% for d in s.rows[:100] %}<tr>{% for c in s.cols %}<td{% if c[1] in ('idt','val','iamt','camt','samt','cess','stin','inum') %} class=nw{% endif %}>{% if c[1]=='idt' %}{{d.idt.strftime('%d-%m-%Y') if d.idt else ''}}{% elif c[1] in ('val','iamt','camt','samt','cess') %}{{ '{:,.2f}'.format(d[c[1]]) if d[c[1]] is not none else '-' }}{% elif c[1]=='action' %}{{d.action}}{% if d.note %}. {{d.note}}{% endif %}{% else %}{{d[c[1]]}}{% endif %}</td>{% endfor %}</tr>{% endfor %}</table>
 {% if s.rows|length>100 %}<p>... and {{s.rows|length-100}} more in the Excel file.</p>{% endif %}
