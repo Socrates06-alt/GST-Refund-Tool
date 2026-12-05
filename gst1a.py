@@ -10,7 +10,7 @@ T_REG,T_RCM,T_ISD='Inward Supply from Registered Person','Inward supplies liable
 DOC='Invoice/Bill of Entry'
 def pdt(s):
     s=str(s).strip()
-    for f in ('%d/%m/%Y','%d-%m-%Y'):
+    for f in ('%d/%m/%Y','%d-%m-%Y','%d-%b-%Y','%d-%b-%y','%Y-%m-%d'):
         try: return dt.datetime.strptime(s,f).date()
         except: pass
 def n(v):
@@ -277,7 +277,7 @@ def read_gstr1_xlsx(path,own_state=None):
                 rws=wb.get_sheet_by_name(sh).to_python()
                 cnt=sum(1 for r in rws[4:] if any(isinstance(c,(int,float)) and not isinstance(c,bool) for c in r) and not str(r[0]).strip().lower().startswith('total'))
                 if cnt: excluded.append(dict(src='GSTR-1 '+low,inum='(%d row(s) in sheet)'%cnt,idt=None,val=0,iamt=0,camt=0,samt=0,
-                    action=('Held for the CA: could go in Statement 1A if the CA agrees' if o[1] else 'Not entered: Statement 1A has no option for this'),
+                    action=('Not entered: the original invoice stays in the claim; this amendment is not applied' if low in ('b2ba','b2cla') else 'Held for the CA: could go in Statement 1A if the CA agrees' if o[1] else 'Not entered: Statement 1A has no option for this'),
                     reason='GSTR-1 Excel sheet "%s" (%s) - %s'%(sh,o[0],'held for the CA' if o[1] else 'Statement 1A has no option for this')))
             continue
         rows=wb.get_sheet_by_name(sh).to_python()
