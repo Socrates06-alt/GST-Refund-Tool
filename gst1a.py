@@ -211,11 +211,15 @@ def read_gstr1_json(path):
     for b in j.get('cdnr',[]):
         for nt in b['nt']:
             t,g,c,s=tot(nt['itms']); out.append(dict(ostype='B2B',ctin=b.get('ctin'),oinum=str(nt['nt_num']).strip(),idt=pdt(nt['nt_dt']),oval=t,oiamt=g,ocamt=c,osamt=s,dtype='Credit Note' if nt.get('ntty')=='C' else 'Debit Note'))
-    for sec,label in (('cdnur','credit/debit notes to unregistered buyers'),('exp','exports'),('nil','nil-rated / exempt supplies'),('at','advances received'),('txpd','advances adjusted'),('b2csa','amended B2C-Small summary'),('cdnra','amended credit/debit notes'),('expa','amended exports')):
+    # held for the CA (could go in 1A if the CA agrees) vs not entered (Statement 1A has no option for it)
+    for sec,label,held in (('cdnur','credit/debit notes to unregistered buyers',1),('cdnra','amended credit/debit notes',1),('b2csa','amended B2C-Small summary',1),
+                           ('exp','exports',0),('expa','amended exports',0),('nil','nil-rated / exempt supplies',0),('at','advances received',0),('txpd','advances adjusted',0)):
         if j.get(sec):
-            excluded.append(dict(src='GSTR-1 '+sec,inum='(section)',idt=None,val=0,iamt=0,camt=0,samt=0,reason='GSTR-1 has %s - this tool does not read this section yet, CA decision'%label))
+            excluded.append(dict(src='GSTR-1 '+sec,inum='(section)',idt=None,val=0,iamt=0,camt=0,samt=0,
+                action='Held for the CA: could go in Statement 1A if the CA agrees' if held else 'Not entered: Statement 1A has no option for this',
+                reason=('GSTR-1 has %s - held for the CA, the tool does not enter it yet'%label) if held else ('GSTR-1 has %s - Statement 1A has no option for this'%label)))
     if j.get('b2cs'):
-        excluded.append(dict(src='GSTR-1 B2CS',inum='(summary)',idt=None,val=round(sum(x.get('txval',0) for x in j['b2cs']),2),iamt=0,camt=0,samt=0,reason='B2C small is only a summary in GSTR-1 (no invoice numbers) - CA decision'))
+        excluded.append(dict(src='GSTR-1 B2CS',inum='(summary)',idt=None,val=round(sum(x.get('txval',0) for x in j['b2cs']),2),iamt=0,camt=0,samt=0,action='Held for the CA: could go in Statement 1A as B2C-Small if the CA agrees',reason='B2C small is only a summary in GSTR-1 (no invoice numbers) - CA decision'))
     return out,excluded,j.get('gstin'),j.get('fp')
 
 def _d(x):
@@ -251,6 +255,8 @@ def read_2b_json(path):
     return inward,excluded
 def read_2b(path):
     return read_2b_json(path) if path.lower().endswith('.json') else read_2b_xlsx(path)
+OTHER_G1={'b2cs':('small B2C summary',1),'b2csa':('amended small B2C summary',1),'cdnur':('notes to unregistered buyers',1),'cdnra':('amended notes',1),'b2ba':('amended B2B invoices - not applied from Excel',1),'b2cla':('amended B2C-Large invoices - not applied from Excel',1),
+ 'exp':('exports',0),'expa':('amended exports',0),'nil':('nil-rated / exempt',0),'at':('advances received',0),'txpd':('advances adjusted',0)}
 def read_gstr1_xlsx(path,own_state=None):
     """GSTR-1 Excel (sheets b2b, b2cl, cdnr). Uses tax-amount columns if present, otherwise computes them from rate and place of supply."""
     wb=W.from_path(path); out=[]; excluded=[]; warn=[]
@@ -261,7 +267,15 @@ def read_gstr1_xlsx(path,own_state=None):
     for sh in wb.sheet_names:
         low=sh.lower().strip()
         kind={'b2b':'B2B','b2cl':'B2C-Large','cdnr':'NOTE'}.get(low)
-        if not kind: continue
+        if not kind:
+            o=OTHER_G1.get(low)
+            if o:   # a GSTR-1 sheet this tool does not turn into rows: count its data rows and flag it
+                rws=wb.get_sheet_by_name(sh).to_python()
+                cnt=sum(1 for r in rws[4:] if any(isinstance(c,(int,float)) and not isinstance(c,bool) for c in r) and not str(r[0]).strip().lower().startswith('total'))
+                if cnt: excluded.append(dict(src='GSTR-1 '+low,inum='(%d row(s) in sheet)'%cnt,idt=None,val=0,iamt=0,camt=0,samt=0,
+                    action=('Held for the CA: could go in Statement 1A if the CA agrees' if o[1] else 'Not entered: Statement 1A has no option for this'),
+                    reason='GSTR-1 Excel sheet "%s" (%s) - %s'%(sh,o[0],'held for the CA' if o[1] else 'Statement 1A has no option for this')))
+            continue
         rows=wb.get_sheet_by_name(sh).to_python()
         hi=next((i for i,r in enumerate(rows[:15]) if any(('invoice number' in str(c).lower() or 'note number' in str(c).lower() or 'note/refund voucher number' in str(c).lower()) for c in r)),None)
         if hi is None: continue
@@ -344,6 +358,7 @@ def check_out(rows,f,t):
         if r['idt'] is None or not (lo<=r['idt']<=hi): e.append('Outward date missing or outside the period')
         if r['oiamt'] and (r['ocamt'] or r['osamt']): e.append('Both IGST and CGST/SGST filled')
         if r['oiamt']+r['ocamt']+r['osamt']>r['oval']: e.append('Total tax more than taxable value')
+        if r['ostype']=='B2C-Large' and (r['ocamt'] or r['osamt']): e.append('B2C-Large allows IGST only (CGST/SGST are locked in the form)')
         if not (r['oiamt'] or r['ocamt'] or r['osamt']): e.append('Outward row with no tax')
         if r['idt']: seen[(r['ostype'],('NOTE' if 'dtype' in r else 'INV'),norm(r['oinum']),r['idt'].year,r['idt'].month)].append(k)
         if e: errs.append((k,'outward',r['oinum'],'; '.join(e)))
