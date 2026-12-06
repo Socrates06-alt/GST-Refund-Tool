@@ -1,4 +1,4 @@
-"""page test: one upload box per file kind (2B, GSTR-1, purchase register, sales register, 3B)."""
+"""page test: one upload box per file kind (2B, GSTR-1, purchase register, sales register)."""
 import sys, os, io, re
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import gst1a_app, stmt1a_v3_app as A
@@ -10,12 +10,11 @@ def check(ok, what):
 def f(n, as_=None): return (open(os.path.join(D, n), 'rb'), as_ or n)
 base = {'r1_%d' % i: '0' for i in range(4)} | {'r2_%d' % i: '0' for i in range(4)}
 html = c.get('/').get_data(as_text=True)
-for nm in ('f2b', 'fg1', 'fpreg', 'fsreg', 'f3b', 'ftool'): check('name=%s' % nm in html, 'page has box ' + nm)
+for nm in ('f2b', 'fg1', 'fpreg', 'fsreg', 'ftool'): check('name=%s' % nm in html, 'page has box ' + nm)
 # 1. every file in its right box
-r = c.post('/', data=base | dict(f2b=f('2b.json'), fg1=f('gstr1.json'), fpreg=f('purchase_register.xlsx'), fsreg=f('sales_register.xlsx'),
-                                  f3b=(io.BytesIO(b'%PDF-1.4 dummy'), 'GSTR3B_Nov.pdf')), content_type='multipart/form-data').get_data(as_text=True)
-check('Purchase lines' in r and 'GSTR-3B (not read yet)' in r, 'right boxes: built, 3B listed as not read')
-check('GSTR-3B uploaded but not read' in r, '3B review note shown')
+r = c.post('/', data=base | dict(f2b=f('2b.json'), fg1=f('gstr1.json'), fpreg=f('purchase_register.xlsx'), fsreg=f('sales_register.xlsx')), content_type='multipart/form-data').get_data(as_text=True)
+check('Purchase lines' in r, 'right boxes: built')
+check('name=f3b' not in html, 'no GSTR-3B upload box (typed by hand)')
 check('No sales register uploaded' not in r and 'No purchase register uploaded' not in r, 'no missing-register note when both given')
 # 2. wrong box
 r = c.post('/', data=base | dict(f2b=f('gstr1.json'), fg1=f('2b.json')), content_type='multipart/form-data').get_data(as_text=True)

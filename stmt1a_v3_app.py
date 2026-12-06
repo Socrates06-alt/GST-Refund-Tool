@@ -21,7 +21,7 @@ table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #c
 .ok{background:#e7f6ec;border:1px solid #2e9e5b;padding:10px;border-radius:6px}.bad{background:#fdeaea;border:1px solid #c0392b;padding:10px;border-radius:6px}
 .note{background:#fff7e0;border:1px solid #d9a400;padding:10px;border-radius:6px;margin:8px 0}details{margin:6px 0}summary{cursor:pointer;padding:6px;background:#f1f5fb;border-radius:4px}
 .n{text-align:right;white-space:nowrap}.cards{display:flex;gap:10px;flex-wrap:wrap}.card{border:1px solid #ccd;border-radius:8px;padding:8px 14px;min-width:120px}.card b{font-size:20px;display:block}
-.up{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.slot{border:1px solid #bbc;border-radius:8px;padding:10px;background:#fff}.slot b{display:block}.slot small{display:block;color:#666;margin:2px 0 8px;min-height:32px}.slot input{width:100%}</style>
+.up{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.slot{border:1px solid #bbc;border-radius:8px;padding:10px;background:#fff}.slot b{display:block}.slot small{display:block;color:#666;margin:2px 0 8px;min-height:32px}.slot input{width:100%}</style>
 <h1>Statement 1A - new format (utility v3.0)</h1>
 <form method=post enctype=multipart/form-data><div class=box>
 <p><b>Files</b> - put each file in its own box (you can add more than one month in a box)</p>
@@ -30,11 +30,10 @@ table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #c
 <div class=slot><b>GSTR-1</b><small>JSON &middot; required</small><input type=file name=fg1 multiple accept=".json,.xlsx"></div>
 <div class=slot><b>Purchase register</b><small>Tally HSN-wise, Excel &middot; gives inward HSN, rate, category</small><input type=file name=fpreg multiple accept=".xlsx"></div>
 <div class=slot><b>Sales register</b><small>Tally HSN-wise, Excel &middot; gives outward HSN</small><input type=file name=fsreg multiple accept=".xlsx"></div>
-<div class=slot><b>GSTR-3B</b><small>Excel, JSON or PDF &middot; not read yet: type the reversals below</small><input type=file name=f3b multiple accept=".xlsx,.json,.pdf"></div>
 </div>
 <p><small>Fixed the Excel this tool gave you? Upload it here instead (leave the boxes above empty) to check it again and get the JSON:</small>
 <input type=file name=ftool accept=".xlsx"></p>
-<p><b>Reversals reported in GSTR-3B</b> (enter 0 if none)</p>
+<p><b>Reversals reported in GSTR-3B</b> - type them from your GSTR-3B, Table 4(B)(1) and 4(B)(2) (enter 0 if none)</p>
 <div class=grid style="grid-template-columns:260px repeat(4,110px)"><span></span><span>IGST</span><span>CGST</span><span>SGST</span><span>Cess</span></div>
 <div class=grid style="grid-template-columns:260px repeat(4,110px)"><span>4(B)(1): Rules 38, 42, 43 and 17(5)</span>{% for i in range(4) %}<input type=number step=0.01 name=r1_{{i}} value=0>{% endfor %}</div>
 <div class=grid style="grid-template-columns:260px repeat(4,110px)"><span>4(B)(2): Others</span>{% for i in range(4) %}<input type=number step=0.01 name=r2_{{i}} value=0>{% endfor %}</div>
@@ -77,15 +76,14 @@ def view(res):
 @app.route('/', methods=['GET', 'POST'])
 def v3_home():
     if request.method == 'GET': return render_template_string(PAGE, r=None)
-    d = tempfile.mkdtemp(); paths = []; wrong = []; f3b = []
+    d = tempfile.mkdtemp(); paths = []; wrong = []
     SLOT = dict(f2b=('2B', 'GSTR-2B'), fg1=('1', 'GSTR-1'), fpreg=('preg', 'Purchase register'), fsreg=('sreg', 'Sales register'), ftool=('tool', 'Edited Excel'))
     NAME = {'2B': 'GSTR-2B', '1': 'GSTR-1', 'preg': 'purchase register', 'sreg': 'sales register', 'tool': 'edited Excel from this tool'}
-    for slot in list(SLOT) + ['f3b']:
+    for slot in SLOT:
         for f in request.files.getlist(slot):
             if not f.filename: continue
             sd = os.path.join(d, slot); os.makedirs(sd, exist_ok=True)
             p = os.path.join(sd, os.path.basename(f.filename)); f.save(p)
-            if slot == 'f3b': f3b.append(os.path.basename(f.filename)); continue
             try: k = v.detect(p)[0]
             except Exception: k = None
             if k != SLOT[slot][0]:
@@ -109,10 +107,6 @@ def v3_home():
         st = load_settings(gst) if gst else {}
         res = v.run(paths, rv1, rv2, opts, st)
         if res.get('learned') and res.get('head'): save_settings(res['head']['gstin'], res['learned'])
-        for n in f3b:
-            res['info'].append(('GSTR-3B (not read yet)', n, '', ''))
-            res.setdefault('review', []).append(dict(kind='GSTR-3B uploaded but not read', side='Header', gstin='', doc=n, date=None,
-                detail='The tool cannot read GSTR-3B yet. Type the Table 4(B)(1) and 4(B)(2) reversal amounts in the boxes on the page.'))
     except Exception as e:
         res = dict(info=[], problems=[dict(row='-', side='Files', doc='', msg='Could not read the files: %s' % e)], ins=[], outs=[], review=[], held=[], json=None)
     k = uuid.uuid4().hex[:8]; STORE[k] = res
