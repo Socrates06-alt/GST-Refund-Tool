@@ -121,6 +121,7 @@ def read_register(path):
             if not str(g(r, 'inum')).strip() and not str(g(r, 'vno')).strip(): continue
             hsn = str(g(r, 'hsn')).strip()
             if hsn.endswith('.0'): hsn = hsn[:-2]
+            if re.search(r'\d', hsn) and re.search(r'[^\d]', hsn): hsn = re.sub(r'[^\d]', '', hsn)   # stray characters, e.g. 640299\\
             ig, cg, sg = gst1a.n(g(r, 'igst')), gst1a.n(g(r, 'cgst')), gst1a.n(g(r, 'sgst'))
             if 'rate' in m and str(g(r, 'rate')).strip(): rt = gst1a.n(g(r, 'rate'))
             elif ig or str(g(r, 'igst_r')).strip(): rt = gst1a.n(g(r, 'igst_r'))
@@ -313,7 +314,8 @@ def build_outward(g1s, sreg, opts, review):
             hit = regk.get(gst1a.norm(d['inum']), [])
             for it in d['items']:
                 base = dict(ostype=d['ostype'], dtype=d['dtype'], inum=d['inum'].upper(), idt=d['idt'], rate=it['rate'], ctin=d['ctin'] or '', src='GSTR-1 ' + (g['fp'] or ''))
-                same = [x for x in hit if abs((x['rate'] or 0) - (it['rate'] or 0)) < 0.01 and x['hsn']]
+                same = [x for x in hit if abs((x['rate'] or 0) - (it['rate'] or 0)) < 0.01]
+                if same and not any(x['hsn'] for x in same): same = []      # register has no HSN at all here: use the GSTR-1 summary below
                 io = d['ostype'] == 'B2C-Large'
                 if same:
                     grp = collections.OrderedDict()
@@ -322,7 +324,15 @@ def build_outward(g1s, sreg, opts, review):
                     vs, igs, cgs, sgs, ces = (_alloc(it[f], w) for f in ('val', 'iamt', 'camt', 'samt', 'cess'))
                     for i, h in enumerate(keys):
                         ig, cg, sg = split_tax(igs[i], cgs[i], sgs[i], io)
-                        lines.append(out_line(**base, hsn=h, val=vs[i], iamt=ig, camt=cg, samt=sg, cess=ces[i], status='HSN from sales register'))
+                        if h:
+                            lines.append(out_line(**base, hsn=h, val=vs[i], iamt=ig, camt=cg, samt=sg, cess=ces[i], status='HSN from sales register')); continue
+                        its = sorted({x['item'] for x in same if not x['hsn']}); grs = {x['group'] for x in same if not x['hsn']}
+                        sug = sorted({x['hsn'] for x in sreg if x['hsn'] and x['group'] in grs and abs((x['rate'] or 0) - (it['rate'] or 0)) < 0.01})
+                        L = out_line(**base, hsn='', val=vs[i], iamt=ig, camt=cg, samt=sg, cess=ces[i], status='HSN blank in sales register')
+                        L['notes'].append('Sales register has no HSN for %s%s' % (', '.join(its), ('; same stock group uses %s' % ', '.join(sug)) if sug else ''))
+                        lines.append(L)
+                        review.append(dict(kind='Sales register line without HSN', side='Sales', gstin=d['ctin'] or '', doc=d['inum'], date=d['idt'],
+                                           detail='Rate %s%%, taxable %s. %s' % (num(it['rate']), num(vs[i]), L['notes'][0])))
                     continue
                 cand = sorted(byrate.get(it['rate'], set()) - {''})
                 ig, cg, sg = split_tax(it['iamt'], it['camt'], it['samt'], io)
