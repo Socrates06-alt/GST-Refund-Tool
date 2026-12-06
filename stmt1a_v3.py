@@ -626,6 +626,8 @@ def run(paths, rvsl=(0, 0, 0, 0), rvsl_oth=(0, 0, 0, 0), opts=None, settings=Non
         else: review.append(dict(kind='GSTR-1 Excel not used for the new format', side='Sales', gstin='', doc=os.path.basename(p), date=None,
                                   detail='Upload the GSTR-1 JSON: the new format needs the rate of each item line.'))
     sr = [x for p, _ in sreg for x in read_register(p)]
+    if not sreg: review.append(dict(kind='No sales register uploaded', side='Sales', gstin='', doc='', date=None,
+                                    detail='HSN for sales is taken from the GSTR-1 HSN summary only where one code has that rate; the rest stay blank. Upload the Tally sales register (HSN-wise).'))
     outs = build_outward(g1s, sr, opts, review)
     for p, fp in fg1:      # GSTR-1 sections the tool does not enter (amendments, exports, nil, advances, notes when off ...)
         if not p.lower().endswith('.json'): continue
