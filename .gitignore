@@ -1,5 +1,4 @@
 *.json
-!tests/gstr2b_headers.json
 *.xlsx
 *.xlsb
 *.csv

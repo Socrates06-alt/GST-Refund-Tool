@@ -76,33 +76,20 @@ def to_excel(res, path):
     widths = [6, 34, 18, 26, 18, 16, 8, 11, 10, 6, 13, 13, 11, 11, 11, 8, 11, 10, 9, 11, 10, 10, 18, 16, 11, 10, 13, 6, 11, 11, 11, 8, 50, 26, 50, 26, 40]
     for i, w in enumerate(widths, 1): ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
     ls = wb.create_sheet('Lists'); [ls.append([t]) for t in IN_TYPES]; ls.sheet_state = 'hidden'
-    # 1. decisions for the CA (cards) and the tool's rules to confirm
-    s = wb.create_sheet('CA decisions', 1)
-    s.append(['Source', 'What it is', 'GSTIN', 'Name', 'Document', 'Date', 'Taxable value', 'IGST', 'CGST', 'SGST', 'Cess', 'ITC in 2B', 'Enter as',
-              'Decision', 'Edited', 'Question for the CA'])
-    for c in s[1]: c.font = H; c.fill = F
-    for d in res.get('cards') or []:
-        s.append([d['src'], d['kind'], d['stin'], d['name'], d['inum'], d['idt'].strftime('%d-%m-%Y') if d['idt'] else '', d['val'], d['iamt'], d['camt'], d['samt'],
-                  d['cess'], d['itc'], d['edits'].get('istype') or d['enter_as'], {'enter': 'Enter', 'leave': 'Leave out'}.get(d['decision'], 'Not decided'),
-                  ', '.join('%s=%s' % kv for kv in d['edits'].items()), d['ask']])
-    if not res.get('cards'): s.append(['', 'Nothing to decide'])
-    s.append([]); s.append(['Tool rule', 'Confirmed by the CA on']); [setattr(c, 'font', Font(bold=True)) for c in s[s.max_row]]
-    for r_ in res.get('rules') or []: s.append([r_['text'], r_['confirmed'] or 'NOT YET CONFIRMED'])
-    for i, w in enumerate([18, 30, 17, 24, 18, 11, 13, 11, 11, 11, 8, 9, 30, 12, 30, 60], 1): s.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
-    # 3. problems (utility rules)
-    s = wb.create_sheet('Problems', 3); s.append(['Sheet row (utility row no.)', 'Side', 'Supplier/buyer GSTIN', 'Document', 'Problem (utility message)'])
+    # problems
+    s = wb.create_sheet('Problems', 1); s.append(['Sheet row (utility row no.)', 'Side', 'Supplier/buyer GSTIN', 'Document', 'Problem (utility message)'])
     for c in s[1]: c.font = H; c.fill = F
     for p in res['problems']: s.append([p['row'], p['side'], p.get('gstin', ''), p['doc'], p['msg']])
     if not res['problems']: s.append(['', '', '', '', 'No problems - every line passes the utility rules'])
     for i, w in enumerate([12, 10, 18, 18, 100], 1): s.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
-    # 2. cross-check (for review)
+    # review
     s = wb.create_sheet('For review', 2); s.append(['What', 'Side', 'GSTIN', 'Document', 'Date', 'Detail', 'Decision', 'Notes'])
     for c in s[1]: c.font = H; c.fill = F
     for r in res['review']: s.append([r['kind'], r['side'], r['gstin'], r['doc'], r['date'].strftime('%d-%m-%Y') if r.get('date') else '', r['detail'], '', ''])
     for i, w in enumerate([40, 10, 18, 18, 11, 100, 16, 30], 1): s.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
     s.auto_filter.ref = 'A1:H%d' % max(2, s.max_row)
     # held (2B / GSTR-1 rows the tool does not enter)
-    s = wb.create_sheet('Not entered (CA)', 4)
+    s = wb.create_sheet('Not entered (CA)', 3)
     s.append(['Source sheet', 'What it is', 'GSTIN', 'Name', 'Document', 'Date', 'Taxable value', 'IGST', 'CGST', 'SGST', 'Cess', 'What happened', 'Question for the CA', 'CA decision'])
     for c in s[1]: c.font = H; c.fill = F
     for d in res['held']:
@@ -117,7 +104,5 @@ def to_excel(res, path):
     t.append(['Inward', tin('val'), tin('iamt'), tin('camt'), tin('samt'), tin('cess'), tin('amt')])
     t.append(['Outward', tout('val'), tout('iamt'), tout('camt'), tout('samt'), tout('cess')])
     t.append([]); t.append(['Lines', 'Inward', len(ins), 'Outward', len(outs), 'Problems', len(res['problems'])])
-    order = ['Statement 1A', 'CA decisions', 'For review', 'Problems', 'Not entered (CA)', 'Totals', 'Lists', '_tool']   # decisions, cross-check, utility errors
     m = wb.create_sheet('_tool'); m.append(['stmt1a_v3', VERSION, json.dumps(res.get('opts') or {})]); m.sheet_state = 'hidden'
-    wb._sheets.sort(key=lambda w: order.index(w.title) if w.title in order else 99); wb.active = 0
     wb.save(path)

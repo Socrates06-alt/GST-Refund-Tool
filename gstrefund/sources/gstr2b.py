@@ -10,18 +10,18 @@ def rows_of(wb,name,start=6):
     except Exception: return []
 REVIEW_SHEETS={   # sheet: (first data row index, what it is, where it would go in Statement 1A, question for the CA)
  'B2BA':(7,'Amended purchase invoice from a supplier','Would replace the original invoice in the same row','The original invoice stays in the claim and this amendment is NOT applied. Apply it (replace the original)?'),
- 'B2B-CDNR':(6,'Credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','Enter this note in the claim? (Earlier the CA said to ignore notes.) Enter makes a Credit/Debit Note row.'),
- 'B2B-CDNRA':(7,'Amended credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','Enter this amended note? (Earlier the CA said to ignore notes.)'),
- 'B2B-DNR':(6,'Debit note from a supplier','"Type of Document" = Debit Note','Enter this debit note in the claim? (Earlier the CA said to ignore notes.)'),
- 'B2B-DNRA':(7,'Amended debit note from a supplier','"Type of Document" = Debit Note','Enter this amended note? (Earlier the CA said to ignore notes.)'),
- 'ISD':(6,'Credit passed down by an Input Service Distributor','"Type of Inward Supply" = Inward Supplies from ISD','Include this ISD credit? 2B gives no taxable value but the form needs one - type it under Edit.'),
- 'ISDA':(7,'Amended ISD credit','"Type of Inward Supply" = Inward Supplies from ISD','Include this amended ISD credit? Type the taxable value under Edit.'),
+ 'B2B-CDNR':(6,'Credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','CA said ignore notes. Still right for this note?'),
+ 'B2B-CDNRA':(7,'Amended credit/debit note from a supplier','"Type of Document" = Credit Note / Debit Note','CA said ignore notes. Still right for this amendment?'),
+ 'B2B-DNR':(6,'Debit note from a supplier','"Type of Document" = Debit Note','CA said ignore notes. Still right for this debit note?'),
+ 'B2B-DNRA':(7,'Amended debit note from a supplier','"Type of Document" = Debit Note','CA said ignore notes. Still right for this amendment?'),
+ 'ISD':(6,'Credit passed down by an Input Service Distributor','"Type of Inward Supply" = Inward Supplies from ISD','The 2B gives no taxable value but the form needs one. Include? If yes, what taxable value to enter?'),
+ 'ISDA':(7,'Amended ISD credit','"Type of Inward Supply" = Inward Supplies from ISD','Same as ISD: include? what taxable value?'),
  'IMPG':(6,'Import of goods from outside India (bill of entry)','No matching choice in "Type of Inward Supply"','Does an import belong in Statement 1A at all? (It may belong only in Annexure-B.)'),
  'IMPGA':(6,'Amended import of goods from outside India','No matching choice in "Type of Inward Supply"','Same as IMPG: does it belong in Statement 1A?'),
- 'IMPGSEZ':(6,'Goods bought from an SEZ unit (bill of entry)','"Type of Inward Supply" = Import of Goods from SEZ to DTA, with Port Code','Include in the claim? Enter places it as Import of Goods (SEZ to DTA) with the port code; type the HSN under Edit.'),
- 'IMPGSEZA':(6,'Amended goods bought from an SEZ unit','"Type of Inward Supply" = Import of Goods from SEZ to DTA, with Port Code','Include in the claim? Enter places it as Import of Goods (SEZ to DTA) with the port code; type the HSN under Edit.'),
- 'ECO':(6,'Purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim? Enter places it as a purchase from a registered person (the operator\'s GSTIN).'),
- 'ECOA':(7,'Amended purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim? Enter places it as a purchase from a registered person (the operator\'s GSTIN).'),
+ 'IMPGSEZ':(6,'Goods bought from an SEZ unit (bill of entry)','"Type of Inward Supply" = Import of Goods from SEZ to DTA, with Port Code','Include in the claim? If yes, the tool can place it.'),
+ 'IMPGSEZA':(6,'Amended goods bought from an SEZ unit','"Type of Inward Supply" = Import of Goods from SEZ to DTA, with Port Code','Include in the claim? If yes, the tool can place it.'),
+ 'ECO':(6,'Purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
+ 'ECOA':(7,'Amended purchase through an e-commerce operator','Probably "Inward Supply from Registered Person", GSTIN of the operator','Does this belong in the claim?'),
  'B2B (ITC Reversal)':(6,'Invoice whose credit must be reversed (listed under ITC Reversal)','Not claimable - credit is reversed','Confirm it stays out of Statement 1A. It belongs in the reversal details of Annexure-B.'),
  'B2BA (ITC Reversal)':(7,'Amended invoice listed under ITC Reversal','Not claimable - credit is reversed','Confirm it stays out of Statement 1A (reversal details of Annexure-B).'),
  'B2B(Rejected)':(6,'Invoice whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
@@ -31,7 +31,6 @@ REVIEW_SHEETS={   # sheet: (first data row index, what it is, where it would go 
  'ECO(Rejected)':(6,'E-commerce document whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
  'ECOA(Rejected)':(7,'Amended e-commerce document whose credit was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
  'ISD(Rejected)':(6,'ISD credit that was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
- 'B2B (SEZ invoice)':(0,'Invoice from an SEZ unit (2B invoice type: SEZ supplies)','"Type of Inward Supply" = Import of Services (Supplies from SEZ to DTA), IGST only','Supplies from an SEZ are not ordinary purchases from a registered person. Enter as Import of Services (SEZ to DTA)? (Goods from an SEZ come with a bill of entry in the IMPGSEZ sheet.)'),
  'ISDA(Rejected)':(7,'Amended ISD credit that was rejected','Not claimable - credit rejected','Confirm it stays out of Statement 1A.'),
 }
 JMAP={'b2ba':'B2BA','cdnr':'B2B-CDNR','cdnra':'B2B-CDNRA','dnr':'B2B-DNR','dnra':'B2B-DNRA','b2bdnr':'B2B-DNR','b2bdnra':'B2B-DNRA','isd':'ISD','isda':'ISDA','impg':'IMPG','impga':'IMPGA',
@@ -66,14 +65,13 @@ def review_rows(wb,sheet):
     lim=min([x for x in (cT,cI,cC) if x is not None],default=ncol)
     cG=first(r'gstin of'); cN=first(r'trade/legal name'); rn,rd=(r'invoice\s*number',r'invoice\s*date') if (sheet.startswith('B2B') and 'DNR' not in sheet and 'CDNR' not in sheet) else (r'(document|note|details)\s*number',r'((document|note|details)\s*date|^date$)')
     cNo=last(rn,lim+1); cDt=last(rd,lim+1)
-    cRc=first(r'reverse charge'); cO=first(rn); cItc=first(r'itc availability|eligibility of itc'); cP=first(r'port code'); cR=first(r'^reason'); cPer=first(r'period'); cTy=first(r'note type|document type')
+    cO=first(rn); cItc=first(r'itc availability|eligibility of itc'); cP=first(r'port code'); cR=first(r'^reason'); cPer=first(r'period'); cTy=first(r'note type|document type')
     g=lambda r,j: (r[j] if j is not None and j<len(r) else '')
     for r in rows[start:]:
         if not any(str(c).strip() for c in r): continue
         raw='; '.join('%s: %s'%(lab[j] or ('col %d'%j),str(c).strip()) for j,c in enumerate(r) if str(c).strip() and str(c).strip().upper()!='NA')
         e=_entry(sheet,stin=str(g(r,cG)).strip(),name=str(g(r,cN)).strip(),inum=str(g(r,cNo)).strip(),idt=pdt(g(r,cDt)) if str(g(r,cDt)).strip() else None,
                  itc=str(g(r,cItc)).strip(),port=str(g(r,cP)).strip(),period=str(g(r,cPer)).strip(),doc_type=str(g(r,cTy)).strip(),raw=raw,reason=str(g(r,cR)).strip())
-        e['rcm']=str(g(r,cRc)).strip().lower()=='yes'
         if cO is not None and cO!=cNo and str(g(r,cO)).strip()!=e['inum']: e['orig_inum']=str(g(r,cO)).strip()
         if sheet in ('ISD','ISDA'): e['note']='The 2B gives no taxable value for ISD credits'
         if swapped: e['note']='Layout inferred: the Taxable Value and Tax Amount titles look swapped in this sheet. Check against Raw values'
@@ -151,10 +149,7 @@ def read_2b_xlsx(path):
     def add(src,x,stin,inum,idt,rcm,val,ig,cg,sg,itc,typ=None):
         r=dict(src=src,stin=stin,inum=inum,idt=idt,rcm=rcm,val=val,iamt=ig,camt=cg,samt=sg,itc=itc,typ=typ)
         if src=='B2B': r['name']=str(x[1]).strip(); r['cess']=n(x[12]) if len(x)>12 else 0.0
-        if str(itc).strip().lower()=='yes' and src=='B2B' and 'sez' in str(typ or '').lower():   # SEZ supplies: a CA decision, not an ordinary purchase
-            excluded.append(_entry('B2B (SEZ invoice)',stin=stin,name=str(x[1]).strip(),inum=inum,idt=idt,rcm=rcm,val=val,iamt=ig,camt=cg,samt=sg,
-                                   cess=n(x[12]) if len(x)>12 else 0.0,itc='Yes',doc_type=str(typ),raw='Invoice type: %s'%typ))
-        elif str(itc).strip().lower()=='yes': inward.append(r)
+        if str(itc).strip().lower()=='yes': inward.append(r)
         else:
             ex=dict(r,reason='2B says ITC availability = %s'%itc,itc=str(itc).strip())
             if src=='B2B':   # show the name, cess and the 2B's own reason for the CA
@@ -162,7 +157,7 @@ def read_2b_xlsx(path):
                 if len(x)>16 and str(x[16]).strip(): ex['note']='Reason in 2B: %s'%str(x[16]).strip()
             excluded.append(ex)
     for x in rows_of(wb,'B2B'):
-        add('B2B',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[4]),str(x[7]).strip().lower()=='yes',n(x[8]),n(x[9]),n(x[10]),n(x[11]),x[15],typ=str(x[3]).strip())
+        add('B2B',x,str(x[0]).strip(),str(x[2]).strip(),pdt(x[4]),str(x[7]).strip().lower()=='yes',n(x[8]),n(x[9]),n(x[10]),n(x[11]),x[15])
     for x in rows_of(wb,'B2B-CDNR',start=6):   # credit/debit notes become their own rows (the form has a document type for them)
         ty=str(x[3]).strip().lower()
         if str(x[0]).strip() and ty in ('credit note','debit note'):
@@ -193,11 +188,7 @@ def read_2b_json(path):
         elif not note: excluded.append(dict(r,reason='2B says ITC availability = No'))
     for b in dd.get('b2b',[]):
         for x in b.get('inv',[]):
-            r=put('B2B',b['ctin'],x,None,typ=x.get('inv_typ') or x.get('typ')); r['name']=str(b.get('trdnm','')).strip()
-            if r['itc']=='Yes' and str(r['typ'] or '').upper().startswith('SEZ'):
-                excluded.append(_entry('B2B (SEZ invoice)',stin=r['stin'],name=r['name'],inum=r['inum'],idt=r['idt'],rcm=r['rcm'],val=r['val'],iamt=r['iamt'],
-                                       camt=r['camt'],samt=r['samt'],cess=r['cess'],itc='Yes',doc_type=str(r['typ']),raw='Invoice type: %s'%r['typ']))
-            else: sink(r)
+            r=put('B2B',b['ctin'],x,None); r['name']=str(b.get('trdnm','')).strip(); sink(r)
     for b in dd.get('cdnr',[]):
         for x in b.get('nt',[]):
             t=str(x.get('typ') or x.get('ntty') or 'C').upper()
