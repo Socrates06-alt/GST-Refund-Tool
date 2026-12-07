@@ -23,7 +23,7 @@ def gstr1_held(fg1, opts):
     return held
 
 def label_held(held, opts):
-    """say what happened to each held item; notes from 2B are dropped here when the notes switch put them in 1A"""
+    """say what happened to each held item (a CA decision may change it later)"""
     for e in held:
         s_ = e.get('src', '')
         if s_ in ('B2B-CDNR', 'B2B-CDNRA', 'B2B-DNR', 'B2B-DNRA') and not opts.get('notes'): e['action'] = 'Not entered: credit/debit notes are ignored (CA instruction)'
@@ -32,4 +32,4 @@ def label_held(held, opts):
         elif s_ == 'B2BA': e['action'] = 'Not entered: the original invoice stays in the claim; this amendment is not applied'
         elif str(e.get('itc', '')).strip().lower() in ('no', 'temporarily not available'): e['action'] = 'Left out: 2B says ITC not available'
         else: e.setdefault('action', 'Not entered: needs a CA decision')
-    return [norm_exc(e) for e in held if not (e.get('src') == 'B2B-CDNR' and opts.get('notes') and str(e.get('itc', '')).lower() == 'yes')]
+    return [norm_exc(e) for e in held]

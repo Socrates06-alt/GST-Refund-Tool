@@ -161,7 +161,7 @@ check(v.cross_checks([a, d], [])[0][1].startswith('Inward Invoice date inconsist
 e = dict(copy.deepcopy(base), row=24, hsn='6406', p2b='12-2024')
 check(v.cross_checks([a, e], [])[0][1] == 'GSTR2B Period should be same across all line items of the document', '2B period must match')
 cn = dict(copy.deepcopy(base), row=25, dtype=v.CN); dn = dict(copy.deepcopy(base), row=26, dtype=v.DN)
-check(any('Credit note and debit note' in m for _, m in v.cross_checks([cn, dn], [])), 'credit/debit note same number')
+check([m for _, m in v.cross_checks([cn, dn], [])] == ['Inward Invoice with Duplicate Entry in row Number 25'], 'credit/debit note same number (macro wording)')
 head = dict(gstin=G, f='112024', t='102024', rvsl=[0, 0, 0, 0], rvsl_oth=[0, 0, 0, 'x'])
 check('To Return period cannot be less than From Return period' in v.check_header(head) and any('Invalid value' in m for m in v.check_header(head)), 'header checks')
 

@@ -10,7 +10,7 @@ COLS = {'vno': ['voucher no'], 'vdt': ['voucher date'], 'inum': ['inv/ref no', '
         'party': ['party name', 'particulars', 'supplier', 'customer'], 'gstin': ['gstin'], 'item': ['stock item', 'item name', 'item'],
         'group': ['stock group', 'group', 'ledger'], 'hsn': ['hsn'], 'val': ['amount', 'taxable value', 'taxable'],
         'sgst_r': ['sgst %', 'sgst rate'], 'sgst': ['sgst amt', 'sgst amount'], 'cgst_r': ['cgst %', 'cgst rate'], 'cgst': ['cgst amt', 'cgst amount'],
-        'igst_r': ['igst %', 'igst rate'], 'igst': ['igst amt', 'igst amount'], 'cess': ['cess amt', 'cess amount'], 'rate': ['gst rate', 'tax rate', 'rate']}
+        'igst_r': ['igst %', 'igst rate'], 'igst': ['igst amt', 'igst amount'], 'cess': ['cess amt', 'cess amount'], 'rate': ['gst rate', 'tax rate', 'rate'], 'scode': ['state code']}
 def _hdr_map(h):
     m = {}; hl = [str(c).strip().lower() for c in h]
     for k, names in COLS.items():
@@ -31,6 +31,10 @@ def is_register(path):
                 title = ' '.join(str(c) for x in rows[:3] for c in x).lower() + ' ' + sh.lower() + ' ' + os.path.basename(path).lower()
                 return 'sales' if 'sale' in title else 'purchase'
     return None
+def _txt(c):
+    """a cell as text; a whole number stored as a number reads 105, not 105.0"""
+    if isinstance(c, float) and c == int(c): return str(int(c))
+    return str(c).strip()
 def read_register(path):
     """-> list of lines: dict(inum, vno, idt, party, gstin, item, group, hsn, rate, val, igst, cgst, sgst, cess)"""
     wb = W.from_path(path); out = []
@@ -52,8 +56,19 @@ def read_register(path):
             else: rt = n(g(r, 'cgst_r')) + n(g(r, 'sgst_r'))
             val = n(g(r, 'val'))
             if not rt and (ig or cg or sg): rt = rate_of(val, ig + cg + sg)
-            out.append(dict(inum=str(g(r, 'inum')).strip(), vno=str(g(r, 'vno')).strip(), idt=_d(g(r, 'idt')) or _d(g(r, 'vdt')),
+            out.append(dict(inum=_txt(g(r, 'inum')), vno=_txt(g(r, 'vno')), idt=_d(g(r, 'idt')) or _d(g(r, 'vdt')),
                             party=party, gstin=str(g(r, 'gstin')).strip().upper(), item=str(g(r, 'item')).strip(),
                             group=str(g(r, 'group')).replace('\x04', '').strip(), hsn=hsn, rate=rt, val=val, igst=ig, cgst=cg, sgst=sg,
-                            cess=n(g(r, 'cess')), file=os.path.basename(path)))
+                            cess=n(g(r, 'cess')), scode=str(g(r, 'scode')).replace('.0', '').strip(), file=os.path.basename(path)))
     return out
+def repeated_lines(lines):
+    """voucher lines that appear more than once, identical in every column (often a line entered twice in Tally).
+    -> list of (first line, how many times)"""
+    import collections
+    keys = ('vno', 'inum', 'idt', 'party', 'gstin', 'item', 'group', 'hsn', 'rate', 'val', 'igst', 'cgst', 'sgst', 'cess', 'file')
+    c = collections.OrderedDict()
+    for x in lines:
+        k = tuple(x.get(f) for f in keys)
+        if k in c: c[k][1] += 1
+        else: c[k] = [x, 1]
+    return [(x, n) for x, n in c.values() if n > 1]
