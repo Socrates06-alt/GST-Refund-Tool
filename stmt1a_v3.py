@@ -171,6 +171,26 @@ def build_inward(b2b, reg, settings, review):
             a = inv[k]
             for f in ('val', 'iamt', 'camt', 'samt', 'cess'): a[f] = r2((a.get(f) or 0) + (r.get(f) or 0))
         else: inv[k] = dict(r)
+    # second chance for invoice numbers written differently (484 vs 484/24-25): same supplier, same date, same amounts.
+    # Only when exactly one register invoice fits and it fits only this one 2B invoice - otherwise the tool does not guess.
+    rgrp = collections.OrderedDict()
+    for x in reg: rgrp.setdefault((x['gstin'], x['inum']), []).append(x)
+    byg = collections.defaultdict(list)
+    for gk in rgrp: byg[gk[0]].append(gk)
+    numbered = set()
+    for (g, nk, per), r in inv.items():
+        h = regk.get((g, nk)) or regz.get((g, zstrip(r['inum'])))
+        if h: numbered.update((x['gstin'], x['inum']) for x in h)
+    cand = {}; claims = collections.Counter()
+    for k, r in inv.items():
+        g = k[0]
+        if regk.get((g, k[1])) or regz.get((g, zstrip(r['inum']))) or not r['idt']: continue
+        tv = r2(r['val']); tt = r2((r['iamt'] or 0) + (r['camt'] or 0) + (r['samt'] or 0))
+        cs = [gk for gk in byg.get(g, []) if gk not in numbered and rgrp[gk][0]['idt'] == r['idt']
+              and abs(r2(sum(x['val'] for x in rgrp[gk])) - tv) <= 1
+              and abs(r2(sum(x['igst'] + x['cgst'] + x['sgst'] for x in rgrp[gk])) - tt) <= 1]
+        if len(cs) == 1: cand[k] = cs[0]; claims[cs[0]] += 1
+    fallback = {k: rgrp[gk] for k, gk in cand.items() if claims[gk] == 1}
     used = set(); lines = []
     for (g, nk, per), r in inv.items():
         typ = T_RCMR if r['rcm'] else T_REG
@@ -180,6 +200,8 @@ def build_inward(b2b, reg, settings, review):
         if not hit:
             hit = regz.get((g, zstrip(r['inum'])))
             if hit: how = 'matched (invoice no. written as "%s" in the register)' % hit[0]['inum']
+        if not hit and (g, nk, per) in fallback:
+            hit = fallback[(g, nk, per)]; how = 'matched (supplier, date and amounts agree; invoice no. written as "%s" in the register)' % hit[0]['inum']
         tax2b = r2((r['iamt'] or 0) + (r['camt'] or 0) + (r['samt'] or 0))
         if hit:
             used.update(id(x) for x in hit)
@@ -206,7 +228,7 @@ def build_inward(b2b, reg, settings, review):
                                    detail='2B taxable %s tax %s; register taxable %s tax %s. 2B amounts used, split over the register lines.' % (num(r['val']), num(tax2b), num(rv), num(rt_))))
             if how != 'matched':
                 review.append(dict(kind='Invoice no. differs between 2B and register', side='Purchase', gstin=g, doc=r['inum'], date=r['idt'],
-                                   detail='Register has "%s". Treated as the same invoice - please confirm.' % hit[0]['inum']))
+                                   detail=('Register has "%s". Matched because supplier, date and amounts agree - please confirm.' if 'amounts agree' in how else 'Register has "%s". Treated as the same invoice - please confirm.') % hit[0]['inum']))
             if hit[0]['idt'] and r['idt'] and hit[0]['idt'] != r['idt']:
                 review.append(dict(kind='Invoice date differs between 2B and register', side='Purchase', gstin=g, doc=r['inum'], date=r['idt'],
                                    detail='Register date %s. The 2B date is used.' % hit[0]['idt'].strftime('%d-%m-%Y')))
