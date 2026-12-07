@@ -57,6 +57,6 @@ Do not commit client files (GSTR-2B, GSTR-1, registers, generated JSON).
 
 ## Hosting (Render)
 Build command: `pip install -r requirements.txt`
-Start command: `gunicorn app:app --workers 1 --timeout 120` (the old command `gunicorn gst1a_app:app` still works through a small `gst1a_app.py`; delete that file once Render uses the new command)
+Start command: `gunicorn app:app --workers 1 --timeout 120`
 Environment variable: `APP_PASSWORD` = a long password (the page then asks for a login; username can be anything).
 Keep the repository private. Uploaded files are processed in temporary storage; do not rely on the server to keep them.
