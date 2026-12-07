@@ -1,7 +1,7 @@
 """page test: one upload box per file kind (2B, GSTR-1, purchase register, sales register)."""
 import sys, os, io, re
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import gst1a_app, stmt1a_v3_app as A
+import app as A
 D = sys.argv[1] if len(sys.argv) > 1 else '/tmp/sim'
 c = A.app.test_client(); bad = 0
 def check(ok, what):

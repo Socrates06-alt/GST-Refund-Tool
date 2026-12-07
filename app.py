@@ -1,9 +1,18 @@
-"""Upload screen for the new Statement 1A format (utility v3.0). Registered on the same Flask app as gst1a_app."""
+"""Web page for Statement 1A (utility v3.0).   Run: python3 app.py  then open http://localhost:5050
+On a server: gunicorn app:app --workers 1 --timeout 120   (set APP_PASSWORD to ask for a login)"""
 import os, io, json, tempfile, uuid, collections
-from flask import request, send_file, render_template_string, abort
-from gst1a_app import app
-import stmt1a_v3 as v
+from flask import Flask, request, send_file, render_template_string, abort
+from gstrefund import detect, run, to_excel
 
+app = Flask(__name__)
+PASSWORD=os.environ.get('APP_PASSWORD')   # set this on the server; when empty (running on your own computer) no login is asked
+@app.before_request
+def need_login():
+    if PASSWORD:
+        au=request.authorization
+        if not au or au.password!=PASSWORD:
+            from flask import Response
+            return Response('Login required',401,{'WWW-Authenticate':'Basic realm="GST tool"'})
 STORE = {}
 DATA = os.environ.get('CLIENT_DATA', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'client_data'))   # remembered HSN per supplier, per GSTIN
 def settings_path(g): return os.path.join(DATA, '%s.json' % g)
@@ -38,7 +47,7 @@ table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #c
 <div class=grid style="grid-template-columns:260px repeat(4,110px)"><span>4(B)(1): Rules 38, 42, 43 and 17(5)</span>{% for i in range(4) %}<input type=number step=0.01 name=r1_{{i}} value=0>{% endfor %}</div>
 <div class=grid style="grid-template-columns:260px repeat(4,110px)"><span>4(B)(2): Others</span>{% for i in range(4) %}<input type=number step=0.01 name=r2_{{i}} value=0>{% endfor %}</div>
 <p><label><input type=checkbox name=notes> Enter credit/debit notes</label> &nbsp; <label><input type=checkbox name=b2cs> Enter B2C-Small sales (one consolidated document)</label></p>
-<p><button>Build and check</button> <small><a href="/v2">old format (v2.0)</a></small></p></div></form>
+<p><button>Build and check</button> </p></div></form>
 {% if r %}
 <h2>Files</h2><table><tr><th>Read as</th><th>File</th><th>GSTIN</th><th>Month</th></tr>{% for i in r.info %}<tr><td>{{i[0]}}</td><td>{{i[1]}}</td><td>{{i[2]}}</td><td>{{i[3]}}</td></tr>{% endfor %}</table>
 {% if r.head %}<div class=cards>
@@ -84,7 +93,7 @@ def v3_home():
             if not f.filename: continue
             sd = os.path.join(d, slot); os.makedirs(sd, exist_ok=True)
             p = os.path.join(sd, os.path.basename(f.filename)); f.save(p)
-            try: k = v.detect(p)[0]
+            try: k = detect(p)[0]
             except Exception: k = None
             if k != SLOT[slot][0]:
                 wrong.append('%s was put in the %s box, but %s' % (os.path.basename(p), SLOT[slot][1], ('it looks like the ' + NAME[k]) if k in NAME else 'the tool could not read it as one'))
@@ -101,11 +110,11 @@ def v3_home():
         gst = None
         for p in paths:
             try:
-                k, g, _ = v.detect(p)
+                k, g, _ = detect(p)
                 if g: gst = g; break
             except Exception: pass
         st = load_settings(gst) if gst else {}
-        res = v.run(paths, rv1, rv2, opts, st)
+        res = run(paths, rv1, rv2, opts, st)
         if res.get('learned') and res.get('head'): save_settings(res['head']['gstin'], res['learned'])
     except Exception as e:
         res = dict(info=[], problems=[dict(row='-', side='Files', doc='', msg='Could not read the files: %s' % e)], ins=[], outs=[], review=[], held=[], json=None)
@@ -118,5 +127,9 @@ def v3_dl(k, kind):
     name = 'stmt1A_v3_%s_%s_%s' % (r['head']['gstin'], r['head']['f'], r['head']['t'])
     if kind == 'json' and r['json']: return send_file(io.BytesIO(r['json'].encode()), download_name=name + '.json', as_attachment=True, mimetype='application/json')
     if kind == 'xlsx':
-        p = os.path.join(tempfile.mkdtemp(), 'x.xlsx'); v.to_excel(r, p); return send_file(p, download_name=name + '.xlsx', as_attachment=True)
+        p = os.path.join(tempfile.mkdtemp(), 'x.xlsx'); to_excel(r, p); return send_file(p, download_name=name + '.xlsx', as_attachment=True)
     abort(404)
+
+
+if __name__ == '__main__':
+    app.run(host='127.0.0.1', port=int(os.environ.get('PORT', 5050)), debug=False)

@@ -1,8 +1,8 @@
-"""Checks for stmt1a_v3 on simulated data (tests/make_sim.py) and on the utility's rules one by one.
+"""Checks for gstrefund on simulated data (tests/make_sim.py) and on the utility's rules one by one.
 Run: python3 tests/make_sim.py /tmp/sim && python3 tests/test_v3.py /tmp/sim"""
 import sys, os, json, copy, datetime as dt, subprocess
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-import stmt1a_v3 as v
+import gstrefund as v
 import openpyxl
 D = sys.argv[1] if len(sys.argv) > 1 else '/tmp/sim'
 F = [os.path.join(D, x) for x in ('2b.json', 'gstr1.json', 'purchase_register.xlsx', 'sales_register.xlsx')]
@@ -166,6 +166,6 @@ head = dict(gstin=G, f='112024', t='102024', rvsl=[0, 0, 0, 0], rvsl_oth=[0, 0, 
 check('To Return period cannot be less than From Return period' in v.check_header(head) and any('Invalid value' in m for m in v.check_header(head)), 'header checks')
 
 # ---------------- 7. command line
-r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), '..', 'stmt1a_v3.py'), xl, '-o', os.path.join(D, 'cli')], capture_output=True, text=True)
+r = subprocess.run([sys.executable, '-m', 'gstrefund', xl, '-o', os.path.join(D, 'cli')], capture_output=True, text=True, cwd=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 check('JSON:' in r.stdout and os.path.exists(os.path.join(D, 'cli.json')), 'CLI writes JSON from the edited Excel')
 print('ALL %d CHECKS PASSED' % ok)

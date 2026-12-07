@@ -1,7 +1,7 @@
 """sales register line with blank HSN must not be spread onto another HSN code; stray characters in HSN are cleaned."""
 import sys, os, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import stmt1a_v3 as v
+import gstrefund as v
 bad = 0
 def check(ok, what):
     global bad; print(('ok   ' if ok else 'FAIL ') + what); bad += (not ok)
