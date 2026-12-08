@@ -67,6 +67,7 @@ Download the Excel, fix the red rows on the sheet "Statement 1A" (the problem is
 {% if r.held %}<h2>Not entered - for the CA ({{r.held|length}})</h2>
 {% for src,L in r.hgroups %}<details><summary><b>{{src}}</b> - {{L|length}} - {{L[0].action}}</summary><table><tr><th>GSTIN</th><th>Name</th><th>Document</th><th>Date</th><th class=n>Taxable</th><th>Question for the CA</th></tr>
 {% for d in L[:200] %}<tr><td>{{d.stin}}</td><td>{{d.name}}</td><td>{{d.inum}}</td><td>{{d.idt.strftime('%d-%m-%Y') if d.idt else ''}}</td><td class=n>{{ '{:,.2f}'.format(d.val) if d.val is not none else '' }}</td><td>{{d.ask}}</td></tr>{% endfor %}</table></details>{% endfor %}{% endif %}
+{% if r.waiting %}<h2>Waiting for supplier ({{r.waiting|length}})</h2><p>In the purchase register but not in this GSTR-2B. Not part of this claim; they count in the month their supplier's filing reaches 2B. Full list in the Excel.</p>{% endif %}
 {% if r.ins %}<h2>Purchase lines - how they were filled</h2><table><tr><th>How filled</th><th class=n>Lines</th></tr>{% for s,c in r.istat %}<tr><td>{{s}}</td><td class=n>{{c}}</td></tr>{% endfor %}</table>{% endif %}
 {% if r.outs %}<h2>Sales lines - how they were filled</h2><table><tr><th>How filled</th><th class=n>Lines</th></tr>{% for s,c in r.ostat %}<tr><td>{{s}}</td><td class=n>{{c}}</td></tr>{% endfor %}</table>{% endif %}
 {% endif %}'''
@@ -100,7 +101,7 @@ def v3_home():
             else: paths.append(p)
     if any(p.split(os.sep)[-2] == 'ftool' for p in paths): paths = [p for p in paths if p.split(os.sep)[-2] == 'ftool']
     if wrong:
-        res = dict(info=[], problems=[dict(row='-', side='Files', doc='', msg=m) for m in wrong], ins=[], outs=[], review=[], held=[], json=None)
+        res = dict(info=[], problems=[dict(row='-', side='Files', doc='', msg=m) for m in wrong], ins=[], outs=[], review=[], waiting=[], held=[], json=None)
         k = uuid.uuid4().hex[:8]; STORE[k] = res
         return render_template_string(PAGE, r=type('R', (), view(res))(), k=k)
     num = lambda k: request.form.get(k) or '0'
@@ -117,7 +118,7 @@ def v3_home():
         res = run(paths, rv1, rv2, opts, st)
         if res.get('learned') and res.get('head'): save_settings(res['head']['gstin'], res['learned'])
     except Exception as e:
-        res = dict(info=[], problems=[dict(row='-', side='Files', doc='', msg='Could not read the files: %s' % e)], ins=[], outs=[], review=[], held=[], json=None)
+        res = dict(info=[], problems=[dict(row='-', side='Files', doc='', msg='Could not read the files: %s' % e)], ins=[], outs=[], review=[], waiting=[], held=[], json=None)
     k = uuid.uuid4().hex[:8]; STORE[k] = res
     return render_template_string(PAGE, r=type('R', (), view(res))(), k=k)
 

@@ -35,7 +35,7 @@ check(P.get(('Inward', 'J-1', )) == 'Invalid HSN/SAC length. Please enter a code
 check(any('17(5)' in n for n in I['K-1'][0]['notes']) and I['K-1'][0]['blk'] == 'No', '11 17(5) hint only, default No')
 check(I['L-1'][0]['name'] == 'LIMA-SONS LTD', '12 name cleaned')
 check('M-1' not in I and ('B2B', 'M-1') in H, '13 ITC not available held')
-check(('In purchase register, not in the uploaded 2B', 'Z-9') in R, '14 register only')
+check(('In purchase register, not in the uploaded 2B', 'Z-9') in [(r['kind'], r['doc']) for r in res['waiting']] and ('In purchase register, not in the uploaded 2B', 'Z-9') not in R, '14 register only -> waiting list, not review')
 check(('Purchase without GSTIN in the register', 'U-1') in R, '15 no GSTIN')
 check(P.get(('Inward', 'P-12345678901234567', )).startswith('Invoice No field can take max 16'), '16 long invoice no')
 check(P.get(('Inward', 'Q-1')) == 'Invoice Date cannot be greater than To Return period for inward supplies', '17 date after To period')

@@ -11,6 +11,7 @@ from .sources.detect import detect
 from .sources.gstr1 import read_gstr1_lines
 from .sources.gstr2b import read_2b
 from .review import gstr1_held, label_held
+WAITING = 'In purchase register, not in the uploaded 2B'
 from .sources.tally import read_register
 
 def run(paths, rvsl=(0, 0, 0, 0), rvsl_oth=(0, 0, 0, 0), opts=None, settings=None):
@@ -28,7 +29,7 @@ def run(paths, rvsl=(0, 0, 0, 0), rvsl_oth=(0, 0, 0, 0), opts=None, settings=Non
     if len(ids) > 1: msgs.append('The files belong to different GSTINs: %s' % ', '.join(sorted(ids)))
     if not f2b: msgs.append('No GSTR-2B file uploaded')
     if not fg1: msgs.append('No GSTR-1 file uploaded')
-    if msgs: return dict(info=info, problems=[dict(row='-', side='Files', doc='', msg=m) for m in msgs], ins=[], outs=[], review=[], json=None, held=[])
+    if msgs: return dict(info=info, problems=[dict(row='-', side='Files', doc='', msg=m) for m in msgs], ins=[], outs=[], review=[], waiting=[], json=None, held=[])
     gstin = ids.pop(); allp = sorted(set(per1 + per2), key=lambda s: (s[2:], s[:2]))
     head = dict(gstin=gstin, f=opts.get('f') or allp[0], t=opts.get('t') or allp[-1], rvsl=list(rvsl), rvsl_oth=list(rvsl_oth))
     review = []
@@ -70,7 +71,9 @@ def run(paths, rvsl=(0, 0, 0, 0), rvsl_oth=(0, 0, 0, 0), opts=None, settings=Non
         review.append(dict(kind='Reversal boxes are 0', side='Header', gstin='', doc='', date=None,
                            detail='Enter the GSTR-3B Table 4(B)(1) and 4(B)(2) amounts if there were reversals in these months.'))
     learned = learn(ins, settings)
-    return dict(info=info, head=head, ins=ins, outs=outs, problems=problems, review=review, held=held_rows, learned=learned,
+    waiting = [x for x in review if x['kind'] == WAITING]          # in the register, not in 2B: no effect on this claim
+    review = [x for x in review if x['kind'] != WAITING]
+    return dict(info=info, head=head, ins=ins, outs=outs, problems=problems, review=review, waiting=waiting, held=held_rows, learned=learned,
                 json=None if problems else to_json(head, ins, outs), opts=opts)
 def rerun(path, info=None):
     wb = W.from_path(path); rows = wb.get_sheet_by_name('Statement 1A').to_python()
@@ -95,5 +98,5 @@ def rerun(path, info=None):
     for L in ins:   # eligible amount follows the edited values where the user left it blank
         if L['elg'] == 'Yes' and L['amt'] is None: L['amt'] = total_tax(L)
     problems = finalize(head, ins, outs)
-    return dict(info=info or [], head=head, ins=ins, outs=outs, problems=problems, review=[], held=[], learned=None,
+    return dict(info=info or [], head=head, ins=ins, outs=outs, problems=problems, review=[], waiting=[], held=[], learned=None,
                 json=None if problems else to_json(head, ins, outs), opts={}, edited=True)

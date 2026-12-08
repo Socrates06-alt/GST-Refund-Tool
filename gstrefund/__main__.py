@@ -14,7 +14,7 @@ def main():
     st = json.load(open(a.settings)) if a.settings and os.path.exists(a.settings) else {}
     res = run(a.files, a.rvsl.split(','), a.rvsl_oth.split(','), dict(notes=a.include_notes, b2cs=a.include_b2cs), st)
     for i in res['info']: print('  %-30s %s' % (i[0], i[1]))
-    print('Inward lines %d | Outward lines %d | Problems %d | For review %d | Not entered (CA) %d' % (len(res['ins']), len(res['outs']), len(res['problems']), len(res['review']), len(res['held'])))
+    print('Inward lines %d | Outward lines %d | Problems %d | For review %d | Not entered (CA) %d | Waiting for supplier %d' % (len(res['ins']), len(res['outs']), len(res['problems']), len(res['review']), len(res['held']), len(res.get('waiting') or [])))
     for p in res['problems'][:15]: print('   row %s %s %s: %s' % (p['row'], p['side'], p['doc'], p['msg']))
     if res.get('head'): to_excel(res, a.out + '.xlsx'); print('Excel:', a.out + '.xlsx')
     if res['json']: open(a.out + '.json', 'w').write(res['json']); print('JSON:', a.out + '.json')

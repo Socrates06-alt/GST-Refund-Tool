@@ -96,6 +96,13 @@ def to_excel(res, path):
         s.append([d['src'], d['kind'], d['stin'], d['name'], d['inum'], d['idt'].strftime('%d-%m-%Y') if d['idt'] else '', d['val'], d['iamt'], d['camt'], d['samt'], d['cess'],
                   d['action'] + ('. ' + d['note'] if d['note'] else ''), d['ask'], ''])
     for i, w in enumerate([16, 30, 17, 24, 16, 11, 13, 11, 11, 11, 8, 50, 50, 16], 1): s.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+    # in the register but not in 2B: not part of this claim, kept for later months
+    s = wb.create_sheet('Waiting for supplier', 4); s.append(['GSTIN', 'Document', 'Date', 'Detail'])
+    for c in s[1]: c.font = H; c.fill = F
+    for r in res.get('waiting') or []: s.append([r['gstin'], r['doc'], r['date'].strftime('%d-%m-%Y') if r.get('date') else '', r['detail']])
+    if not res.get('waiting'): s.append(['', '', '', 'None'])
+    for i, w in enumerate([18, 18, 11, 110], 1): s.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+    s.auto_filter.ref = 'A1:D%d' % max(2, s.max_row)
     # totals
     t = wb.create_sheet('Totals')
     sgn = lambda L: -1 if L['dtype'] == CN else 1
