@@ -7,7 +7,9 @@ from .common import P2B_RE, SERVICES_FROM, total_tax
 BLOCKED_WORDS = ['motor car', 'car ', 'vehicle', 'food', 'beverage', 'catering', 'canteen', 'restaurant', 'hotel', 'club', 'gym',
                  'fitness', 'beauty', 'cosmetic', 'health insurance', 'life insurance', 'travel', 'tour', 'gift', 'construction',
                  'civil work', 'building', 'works contract']
-def category_of(group, item, settings):
+def category_of(group, item, settings, hsn=''):
+    h = re.sub(r'\D', '', str(hsn or ''))
+    if h.startswith('99'): return 'Input Services', 'SAC %s (codes starting 99 are services)' % h
     gm = {k.lower(): v for k, v in (settings.get('group_category') or {}).items()}
     gl = (group or '').strip().lower()
     if gl in gm: return gm[gl], 'from your saved setting for stock group "%s"' % group

@@ -9,7 +9,7 @@ def build_inward(b2b, reg, settings, review):
     regk = collections.defaultdict(list); regz = collections.defaultdict(list); hist = collections.defaultdict(collections.Counter)
     for x in reg:
         regk[(x['gstin'], norm(x['inum']))].append(x); regz[(x['gstin'], zstrip(x['inum']))].append(x)
-        hist[x['gstin']][(x['hsn'], r2(x['rate']), category_of(x['group'], x['item'], settings)[0])] += 1
+        hist[x['gstin']][(x['hsn'], r2(x['rate']), category_of(x['group'], x['item'], settings, x['hsn'])[0])] += 1
     for g, c in (settings.get('supplier_hsn') or {}).items():     # remembered from earlier months
         for k, v in c.items():
             h_, rt_, cat_ = json.loads(k); hist[g][(h_, r2(rt_), cat_)] += v
@@ -58,7 +58,7 @@ def build_inward(b2b, reg, settings, review):
             if not base['name']: base['name'] = hit[0]['party'].upper()[:100]
             grp = collections.OrderedDict()
             for x in hit:
-                cat, why = category_of(x['group'], x['item'], settings)
+                cat, why = category_of(x['group'], x['item'], settings, x['hsn'])
                 k2 = (x['hsn'], x['rate'], cat)
                 a = grp.setdefault(k2, dict(val=0, iamt=0, camt=0, samt=0, cess=0, why=why, items=set(), groups=set()))
                 a['val'] += x['val']; a['iamt'] += x['igst']; a['camt'] += x['cgst']; a['samt'] += x['sgst']; a['cess'] += x['cess']
