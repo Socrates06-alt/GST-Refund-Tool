@@ -1,6 +1,6 @@
 # Setup rules (Statement 1A)
 
-Everything needed before the tool starts filling 1A. The filling steps are in [tool_order.md](tool_order.md).
+Everything needed before the tool starts filling 1A. The filling steps are in [tool_order.md](tool_order.md), and the rules for each inward column are in [inward.md](inward.md).
 
 **Error** = stops the export. **Warning** = client only needs to look.
 

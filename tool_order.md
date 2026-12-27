@@ -2,6 +2,9 @@
 
 The order in which the tool fills 1A. It covers **inward** for now (2B sheets B2B and B2B-CDNR). Outward will be added later.
 
+- Rules for each column, A to U: [inward.md](inward.md)
+- Setup rules in full: [setup_rules.md](setup_rules.md)
+
 **Error** = stops the export. **Warning** = client only needs to look.
 
 ## Inward
