@@ -24,6 +24,17 @@ class MasterRow:
     hsn: str
     category: str
 
+    @classmethod
+    def clean(cls, gstin: object, name: object, hsn: object, category: object) -> "MasterRow":
+        """A row in standard form, whether it's typed or from a file."""
+        return cls(
+            gstin=clean_gstin(gstin),
+            name=clean_text(name),
+            hsn=clean_hsn(hsn),
+            # An unknown category is kept as typed, so the client sees what to correct
+            category=read_category(category) or clean_text(category),
+        )
+
 
 @dataclass(frozen=True)
 class MasterFile:
@@ -33,14 +44,5 @@ class MasterFile:
 
 def read_master(content: bytes) -> MasterFile:
     table = find_table(open_sheets(content), HEADINGS)
-    rows = tuple(
-        MasterRow(
-            gstin=row.text("gstin", clean_gstin),
-            name=row.text("name"),
-            hsn=row.text("hsn", clean_hsn),
-            # An unknown category is kept as typed, so the client sees what to correct
-            category=row.text("category", lambda value: read_category(value) or clean_text(value)),
-        )
-        for row in table
-    )
+    rows = tuple(MasterRow.clean(**{field: row.text(field) for field in HEADINGS}) for row in table)
     return MasterFile(rows, tuple(table.unread))

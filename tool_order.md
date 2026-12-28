@@ -94,9 +94,9 @@ Every claim of this client, with its status:
 | Exported | JSON created |
 | Filed | Client has marked it as filed on the GST portal |
 
-An exported claim with a mistake can be opened again, and goes back to Draft. A filed claim is locked, unless the client removes its filed mark.
+An exported claim with a mistake can be opened again, and goes back to Draft. A filed claim is locked, unless the client removes its filed mark. A draft can be removed with its files, which frees its months.
 
-Months claimed before using this tool can be entered here, so the tool can catch a repeat.
+Months claimed before using this tool can be entered here, so the tool can catch a repeat. They count as filed.
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -574,6 +574,8 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Earlier claims | Before GST | It can't be before July 2017 |
 | Earlier claims | Future month | This month hasn't come yet |
 | Earlier claims | Already claimed | In the claim for February 2025 |
+| New claim | Month missing | Pick both months |
+| New claim | Months are reversed | From must come before To |
 | New claim | Before GST | It can't be before July 2017 |
 | New claim | Future month | This month hasn't come yet |
 | New claim | Already claimed | January 2025 is in the claim for November 2024 to January 2025 |
@@ -584,7 +586,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Upload | Sheet missing, Columns missing | B2B sheet is missing. Upload the full file |
 | Upload | 2B missing | Upload March 2025 |
 | Upload | Uploaded twice (2B) | Remove one March 2025 file |
-| Upload | Outside the claim | This is February 2025's 2B. Upload March 2025 |
+| Upload | Outside the claim | This is February 2025's 2B. Upload March 2025. If no month is missing: Remove it |
 | Upload | Can't tell the month | Upload the 2B as downloaded from the portal |
 | Upload | Can't tell the GSTIN | Upload the 2B as downloaded from the portal |
 | Upload | Another GSTIN | This 2B is for 29AAAAA0002A1Z5. Upload this client's |

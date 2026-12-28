@@ -1,0 +1,153 @@
+"""Claims: starting one, entering earlier ones, and moving between Draft, Exported and Filed."""
+
+from collections.abc import Mapping
+from datetime import UTC, date, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.dates import Month, months_between, today_in_india
+from app.core.finding import refuse_if
+from app.setup.claim_period import Period, check_earlier_claim, check_new_claim, usual_due_date
+from app.storage.file_store import FileStore
+from app.storage.records import NotFound, check_version, get_own
+from app.storage.tables import Claim, ClaimFile, ClaimMonth, ClaimStatus, Client
+
+
+class NotAllowed(Exception):
+    """The claim's status doesn't allow this. The screens don't offer it, so it has no wording."""
+
+
+def list_claims(session: Session, client: Client) -> list[Claim]:
+    """The latest months first."""
+    claims = session.scalars(select(Claim).where(Claim.client_id == client.id))
+    return sorted(claims, key=lambda claim: claim.last, reverse=True)
+
+
+def periods(session: Session, client: Client, *, without: Claim | None = None) -> list[Period]:
+    return [
+        Period(claim.first, claim.last, claim.status is ClaimStatus.FILED)
+        for claim in list_claims(session, client)
+        if claim is not without
+    ]
+
+
+def start_claim(
+    session: Session,
+    client: Client,
+    first: Month | None,
+    last: Month | None,
+    due_dates: Mapping[Month, date | None] | None = None,
+    *,
+    today: date | None = None,
+) -> Claim:
+    _one_at_a_time(session, client)
+    due_dates = due_dates or {}
+    today = today or today_in_india()
+    refuse_if(check_new_claim(first, last, periods(session, client), due_dates, today))
+    claim = Claim(client_id=client.id, status=ClaimStatus.DRAFT)
+    claim.months = [
+        ClaimMonth(client_id=client.id, month=m, due_date=due_dates.get(m) or usual_due_date(m))
+        for m in months_between(first, last)
+    ]
+    session.add(claim)
+    session.flush()
+    return claim
+
+
+def save_earlier_claim(
+    session: Session,
+    client: Client,
+    first: Month | None,
+    last: Month | None,
+    *,
+    change: tuple[int, int] | None = None,
+    today: date | None = None,
+) -> Claim:
+    """Adds a claim made before using the tool, or changes one.
+
+    It counts as filed. A change needs the claim's id and the version seen.
+    """
+    _one_at_a_time(session, client)
+    if change:
+        claim = _get(session, client, *change)
+        _require(claim.is_earlier)
+    else:
+        claim = Claim(client_id=client.id, status=ClaimStatus.FILED, is_earlier=True)
+    others = periods(session, client, without=claim)
+    refuse_if(check_earlier_claim(first, last, others, today or today_in_india()))
+    if change:
+        claim.months = []
+        session.flush()  # the old months must go first, as some may be entered again
+        claim.changed_at = datetime.now(UTC)  # so the version goes up
+    claim.months = [
+        ClaimMonth(client_id=client.id, month=month) for month in months_between(first, last)
+    ]
+    session.add(claim)
+    session.flush()
+    return claim
+
+
+def remove_claim(
+    session: Session, store: FileStore, client: Client, claim_id: int, seen: int
+) -> None:
+    """Removes a draft with its files, or an earlier claim entered by mistake."""
+    claim = _get(session, client, claim_id, seen)
+    _require(claim.status is ClaimStatus.DRAFT or claim.is_earlier)
+    for key in session.scalars(select(ClaimFile.stored_as).where(ClaimFile.claim_id == claim.id)):
+        store.remove(session, key)
+    session.delete(claim)
+    session.flush()
+
+
+def mark_exported(session: Session, client: Client, claim_id: int, seen: int) -> Claim:
+    """Used by the export, once it has created the JSON."""
+    return _move(session, client, claim_id, seen, ClaimStatus.DRAFT, ClaimStatus.EXPORTED)
+
+
+def open_again(session: Session, client: Client, claim_id: int, seen: int) -> Claim:
+    return _move(session, client, claim_id, seen, ClaimStatus.EXPORTED, ClaimStatus.DRAFT)
+
+
+def mark_filed(session: Session, client: Client, claim_id: int, seen: int) -> Claim:
+    return _move(session, client, claim_id, seen, ClaimStatus.EXPORTED, ClaimStatus.FILED)
+
+
+def remove_filed_mark(session: Session, client: Client, claim_id: int, seen: int) -> Claim:
+    return _move(session, client, claim_id, seen, ClaimStatus.FILED, ClaimStatus.EXPORTED)
+
+
+def get_draft(session: Session, client: Client, claim_id: int) -> Claim:
+    """A claim to work on, held until this action is saved. Exported and filed ones are locked."""
+    claim = get_own(session, Claim, client.id, claim_id, lock=True)
+    _require(claim.status is ClaimStatus.DRAFT)
+    return claim
+
+
+def _move(
+    session: Session, client: Client, claim_id: int, seen: int, old: ClaimStatus, new: ClaimStatus
+) -> Claim:
+    claim = _get(session, client, claim_id, seen)
+    _require(claim.status is old and not claim.is_earlier)
+    claim.status = new
+    session.flush()
+    return claim
+
+
+def _get(session: Session, client: Client, claim_id: int, seen: int) -> Claim:
+    _one_at_a_time(session, client)
+    claim = get_own(session, Claim, client.id, claim_id, lock=True)
+    check_version(claim, seen)
+    return claim
+
+
+def _require(allowed: bool) -> None:
+    if not allowed:
+        raise NotAllowed
+
+
+def _one_at_a_time(session: Session, client: Client) -> None:
+    """Holds off other changes to this client's claims, so two can't take the same month at once."""
+    found = session.scalar(select(Client.id).where(Client.id == client.id).with_for_update())
+    if found is None:
+        raise NotFound

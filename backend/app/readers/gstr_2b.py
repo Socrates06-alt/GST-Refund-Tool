@@ -5,10 +5,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from enum import StrEnum
 
 from app.core.dates import Month, read_date
 from app.core.document_number import clean_number
+from app.core.document_type import DocumentType
 from app.core.gstin import check_gstin, clean_gstin
 from app.core.money import add_up, read_amount
 from app.core.problems import Unreadable
@@ -20,12 +20,6 @@ from app.readers.table import Heading, TableRow, UnreadCell, find_table
 B2B = "B2B"
 CDNR = "B2B-CDNR"
 READ_ME = "Read me"
-
-
-class DocumentType(StrEnum):
-    INVOICE = "Invoice/Bill of Entry"
-    CREDIT_NOTE = "Credit Note"
-    DEBIT_NOTE = "Debit Note"
 
 
 @dataclass(frozen=True)

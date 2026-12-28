@@ -1,0 +1,76 @@
+"""The inward side of 1A: its invoices, their rows, and what the client changed.
+
+An invoice's own details are saved once, however many rows it has. Each claim has its own copy
+of every value, so a later change to the master or the 17(5) list can't reach it.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import ForeignKey, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.storage.tables.base import Base, Editable
+
+
+class InwardInvoice(Editable, Base):
+    __tablename__ = "inward_invoices"
+
+    claim_id: Mapped[int] = mapped_column(ForeignKey("claims.id", ondelete="CASCADE"), index=True)
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("two_b_documents.id", ondelete="CASCADE"), unique=True
+    )
+
+    supply_type: Mapped[str]
+    gstin: Mapped[str]
+    name: Mapped[str]
+    document_type: Mapped[str]
+    number: Mapped[str]
+    port_code: Mapped[str]
+    date: Mapped[date | None]
+    return_period: Mapped[str]
+    sources: Mapped[dict] = mapped_column(default=dict)  # where each value came from
+
+    # The client's choices
+    left_out: Mapped[bool] = mapped_column(default=False)
+    match_removed: Mapped[bool] = mapped_column(default=False)
+    entered_twice: Mapped[bool | None]
+
+
+class InwardRow(Editable, Base):
+    __tablename__ = "inward_rows"
+
+    invoice_id: Mapped[int] = mapped_column(
+        ForeignKey("inward_invoices.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int]
+
+    hsn: Mapped[str]
+    rate: Mapped[Decimal | None]
+    category: Mapped[str]
+    value: Mapped[Decimal | None]
+    igst: Mapped[Decimal | None]
+    cgst: Mapped[Decimal | None]
+    sgst: Mapped[Decimal | None]
+    cess: Mapped[Decimal | None]
+    total_tax: Mapped[Decimal | None]
+    blocked: Mapped[str]
+    eligible: Mapped[str]
+    eligible_itc: Mapped[Decimal | None]
+    sources: Mapped[dict] = mapped_column(default=dict)
+
+
+class Change(Base):
+    """One value the client changed. Kept for Undo and the export summary."""
+
+    __tablename__ = "changes"
+
+    claim_id: Mapped[int] = mapped_column(ForeignKey("claims.id", ondelete="CASCADE"), index=True)
+    invoice_id: Mapped[int | None] = mapped_column(
+        ForeignKey("inward_invoices.id", ondelete="CASCADE"), index=True
+    )
+    row_id: Mapped[int | None]  # no link, as the row itself may since have been removed
+    field: Mapped[str]
+    old: Mapped[str | None]
+    new: Mapped[str | None]
+    at: Mapped[datetime] = mapped_column(server_default=func.now())

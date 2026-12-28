@@ -2,7 +2,7 @@
 
 The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
-**Being built, one stage at a time.** Done so far: Stages A and B.
+**Being built, one stage at a time.** Done so far: Stages A, B and C.
 
 | Rules used | For |
 |---|---|
@@ -290,16 +290,16 @@ You see the result after each stage, before the next one starts.
 | Files | Claim, kind, month, name, fingerprint, ticks |
 | 2B invoices | As read from the file. Never changed |
 | Register items | As read from the file. Never changed |
-| 1A rows | Current value of every column, and where each came from |
+| 1A invoices | What each invoice has once, such as its number and date, where each came from, and the client's choices: left out, match removed, "entered twice" answer |
+| 1A rows | Each row's own values, such as HSN, rate and amounts, and where each came from |
 | Changes | What was changed, old value, new value, when |
-| Invoice choices | Left out, match removed, "entered twice" answer |
 
 2. For every filled cell, save its source: 2B, register, master, calculated, saved answer, or typed. Editing, notes and the summary depend on it.
 3. Save each action fully or not at all, so a lost connection can't leave half a change.
 4. Lock exported and filed claims against changes to the master and 17(5) list, by keeping their own copy of the rows.
 5. When an exported claim is opened again, make it Draft and recheck it. A filed claim can't be opened until its filed mark is removed.
 6. **Two people on one claim:** if someone else has changed the row meanwhile, don't overwrite it. Show the new value first.
-7. Back up every day by itself, and test that a backup can be brought back.
+7. Back up everything, and test that a backup can be brought back. The daily run is set up where the tool is hosted.
 
 **Must pass**
 - Closing the tool in the middle and opening it again loses nothing.
@@ -327,12 +327,12 @@ You see the result after each stage, before the next one starts.
 **Rules:** [Screen 4](tool_order.md#screen-4-upload), [setup_rules.md, Every file](setup_rules.md#every-file)
 
 **Do**
-1. Take in each file, work out its kind and month, and check all 11 errors of Screen 4.
+1. Take in each file, work out its kind and month, and check every error of Screen 4.
 2. Give each error to its own file. An error in one file doesn't stop the others from being checked.
 3. Ask for the final 2B tick only from Oct 2024.
 4. Ask for the register tick only if a register is uploaded.
 5. Allow the client to continue only when all are cleared. List what's left.
-6. Allow replacing or removing a file. If filling was already done, do it again, and keep the client's own changes on invoices that are still there.
+6. Allow replacing or removing a file. If filling was already done, do it again, and keep the client's own changes on invoices that are still there. *(This part is built with the filling, in Stage D.)*
 
 **Must pass**
 - February's 2B in a March claim gives "Outside the claim".

@@ -2,9 +2,18 @@
 
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 from functools import cache
 
 from app.lists.data_files import in_force, read_iso, read_rows
+
+
+class BlockedAnswer(StrEnum):
+    """Whether ITC is blocked under 17(5)."""
+
+    NO = "No"
+    YES = "Yes"
+    PARTIALLY = "Partially"
 
 
 @dataclass(frozen=True)

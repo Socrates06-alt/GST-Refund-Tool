@@ -1,1 +1,1 @@
-"""Rules for the client box and the other screens before the review."""
+"""Screens 1 to 4: clients, client box, new claim and upload."""

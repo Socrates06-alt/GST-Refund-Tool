@@ -1,0 +1,109 @@
+"""Every error of Screen 4, Upload. Only rules here: nothing is read or saved."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date
+
+from app.core.dates import Month, write_date
+from app.core.file_kind import FileKind
+from app.core.finding import Finding
+
+FINAL_2B_FROM = Month(2024, 10)  # when IMS began
+
+
+@dataclass(frozen=True)
+class UploadedFile:
+    """What the rules need to know of a file."""
+
+    id: int
+    kind: FileKind
+    error: Finding | None = None  # why it couldn't be read
+    month: Month | None = None
+    gstin: str = ""
+    latest_date: date | None = None
+    documents: frozenset[tuple] = frozenset()  # type, GSTIN, number and year of each
+    fingerprint: str = ""
+
+
+@dataclass(frozen=True)
+class UploadCheck:
+    files: dict[int, Finding] = field(default_factory=dict)  # by file
+    missing: dict[Month, Finding] = field(default_factory=dict)  # by month
+    ticks: dict[FileKind, Finding] = field(default_factory=dict)
+
+    @property
+    def ready(self) -> bool:
+        return not (self.files or self.missing or self.ticks)
+
+
+def needs_final_tick(months: Sequence[Month]) -> bool:
+    return any(month >= FINAL_2B_FROM for month in months)
+
+
+def check_upload(
+    files: Sequence[UploadedFile],
+    months: Sequence[Month],
+    client_gstin: str,
+    *,
+    final_2b_ticked: bool,
+    register_ticked: bool,
+) -> UploadCheck:
+    """The files are in the order they were uploaded. Each error is for its own file."""
+    two_bs = [file for file in files if file.kind is FileKind.TWO_B]
+    registers = [file for file in files if file.kind is FileKind.REGISTER]
+    absent = [month for month in months if month not in {file.month for file in two_bs}]
+
+    found: dict[int, Finding] = {file.id: file.error for file in files if file.error}
+    for file in two_bs:
+        if file.id not in found and (finding := _check_2b(file, months, absent, client_gstin)):
+            found[file.id] = finding
+    _find_repeats(two_bs, registers, found)
+
+    ticks = {}
+    if needs_final_tick([f.month for f in two_bs if f.id not in found]) and not final_2b_ticked:
+        line = "Tick it, or upload the final 2B"
+        ticks[FileKind.TWO_B] = Finding("Final 2B not ticked", line)
+    if registers and not register_ticked:
+        line = "Tick it, or remove the register"
+        ticks[FileKind.REGISTER] = Finding("Client not ticked", line)
+    missing = {month: Finding("2B missing", f"Upload {month}") for month in absent}
+    return UploadCheck(found, missing, ticks)
+
+
+def _check_2b(
+    file: UploadedFile, months: Sequence[Month], absent: Sequence[Month], client_gstin: str
+) -> Finding | None:
+    if file.gstin != client_gstin:
+        line = f"This 2B is for {file.gstin}. Upload this client's"
+        return Finding("Another GSTIN", line)
+    if file.month not in months:
+        instead = f"Upload {' and '.join(map(str, absent))}" if absent else "Remove it"
+        return Finding("Outside the claim", f"This is {file.month}'s 2B. {instead}")
+    if file.latest_date and file.latest_date > file.month.last_day:
+        line = f"It has a bill dated {write_date(file.latest_date)}, after {file.month}"
+        return Finding("Wrong month", line)
+    return None
+
+
+def _find_repeats(
+    two_bs: Sequence[UploadedFile], registers: Sequence[UploadedFile], found: dict[int, Finding]
+) -> None:
+    """Shown beside the later file, and only if the file has no error of its own."""
+    earlier: dict[Month, set[tuple]] = {}
+    for file in two_bs:
+        if file.id in found:
+            continue
+        seen = earlier.setdefault(file.month, set())
+        if seen & file.documents:
+            found[file.id] = Finding("Uploaded twice", f"Remove one {file.month} file")
+        else:
+            seen.update(file.documents)
+
+    fingerprints = set()
+    for file in registers:
+        if file.id in found:
+            continue
+        if file.fingerprint in fingerprints:
+            line = "Remove one, or its items will double"
+            found[file.id] = Finding("Uploaded twice", line)
+        fingerprints.add(file.fingerprint)

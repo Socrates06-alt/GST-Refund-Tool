@@ -5,9 +5,10 @@ from decimal import Decimal as D
 import pytest
 
 from app.core.dates import Month
+from app.core.document_type import DocumentType
 from app.core.money import add_up
 from app.readers.errors import FileError
-from app.readers.gstr_2b import DocumentType, read_gstr_2b
+from app.readers.gstr_2b import read_gstr_2b
 from tests.samples import workbooks as samples
 
 MARCH = samples.march()

@@ -25,6 +25,7 @@ def make_gstin(state: str, letter: str, number: int) -> str:
 
 
 CLIENT = make_gstin("32", "S", 9)
+OTHER_CLIENT = make_gstin("29", "M", 10)
 NORTHGATE = ("Northgate Soles", make_gstin("32", "A", 1))
 BLUEFERN = ("Bluefern Packaging", make_gstin("32", "B", 2))
 KESTREL = ("Kestrel Adhesives", make_gstin("29", "C", 3))
