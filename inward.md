@@ -45,6 +45,8 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 
 **Eligible for ITC:** if 2B says No, it's No and the amount is 0, whatever the 17(5) answer. That isn't a disagreement.
 
+**Credit note with a smaller ITC reduction:** 2B can show that the client declared less ITC to be reduced than the note's full tax. Then, if 17(5) is No, Eligible for ITC is Partially and Amount of Eligible ITC is the declared amount. The tax columns stay as in 2B. This isn't a disagreement with 17(5), and it's listed in the export summary. If 2B shows "NA" or the full tax, the note is filled as usual.
+
 **New entries:** when the client types a new HSN or category, or answers 17(5), the row is rechecked. If it passes, the supplier + HSN and category are added to the master, and the 17(5) answer to the client's 17(5) list.
 
 **Changing one row:** Category and 17(5) can be changed on a single row without changing the master or the 17(5) list. Two items with the same HSN but different categories stay as separate rows.

@@ -273,6 +273,8 @@ Done for each row, once its HSN is filled:
 
 If 2B says ITC Availability is No, Eligible for ITC is No and the amount is 0, whatever the 17(5) answer.
 
+If 2B shows a credit note with a smaller amount of ITC to be reduced, and 17(5) is No, Eligible for ITC is Partially and the amount is the one in 2B. The tax columns don't change. For example, tax 1,800.00 with 1,000.00 to be reduced gives 1,000.00.
+
 ### 8. Check
 The same rules run on every row, and then across rows. Everything found goes to the review.
 
@@ -386,7 +388,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | **ITC Not Available u/s 17(5)** | Not answered | HSN is on the built-in list and has no saved answer | Picks No, Yes or Partially |
 | **Eligible for ITC** | Missing | Blank | Answers 17(5) |
 | | 2B's ITC Availability unclear | Blank, or not Yes or No in 2B | Picks Yes or No |
-| | Doesn't agree with 17(5) | Not as in the table in [step 7](#7-175-and-eligibility), unless 2B says ITC isn't available | Corrects either one |
+| | Doesn't agree with 17(5) | Not as in the table in [step 7](#7-175-and-eligibility), unless 2B says ITC isn't available, or shows a smaller ITC reduction on a credit note | Corrects either one |
 | **Amount of Eligible ITC** | Missing or invalid | Blank or not a number, such as when 17(5) is Partially | Types it |
 | | Too high | More than Total Tax Paid, or more than 0 when Eligible for ITC is No | Corrects it |
 | **GSTR-2B Return Period** | Missing or invalid | Blank, or not mm-yyyy | Corrects it |
@@ -536,6 +538,7 @@ Saved only **after the recheck**, when the entry has no error:
 - In the register but not in 2B
 - 2B dates the register doesn't cover
 - Rows in other 2B sheets, which aren't used, including any that amend a document in this claim
+- Credit notes with a smaller ITC reduction, with the full tax and the amount used
 - Unreadable cells counted as blank
 
 ---

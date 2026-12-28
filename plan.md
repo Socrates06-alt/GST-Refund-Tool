@@ -28,7 +28,7 @@ This plan says **how and in what order** to build. The rules stay in those files
 
 | In this plan | Later |
 |---|---|
-| 2B sheets B2B and B2B-CDNR | Other 2B sheets (only counted and listed) |
+| 2B sheets B2B and B2B-CDNR | Other 2B sheets (only counted and listed), and invoice types other than Regular |
 | Purchase register, master, 17(5) list | Outward and the sales register |
 | All six screens' work, without the screens themselves | The screens, already designed |
 | Inward part of the JSON | 3B, reversals and net ITC |
@@ -85,11 +85,13 @@ The rule files don't answer these. Each has a suggestion. None is built until yo
 |---|---|---|---|
 | 1 | Where will the tool run: on one office computer, or online with logins? | One computer first. Client data stays in the office, and it can go online later | Step 1 |
 | 2 | The same invoice is in an **earlier claim** too. The rules catch a repeat only within one claim. | Show "Same invoice twice", naming the earlier claim, as it would be refunded twice | Step 15 |
-| 3 | Does the portal ever give **one month's 2B in several files**? The March file's name ends in `_1`. The rule now says one file per month. | You check the portal. If yes, accept all parts of the month, but not the same part twice | Step 4 |
-| 4 | 2B's **Invoice type** isn't Regular, such as SEZ or deemed export. Both sample files have only Regular. | Fill it the same way, and list it in the export summary | Step 10 |
-| 5 | A **credit note** where 2B says ITC is to be reduced by a different amount. 2B has columns for it. Both sample files show "NA". | Use the note's full tax, and list it in the export summary | Step 10 |
+| 3 | Does the portal ever give **one month's 2B in several files**? One guide says yes for large taxpayers, but the portal's own manual couldn't be opened to confirm. The rule now says one file per month. | Handle both. Accept more files for a month if they hold different invoices. If they repeat the same invoices, show "Uploaded twice" | Step 4 |
 | 6 | **Credit and debit notes in the register.** The register doesn't say if an entry is a purchase or a note. | Match a note only if the amounts also agree. Otherwise it counts as not in the register | Step 11 |
 | 7 | An **exported** claim has a mistake. Can it be opened again? | Yes, it goes back to Draft. A **filed** claim stays locked unless the client removes the filed mark | Step 7 |
+
+**Settled**
+- **Credit note with a smaller ITC reduction** (was question 5): the tax columns stay as in 2B, and Amount of Eligible ITC is the declared amount. Now in [inward.md](inward.md).
+- **Invoice types other than Regular** (was question 4): decided later, with 2B's other sheets.
 
 **To confirm on the portal** (these don't hold up the building):
 - Whether it accepts several JSON files for one claim, when there are more than 9,991 rows.
@@ -329,7 +331,7 @@ You see the result after each stage, before the next one starts.
 3. Make credit note amounts positive.
 4. If a tax in 2B is 0, leave it **blank**, not 0.
 5. Leave a cell blank if 2B's value is unclear. The check in step 15 will show it.
-6. Keep 2B's ITC Availability for step 14.
+6. Keep 2B's ITC Availability, and the declared ITC reduction on credit notes, for step 14.
 
 **Must pass**
 - The number of rows, and each total, equal the 2B.
@@ -397,10 +399,12 @@ Then:
 2. Use the client's saved answer. If there's none and the HSN is on the built-in list, leave it blank to ask. If it's on neither, No.
 3. Fill Eligible for ITC and its amount from the answer.
 4. If 2B says ITC isn't available: No, and 0.
+5. For a credit note with a smaller declared ITC reduction, and 17(5) No: Partially, and the declared amount.
 
 **Must pass**
 - All three answers, each with 2B's ITC Availability as Yes, No and blank.
 - Partially leaves the amount blank, to be typed.
+- A credit note with tax 1,800 and 1,000 declared gives Partially and 1,000. With "NA", it gives Yes and 1,800.
 
 **End of stage D: first real test.** The March files are filled, and compared row by row with the March 1A workbook already made. Every difference is explained, and either the code or the rule is corrected.
 
@@ -502,7 +506,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 1. Run every rule once more on the whole claim. If anything is found, go back to Review.
 2. Add up invoices and debit notes, and subtract credit notes.
 3. Compare the totals with 2B, less the invoices left out. Any difference is explained by an amount the client corrected.
-4. Prepare the other lists: left out, rates changed, close matches, values changed, in the register but not in 2B, dates not covered, other sheets, unreadable cells.
+4. Prepare the other lists: left out, rates changed, close matches, values changed, in the register but not in 2B, dates not covered, other sheets, credit notes with a smaller ITC reduction, unreadable cells.
 
 **Must pass**
 - An unchanged claim equals 2B to the paisa.
