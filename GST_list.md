@@ -12,7 +12,7 @@ Rates are the total: IGST, or CGST + SGST. Cess isn't included.
 2. It looks for that rate below, for the document's date.
 3. **Main rate** for that date → accepted.
 4. **Special rate** for that date → accepted only if the row's HSN fits. Otherwise it's shown in the review, as it may be a mixed invoice.
-5. **Not in the list** for that date → "Unusual rate" in the review. The client can keep it if it's right.
+5. **Not in the list** for that date → "Unusual rate" in the review. The client enters the items, or types the rate from the bill. A typed rate is accepted if it gives 2B's tax.
 
 **Which date:** Invoice Date for invoices. A **credit or debit note** may carry the old rate of its original invoice, so any rate valid on or before the Note date is accepted.
 
@@ -57,7 +57,7 @@ Only for certain supplies.
 ## Not in the list, on purpose
 - **0%:** a B2B invoice with no tax gives no ITC. It's shown in the review as "No tax".
 - **1%, and composition 5% or 6%:** composition suppliers can't charge tax on an invoice.
-- **65% of the normal rate:** for some motor vehicles leased before July 2017, for 3 years. Shown as unusual if it appears.
+- **65% of the normal rate:** for some motor vehicles leased before July 2017, for 3 years. Shown as unusual if it appears, and accepted once the client types it.
 
 ## Sources
 
