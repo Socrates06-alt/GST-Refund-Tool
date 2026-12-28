@@ -128,9 +128,19 @@ class CountedAsBlank:
 
 
 @dataclass(frozen=True)
+class Part:
+    """Some of the documents in 1A, added up without a minus sign."""
+
+    documents: int
+    totals: Totals
+
+
+@dataclass(frozen=True)
 class InwardSummary:
     invoices: int
     rows: int
+    added: Part  # invoices and debit notes
+    credit_notes: Part  # subtracted
     # In 2B, less left out, with what the client changed, is what's in 1A
     in_2b: Totals
     left_out_total: Totals
@@ -176,6 +186,8 @@ def summarise(session: Session, claim: Claim) -> InwardSummary:
     return InwardSummary(
         invoices=len(used),
         rows=sum(len(invoice.rows) for invoice in used),
+        added=_part(invoice for invoice in used if _sign(invoice) == 1),
+        credit_notes=_part(invoice for invoice in used if _sign(invoice) == -1),
         in_2b=in_2b,
         left_out_total=left_out,
         changed_total=changed,
@@ -213,6 +225,11 @@ def _total(each: Iterable[Totals]) -> Totals:
     return result
 
 
+def _part(invoices: Iterable[SheetInvoice]) -> Part:
+    invoices = list(invoices)
+    return Part(len(invoices), _total(_amounts_1a(invoice) for invoice in invoices))
+
+
 def _sign(invoice: SheetInvoice) -> int:
     return -1 if invoice.document_type == DocumentType.CREDIT_NOTE else 1
 
@@ -224,10 +241,13 @@ def _totals_2b(invoice: SheetInvoice) -> Totals:
     return Totals().plus(amounts, -1 if two_b.type is DocumentType.CREDIT_NOTE else 1)
 
 
-def _totals_1a(invoice: SheetInvoice) -> Totals:
+def _amounts_1a(invoice: SheetInvoice) -> Totals:
     names = [field.name for field in fields(Totals)]
-    amounts = Totals(*(add_up(*(getattr(r, name) for r in invoice.rows)) for name in names))
-    return Totals().plus(amounts, _sign(invoice))
+    return Totals(*(add_up(*(getattr(r, name) for r in invoice.rows)) for name in names))
+
+
+def _totals_1a(invoice: SheetInvoice) -> Totals:
+    return Totals().plus(_amounts_1a(invoice), _sign(invoice))
 
 
 # --- What changed -------------------------------------------------------------------------

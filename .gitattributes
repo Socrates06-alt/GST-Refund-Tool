@@ -1,0 +1,2 @@
+# Windows needs its own line endings in start.bat
+*.bat -text

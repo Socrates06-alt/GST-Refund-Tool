@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+SCREENS_FOLDER = Path(__file__).parents[2] / "frontend"
+
 
 def database_url() -> str:
     """Such as postgresql+psycopg://user:password@host/name"""

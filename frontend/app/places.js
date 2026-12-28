@@ -1,0 +1,31 @@
+// The address of each screen, such as #/clients/3/claims/5/review
+import { useEffect, useState } from "./lib.js";
+
+export const places = {
+  clients: () => "#/clients",
+  client: (client) => `#/clients/${client}`,
+  newClaim: (client) => `#/clients/${client}/new-claim`,
+  upload: (client, claim) => `#/clients/${client}/claims/${claim}/upload`,
+  review: (client, claim) => `#/clients/${client}/claims/${claim}/review`,
+  export: (client, claim) => `#/clients/${client}/claims/${claim}/export`,
+
+  /** Where work on a claim goes on. */
+  claim(client, claim) {
+    if (claim.status !== "Draft") return places.export(client, claim.id);
+    return claim.needs_filling ? places.upload(client, claim.id) : places.review(client, claim.id);
+  },
+};
+
+export const go = (place) => { location.hash = place; };
+
+/** The parts of the address, and draws the screen again when it changes. */
+export function usePlace() {
+  const read = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const [place, setPlace] = useState(read);
+  useEffect(() => {
+    const changed = () => { setPlace(read()); scrollTo(0, 0); };
+    addEventListener("hashchange", changed);
+    return () => removeEventListener("hashchange", changed);
+  }, []);
+  return place;
+}

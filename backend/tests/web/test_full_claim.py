@@ -62,7 +62,7 @@ def test_a_full_claim(browser):
     march = next(month for month in calendar if month["month"] == "032025")
     assert march["closed"]["line"] == "March 2025 is in the claim for March 2025"
     assert march["due_date"] == "2025-04-20"
-    assert (calendar[0]["name"], calendar[-1]["name"]) == ("July 2017", "June 2025")
+    assert (calendar[0]["name"], calendar[-1]["name"]) == ("April 2017", "March 2026")
 
     # Upload
     screen = browser.ask("GET", f"{claim}/files")

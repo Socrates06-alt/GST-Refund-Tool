@@ -1,8 +1,8 @@
-name: Backend tests
+name: Tests
 
 on:
   push:
-    paths: ["backend/**", "*.md", ".github/workflows/backend-tests.yml"]
+    paths: ["backend/**", "frontend/**", "start.bat", "*.md", ".github/workflows/tests.yml"]
   pull_request:
 
 permissions:
@@ -34,6 +34,23 @@ jobs:
       - run: |
           test -x /usr/lib/postgresql/16/bin/pg_dump || (sudo apt-get update && sudo apt-get install -y postgresql-client-16)
           echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
-      - run: pip install -e ".[dev]"
+      - run: pip install -e ".[dev,local]"
+      - run: playwright install --with-deps chromium-headless-shell
       - run: ruff check .
       - run: pytest -q
+
+  # The way a client starts it: a new Windows computer, and a folder with spaces in its name
+  start-bat:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: My tools (1)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev,local]"
+        working-directory: My tools (1)/backend
+      - run: python -m tests.starting ../start.bat
+        working-directory: My tools (1)/backend

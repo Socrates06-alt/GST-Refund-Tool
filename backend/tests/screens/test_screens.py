@@ -1,0 +1,355 @@
+"""Each screen, used as a client would."""
+
+import json
+import re
+from datetime import date
+
+from playwright.sync_api import expect
+
+from tests.export import utility
+from tests.inward.review import INVOICES, SAMPLE
+from tests.samples import workbooks as samples
+from tests.web.test_full_claim import MASTER, TWO_B
+
+
+def test_a_full_claim(screen):
+    screen.to_review()
+    screen.errors(5)
+    expect(screen.button("Export")).to_be_disabled()
+
+    screen.type("HF-118", "HSN/SAC", "996511")
+    screen.errors(4)
+    screen.type("BP/1", "HSN/SAC", "4819")
+    screen.type("BP/1", "Category", "Inputs")
+    screen.message("Saved to the master")
+    screen.type("BP/CN/4", "HSN/SAC", "4819")
+    screen.errors(2)  # its category came from the master
+    screen.type("BP/2", "HSN/SAC", "4819")
+    screen.type("BP/2", "Tax Rate", "15%")
+    screen.errors(1)
+    screen.type("BP/3", "HSN/SAC", "8703")
+    screen.type("BP/3", "Category", "Capital Goods")
+    screen.type("BP/3", "ITC Not Available u/s 17(5)", "Yes")
+    screen.errors(0)
+    screen.link("Export").click()
+
+    screen.title("Export March 2025")
+    screen.sees("Equals 2B")
+    screen.button("Create JSON").click()
+    screen.sees("Type them as in GSTR-3B, or 0 if there are none")
+    screen.button("No reversals").click()
+    screen.page.get_by_label("Others, Cess").fill("150.5")
+    with screen.page.expect_download() as download:
+        screen.button("Create JSON").click()
+    assert download.value.suggested_filename == f"1A_{samples.CLIENT}_032025.json"
+    statement = utility.read(download.value.path().read_bytes())
+    assert utility.errors(statement, date(2025, 6, 15)) == []
+    assert statement["rvslData"]["rvslOthr"]["tolCess"] == "150.50"
+    screen.sees("JSON created. The claim is now Exported")
+
+    screen.link("Done").click()
+    screen.button("Mark as filed").click()
+    screen.message("Marked as filed")
+    screen.link("Open March 2025").click()
+    screen.sees("The claim is now Filed")
+    screen.link("Clients").click()
+    screen.sees("Filed")
+
+
+def test_adding_a_client(screen):
+    screen.sees("No clients yet")
+    screen.button("Add client").click()
+    screen.button("Save").click()
+    screen.sees("Type the GST name")
+    screen.sees("Type all 15 characters")
+    screen.page.get_by_label("GST name").fill("Maple Bag Makers")
+    screen.page.get_by_label("GSTIN", exact=True).fill(samples.OTHER_CLIENT)
+    screen.page.get_by_label("Files returns").select_option("Quarterly")
+    screen.button("Save").click()
+    screen.sees("Only monthly filers for now")
+    screen.page.get_by_label("Files returns").select_option("Monthly")
+    screen.button("Save").click()
+    screen.message("Maple Bag Makers added")
+    screen.page.get_by_role("searchbox").fill("shoe")
+    screen.sees("No client matches your search.")
+
+
+def test_the_master(screen):
+    screen.add_client()
+    screen.button("Master 0").click()
+    screen.pick_file("Upload master", "m.xlsx", MASTER)
+    expect(screen.button("Master 3")).to_be_visible()
+    screen.pick_file("Upload master", "m.xlsx", b"not Excel")
+    screen.message("Can't read the file. Upload an Excel file that isn't locked")
+
+    screen.button("Add row").click()
+    cell = screen.page.get_by_label
+    cell("Supplier GSTIN, row 1").fill(samples.BLUEFERN[1])
+    cell("HSN, row 1").fill("48 19")  # typed at once, without waiting for the answer
+    cell("Category, row 1").select_option("Input Services")
+    screen.sees("Goods can't be Input Services")
+    expect(cell("HSN, row 1")).to_have_value("4819")
+    cell("Category, row 1").select_option("Inputs")
+    expect(screen.page.locator("tbody .pill.red")).to_have_count(0)
+    expect(screen.button("Master 4")).to_be_visible()
+    screen.button("Remove row 1").click()
+    expect(screen.button("Master 3")).to_be_visible()
+
+
+def test_the_17_5_list(screen):
+    screen.add_client()
+    screen.button("17(5) list 0").click()
+    screen.button("Add row").click()
+    cell = screen.page.get_by_label
+    cell("HSN/SAC, new row").fill("87")
+    cell("HSN/SAC, new row").press("Enter")
+    screen.sees("HSN invalid +1")
+    cell("17(5) answer, 87").select_option("Yes")
+    cell("HSN/SAC, 87").fill("8703")
+    cell("HSN/SAC, 87").press("Enter")
+    screen.message("Answer added")
+    screen.sees("Added by hand")
+    cell("17(5) answer, 8703").select_option("Partially")
+    screen.page.reload()
+    screen.button("17(5) list 1").click()
+    expect(cell("17(5) answer, 8703")).to_have_value("Partially")
+    screen.button("Remove 8703").click()
+    screen.sees("Nothing here yet")
+
+
+def test_earlier_claims_and_months(screen):
+    screen.add_client()
+    screen.button("Add earlier claim").click()
+    screen.page.get_by_label("From month").fill("2025-02")
+    screen.sees("Pick both months")
+    screen.page.get_by_label("To month").fill("2025-01")
+    screen.sees("From must come before To")
+    screen.page.get_by_label("From month").fill("2024-12")
+    screen.message("Earlier claim saved")
+    screen.sees("Claimed earlier")
+
+    screen.link("New claim").click()
+    screen.button("Earlier year").click()
+    screen.button("January 2025 Claimed").click()
+    screen.sees("January 2025 is in the claim for December 2024 to January 2025")
+    screen.button("November 2024 Closed").click()
+    screen.sees("A later month is already filed")
+    screen.button("February 2025 Free").click()
+    screen.button("March 2025 Free").click()
+    screen.sees("February 2025 to March 2025")
+    screen.sees("Claim by 20-03-2027")
+    screen.page.get_by_label("3B due date of February 2025").fill("2023-03-20")
+    screen.sees("More than 2 years from the 3B due date")
+    expect(screen.button("Continue")).to_be_disabled()
+    screen.page.get_by_label("3B due date of February 2025").fill("2025-03-24")
+    screen.button("Continue").click()
+    screen.sees("Upload February 2025")
+    screen.sees("Upload March 2025")
+
+    screen.link("Sample Footwear Exports").click()
+    screen.button("Remove February 2025 to March 2025").click()
+    screen.page.locator(".pop button").click()
+    screen.message("Draft removed")
+
+
+def test_upload(screen):
+    screen.add_client()
+    screen.start_claim()
+    screen.pick_file("Choose file", "wrong.xlsx", b"not Excel")
+    screen.sees("Upload an Excel file that isn't locked")
+    february = samples.to_bytes(samples.gstr_2b(INVOICES[:1], period=("February", "2024-25")))
+    screen.pick_file("Replace", "feb.xlsx", february)
+    screen.sees("This is February 2025's 2B. Upload March 2025")
+    screen.pick_file("Replace", "march.xlsx", TWO_B)
+    screen.sees("march.xlsx")
+    expect(screen.page.locator(".file")).to_have_count(1)
+    screen.sees("Left: tick that the 2B is final")
+    screen.page.get_by_label("This is the final 2B").check()
+    screen.sees("Everything is ready")
+    register = samples.to_bytes(samples.register(SAMPLE.items))
+    for _ in range(2):
+        screen.pick_file("Add register", "r.xlsx", register)
+    screen.sees("Remove one, or its items will double")
+    screen.button("Remove r.xlsx").last.click()
+    expect(screen.page.get_by_text("Uploaded twice")).to_have_count(0)
+
+
+def test_the_status_list(screen):
+    screen.to_review()
+    screen.choose("BP/2", "Unusual rate 15%")
+    expect(screen.cell("BP/2", "Tax Rate")).to_be_focused()
+    screen.status("BP/2").click()
+    screen.page.keyboard.press("Escape")
+    expect(screen.page.locator(".pop")).to_have_count(0)
+
+    screen.choose("NS/2207", "Leave out")
+    screen.message("NS/2207 left out")
+    expect(screen.status("NS/2207")).to_have_text("Left out")
+    screen.choose("NS/2207", "Bring back")
+    expect(screen.status("NS/2207")).to_have_text("Ready")
+
+    screen.type("NS/2207", "Taxable Value", "100")
+    screen.errors(6)
+    screen.choose("NS/2207", "Use 2B's amounts")
+    screen.errors(5)
+    expect(screen.cell("NS/2207", "Taxable Value")).to_have_value("48,200.00")
+    screen.button("Undo").click()
+    screen.message("Undone")
+    screen.errors(6)
+
+    screen.type("KA/5481", "Name of Supplier", "Kestrel")
+    screen.status("KA/5481").click()
+    screen.sees("2B has Kestrel Adhesives")
+    screen.page.locator(".pop button").filter(has_text="Put 2B's details back").click()
+    expect(screen.cell("KA/5481", "Name of Supplier")).to_have_value("Kestrel Adhesives")
+
+
+def test_confirming_a_rate(screen):
+    """An unusual rate that's right on the bill: typed again, or only Enter on it."""
+    screen.to_review()
+    screen.type("BP/2", "HSN/SAC", "4819")
+    screen.type("BP/2", "Category", "Inputs")
+    expect(screen.status("BP/2")).to_have_text("Unusual rate 15%")
+    screen.type("BP/2", "Tax Rate", "15")
+    expect(screen.status("BP/2")).to_have_text("Ready")
+    screen.button("Undo").click()
+    expect(screen.status("BP/2")).to_have_text("Unusual rate 15%")
+    screen.cell("BP/2", "Tax Rate").press("Enter")
+    expect(screen.status("BP/2")).to_have_text("Ready")
+
+
+def test_headings_stay(screen):
+    """Sr. No. and Status stay in view while the sheet moves sideways, headings too."""
+    screen.to_review()
+    screen.page.locator(".scroll").evaluate("box => { box.scrollLeft = 1500 }")
+    for heading in ("Sr. No.", "Status"):
+        cell = screen.page.get_by_role("columnheader", name=heading, exact=True)
+        on_top = """cell => {
+            const { x, y, width, height } = cell.getBoundingClientRect();
+            return cell.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }"""
+        assert cell.evaluate(on_top)
+
+
+def test_adding_rows(screen):
+    screen.to_review()
+    screen.choose("BP/2", "Add row")
+    screen.message("Row added to BP/2")
+    expect(screen.cell("BP/2", "HSN/SAC", 1)).to_be_focused()
+    screen.choose("BP/2", "Remove this row", 1)
+    screen.message("Row removed")
+    expect(screen.row("BP/2", 1)).to_have_count(0)
+
+    screen.button("Ready 4").click()
+    screen.cell("NS/2207", "HSN/SAC").click()
+    screen.button("Add row").click()
+    expect(screen.button("All 10")).to_have_attribute("aria-pressed", "true")
+    expect(screen.cell("NS/2207", "HSN/SAC", 1)).to_be_focused()
+    screen.button("Undo").click()
+    expect(screen.button("All 9")).to_be_visible()
+
+
+def test_a_row_at_the_end(screen):
+    screen.to_review()
+    screen.button("Add row").click()
+    screen.message("Row added at the end")
+    new = screen.page.locator("tbody tr").last
+    expect(new.get_by_label("GSTIN of Supplier")).to_be_focused()
+    expect(new.locator("button.pill")).to_contain_text("GSTIN missing")
+
+
+def test_fast_typing(screen):
+    """Nothing typed is lost, even while earlier answers are still on their way."""
+    screen.to_review()
+    screen.page.route("**/inward/rows/*", lambda route: (screen.page.wait_for_timeout(150),
+                                                          route.continue_()))  # fmt: skip
+    for column, typed in (("HSN/SAC", "4819"), ("Tax Rate", "18"), ("Cess", "12")):
+        screen.cell("BP/1", column).fill(typed)
+    screen.cell("BP/1", "Port Code").fill("INCOK")
+    screen.page.wait_for_timeout(900)
+    expect(screen.cell("BP/1", "Port Code")).to_have_value("INCOK")
+    expect(screen.cell("BP/1", "HSN/SAC")).to_have_value("4819")
+    expect(screen.cell("BP/1", "Cess")).to_have_value("12.00")
+    screen.cell("BP/1", "Port Code").press("Enter")
+    screen.page.wait_for_timeout(500)
+    screen.page.reload()
+    for column, saved in (("Port Code", "INCOK"), ("HSN/SAC", "4819"), ("Cess", "12.00")):
+        expect(screen.cell("BP/1", column)).to_have_value(saved)
+
+
+def test_changed_by_someone_else(screen, chromium):
+    screen.to_review()
+    other = chromium.new_page()
+    other.goto(screen.page.url)
+    other.locator('input[aria-label="HSN/SAC for Bluefern Packaging BP/1"]').fill("4819")
+    other.keyboard.press("Enter")
+    expect(other.locator(".pill", has_text="Category missing")).to_have_count(1)
+    other.close()
+    screen.type("BP/1", "HSN/SAC", "4820")
+    screen.message("Changed by someone else. See the new value, then change it again")
+    expect(screen.cell("BP/1", "HSN/SAC")).to_have_value("4819")
+
+
+def test_filter_and_search(screen):
+    screen.to_review()
+    screen.button("Errors 5").click()
+    expect(screen.page.locator("tbody tr")).to_have_count(5)
+    screen.type("HF-118", "HSN/SAC", "996511")
+    expect(screen.page.locator("tbody tr")).to_have_count(4)  # it's ready, so not here any more
+    screen.page.get_by_role("searchbox").fill("bp/3")
+    expect(screen.page.locator("tbody tr")).to_have_count(1)
+    screen.page.get_by_role("searchbox").fill("nothing like this")
+    screen.sees("No row matches your search.")
+
+
+def test_a_long_sheet(screen):
+    """Only the rows in view are drawn, and the others come while scrolling."""
+    many = [
+        samples.Invoice(samples.NORTHGATE, f"L/{n}", "05/03/2025", 1000 + n, igst=0, cgst=0)
+        for n in range(1500)
+    ]
+    screen.add_client()
+    screen.start_claim()
+    screen.fill(samples.to_bytes(samples.gstr_2b(many)), None)
+    expect(screen.button("All 1500")).to_be_visible()
+    assert screen.page.locator("tbody tr").count() < 60
+    sheet = screen.page.locator(".scroll")
+    sheet.evaluate("box => { box.scrollTop = box.scrollHeight }")
+    expect(screen.cell("L/1499", "Taxable Value")).to_have_value("2,499.00")
+    expect(screen.status("L/1499")).to_be_in_viewport()
+    screen.type("L/1499", "HSN/SAC", "640620")
+    expect(screen.status("L/1499")).not_to_contain_text("HSN missing")
+    sheet.evaluate("box => { box.scrollTop = box.scrollHeight / 2 }")
+    expect(screen.status("L/750")).to_be_in_viewport()
+
+
+def test_when_the_tool_is_closed(screen):
+    screen.add_client()
+    screen.page.route("**/api/**", lambda route: route.abort())
+    screen.link("New claim").click()
+    screen.sees("Check that its window is still open, then try again")
+
+
+def test_an_address_that_isnt_there(screen):
+    screen.page.goto(f"{screen.address}/#/clients/99")
+    screen.sees("Go back and open it again")
+    screen.link("Go to Clients").click()
+    screen.sees("No clients yet")
+
+
+def test_the_words_match_the_backend():
+    """The choices the screens know are the ones the backend offers, and so are the columns."""
+    from app.config import SCREENS_FOLDER
+    from app.export.reversals import FIELDS
+    from app.inward.review.columns import COLUMNS
+    from app.inward.review.marks import Choice
+
+    def read(name):
+        return (SCREENS_FOLDER / "app/screens" / name).read_text("utf-8")
+
+    known = re.findall(r'^  ("[^"]+"): \{', read("review/choices.js"), re.MULTILINE)
+    assert {json.loads(name) for name in known} == set(Choice)
+    assert re.findall(r"^  (\w+): (?:text|amount)\(", read("review/columns.js"), re.M) == [*COLUMNS]
+    export = read("export.js")
+    for field in FIELDS:
+        assert all(part in export for part in field.split("."))

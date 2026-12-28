@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app.core.finding import Finding, refuse_if
-from app.core.money import MAX_DIGITS, read_amount
+from app.core.money import MAX_DIGITS, ZERO, read_amount
 from app.core.problems import Unreadable
 
 SETS = ("rvslCGST", "rvslOthr")
@@ -29,6 +29,9 @@ class Reversals:
             group: {head: f"{self.amounts[f'{group}.{head}']:.2f}" for head in HEADS}
             for group in SETS
         }
+
+
+NO_REVERSALS = Reversals(dict.fromkeys(FIELDS, ZERO))
 
 
 def read_reversals(typed: Mapping[str, object]) -> Reversals:

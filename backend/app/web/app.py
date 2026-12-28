@@ -11,6 +11,7 @@ from app.storage.database import open_database
 from app.storage.file_store import FileStore
 from app.web.answers import Errors, answer_errors
 from app.web.routes import claims, clients, export, lists, review, upload
+from app.web.screens import Screens
 
 CLIENT = "/api/clients/{client_id}"
 CLAIM = CLIENT + "/claims/{claim_id}"
@@ -29,6 +30,7 @@ def make_app(engine: Engine, store: FileStore) -> FastAPI:
     app.include_router(upload.router, prefix=CLAIM, tags=["Upload"])
     app.include_router(review.router, prefix=CLAIM + "/inward", tags=["Review"])
     app.include_router(export.router, prefix=CLAIM + "/export", tags=["Export"])
+    app.mount("/", Screens(directory=config.SCREENS_FOLDER, html=True))  # last: it takes the rest
     return app
 
 

@@ -124,6 +124,15 @@ def sizes(*rows):
     return [[e.rows for e in group] for group in split([Entry({}, n) for n in rows])]
 
 
+def test_the_reversals_are_only_in_the_last_file(monkeypatch):
+    """Else the portal would take them away once for each file."""
+    monkeypatch.setattr("app.export.json_file.split.__defaults__", (1,))
+    given = heading(read_reversals(dict.fromkeys(FIELDS, "500")))
+    files = make_statements(given, [Entry({}, 1) for _ in range(3)])
+    found = [json.loads(file.content)["rvslData"]["rvslCGST"]["tolIGST"] for file in files]
+    assert found == ["0.00", "0.00", "500.00"]
+
+
 def test_split_only_above_the_limit():
     assert MAX_ROWS == 9991
     assert sizes(*[1] * 9991) == [[1] * 9991]

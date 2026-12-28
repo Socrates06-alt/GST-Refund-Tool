@@ -6,11 +6,11 @@ own entries, and outward will too. Everything here is the same for both.
 
 import json
 from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from app.core.dates import Month
-from app.export.reversals import Reversals
+from app.export.reversals import NO_REVERSALS, Reversals
 
 MAX_ROWS = 9991  # the utility's sheet has rows 20 to 10010
 SERIAL = "sno"
@@ -50,8 +50,13 @@ class Statement:
 
 
 def make_statements(heading: Heading, entries: Iterable[Entry]) -> list[Statement]:
-    """One file, or several if there are too many rows. Each is numbered from 1."""
-    return [_make(heading, group) for group in split(entries)]
+    """One file, or several if there are too many rows. Each is numbered from 1.
+
+    The reversals go only in the last one, and the others have 0, or they'd be counted again.
+    """
+    *earlier, last = split(entries)
+    without = replace(heading, reversals=NO_REVERSALS)
+    return [*(_make(without, group) for group in earlier), _make(heading, last)]
 
 
 def split(entries: Iterable[Entry], most: int = MAX_ROWS) -> Iterator[list[Entry]]:

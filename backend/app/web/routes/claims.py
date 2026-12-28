@@ -6,7 +6,13 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.core.dates import Month, months_between, today_in_india
-from app.setup.claim_period import FIRST_MONTH, usual_due_date, why_closed
+from app.setup.claim_period import (
+    FIRST_MONTH,
+    check_time_limit,
+    last_day_to_claim,
+    usual_due_date,
+    why_closed,
+)
 from app.setup.claims import (
     list_claims,
     mark_filed,
@@ -44,6 +50,16 @@ class CalendarMonth(BaseModel):
     due_date: date  # of 3B, if it wasn't extended
 
 
+class DueDate(BaseModel):
+    month: MonthText
+    due_date: date | None = None
+
+
+class TimeLimit(BaseModel):
+    last_day: date | None  # to claim. None if the due date is blank
+    error: Error | None
+
+
 @router.get("")
 def list_all(box: Box) -> list[ClaimShape]:
     with box() as (session, client):
@@ -52,7 +68,7 @@ def list_all(box: Box) -> list[ClaimShape]:
 
 @router.get("/calendar")
 def calendar(box: Box) -> list[CalendarMonth]:
-    """Every month since GST began, up to this one."""
+    """Every month of every financial year, from the one GST began in to this one."""
     today = today_in_india()
     with box() as (session, client):
         claimed = periods(session, client)
@@ -63,8 +79,27 @@ def calendar(box: Box) -> list[CalendarMonth]:
             closed=as_error(why_closed(month, claimed, today)),
             due_date=usual_due_date(month),
         )
-        for month in months_between(FIRST_MONTH, Month.of(today))
+        for month in months_between(_year_start(FIRST_MONTH), _year_end(Month.of(today)))
     ]
+
+
+def _year_start(month: Month) -> Month:
+    return Month(month.year if month.month >= 4 else month.year - 1, 4)
+
+
+def _year_end(month: Month) -> Month:
+    return Month(_year_start(month).year + 1, 3)
+
+
+@router.post("/time-limit")
+def time_limit(box: Box, picked: DueDate) -> TimeLimit:
+    """While the client picks: the last day to claim a month, with this 3B due date."""
+    month, due_date = picked.month, picked.due_date
+    with box():
+        return TimeLimit(
+            last_day=due_date and last_day_to_claim(due_date),
+            error=as_error(check_time_limit(month, {month: due_date}, today_in_india())),
+        )
 
 
 @router.post("", status_code=201)

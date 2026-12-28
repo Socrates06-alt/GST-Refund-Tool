@@ -15,7 +15,8 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/inward/review` | The Review screen: checking (`check_…`), what follows from an edit (`edit`), the client's actions with Undo (`actions`, `change`) and the sheet as shown (`listing`) |
 | `app/export` | The Export screen: the last check, the summary and the JSON (`json_file` is for both sides) |
 | `app/web` | The link to the screens. `routes` has one file for each screen, and `worker` does the long work in the background |
-| `tests` | Tests, in the same folders as `app` |
+| `app/local.py` | Runs everything on one computer, with its own database. `start.bat` starts it |
+| `tests` | Tests, in the same folders as `app`. `tests/screens` clicks through the screens in a real browser |
 | `tests/samples` | Makes made-up 2B, register and master files |
 
 Outward comes later, beside inward. All the folders are in [plan.md](../plan.md#folders).
@@ -27,7 +28,7 @@ Outward comes later, beside inward. All the folders are in [plan.md](../plan.md#
 Needs Python 3.12 or later. Run from this folder.
 
 ```bash
-python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
+python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev,local]" && playwright install chromium
 ```
 
 ## Test
@@ -53,6 +54,16 @@ python -m tests.speed
 ```bash
 python -m tests.samples.workbooks samples
 ```
+
+## Run it on this computer
+
+It makes its own database, so nothing needs to be set up. On Windows, `start.bat` does this by itself.
+
+```bash
+python -m app.local
+```
+
+After changing a package in `pyproject.toml`, run `uv lock` here, as `start.bat` installs exactly what's in `uv.lock`.
 
 ## Run it on a database
 
@@ -81,7 +92,7 @@ And beside it, the worker that reads files, fills 1A and makes the JSON. More th
 python -m app.web.worker
 ```
 
-Every request the screens can make is then listed at `http://127.0.0.1:8000/docs`.
+The screens are at `http://127.0.0.1:8000`. Every request the screens can make is then listed at `http://127.0.0.1:8000/docs`.
 
 **There's no sign-in yet.** Whoever can open the address can see everything, so only made-up data goes online.
 

@@ -526,7 +526,7 @@ Saved only **after the recheck**, when the entry has no error:
 
 1. All the rules run once more.
 2. The summary is shown.
-3. The JSON is created. Above 9,991 rows it's split into several files, keeping each invoice in one file.
+3. The JSON is created. Above 9,991 rows it's split into several files, keeping each invoice in one file. The reversals go only in the last file, and the others have 0, as the utility asks.
 
 | # | Message | When | Client does |
 |---|---|---|---|
@@ -553,6 +553,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 
 | Screen | Name | Line |
 |---|---|---|
+| Any | Can't reach the tool | Check that its window is still open, then try again |
 | Any | Changed by someone else | See the new value, then change it again |
 | Any | Can't be done now | The claim has changed. Open it again |
 | Any | Not found | It may have been removed. Go back and open it again |

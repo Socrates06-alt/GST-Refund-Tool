@@ -7,6 +7,7 @@ the order they were given. If a worker stops halfway, nothing of that job was sa
 one starts it again.
 """
 
+import contextlib
 import logging
 import time
 from collections.abc import Callable
@@ -143,4 +144,5 @@ def work(engine: Engine, store: FileStore) -> None:
 
 if __name__ == "__main__":
     logging.basicConfig()
-    work(open_database(config.database_url()), FileStore(config.files_folder()))
+    with contextlib.suppress(KeyboardInterrupt):
+        work(open_database(config.database_url()), FileStore(config.files_folder()))

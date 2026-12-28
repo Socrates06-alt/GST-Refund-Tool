@@ -686,4 +686,6 @@ So nothing is missed. Every line is done.
 
 **Speed,** measured with five people editing at once while another 10,000 rows were filled: 10,000 rows took about 5 seconds to fill, and the longest edit 0.3 seconds.
 
-**After that:** the screens, the one sign-in, putting the web app online, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.
+**The screens are built too,** in [frontend](frontend/README.md), and `start.bat` runs the whole tool on one Windows computer. The steps are in the [README](README.md).
+
+**After that:** the one sign-in, putting the web app online, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.

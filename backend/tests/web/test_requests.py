@@ -196,6 +196,27 @@ def test_earlier_claims_and_statuses(browser):
     assert [c["id"] for c in browser.ask("GET", claims)] == [earlier["id"]]
 
 
+def test_the_last_day_to_claim(browser):
+    client, _ = start(browser)
+
+    def limit(**picked):
+        return browser.ask("POST", f"{client}/claims/time-limit", json=picked)
+
+    found = limit(month="042023", due_date="2023-05-20")
+    assert (found["last_day"], found["error"]["name"]) == ("2025-05-20", "Time limit over")
+    assert limit(month="042023", due_date="2023-07-20") == {"last_day": "2025-07-20", "error": None}
+    blank = limit(month="042023")
+    assert (blank["last_day"], blank["error"]["name"]) == (None, "Due date missing")
+
+
+def test_the_screens_are_served(browser):
+    page = browser.http.get("/")
+    assert "GST refund tool" in page.text
+    assert page.headers["cache-control"] == "no-cache"
+    assert "javascript" in browser.http.get("/app/main.js").headers["content-type"]
+    assert browser.http.get("/../backend/pyproject.toml").status_code == 404
+
+
 # --- Review -------------------------------------------------------------------------------
 
 

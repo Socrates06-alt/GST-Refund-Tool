@@ -1,0 +1,161 @@
+"""The screens in a real browser, on a real server, with a worker beside it.
+
+The browser is Chromium. Set CHROMIUM to its path, or run "playwright install chromium" once.
+"""
+
+import os
+import re
+import socket
+import threading
+import time
+from datetime import datetime
+
+import pytest
+import uvicorn
+from playwright.sync_api import Page, expect, sync_playwright
+
+from app.web.app import make_app
+from app.web.worker import do_next_job
+from tests.samples import workbooks as samples
+from tests.web.test_full_claim import MASTER, REGISTER, TWO_B
+
+expect.set_options(timeout=5_000)
+
+
+@pytest.fixture(scope="session")
+def chromium():
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
+        yield browser
+        browser.close()
+
+
+@pytest.fixture
+def address(saved, store, monkeypatch):
+    monkeypatch.setattr("app.core.dates._now", lambda: datetime(2025, 6, 15, 10, 0))
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    settings = uvicorn.Config(make_app(saved, store), port=port, log_level="error")
+    server = uvicorn.Server(settings)
+    stop = threading.Event()
+
+    def work():
+        while not stop.is_set():
+            if not do_next_job(saved, store):
+                time.sleep(0.02)
+
+    threads = [threading.Thread(target=server.run), threading.Thread(target=work)]
+    for thread in threads:
+        thread.start()
+    while not server.started:
+        time.sleep(0.02)
+    yield f"http://127.0.0.1:{port}"
+    server.should_exit = True
+    stop.set()
+    for thread in threads:
+        thread.join()
+
+
+@pytest.fixture
+def screen(chromium, address):
+    page = chromium.new_page(viewport={"width": 1440, "height": 900})
+    page.set_default_timeout(5_000)
+    broken = []
+    page.on("pageerror", lambda error: broken.append(str(error)))
+    page.on("console", lambda said: said.type == "error" and broken.append(said.text))
+    page.goto(address)
+    yield Screen(page, address)
+    page.close()
+    # The browser itself writes a line for every answer that isn't good, such as a missing name
+    assert [text for text in broken if "Failed to load resource" not in text] == []
+
+
+class Screen:
+    """What a client does, in a few words."""
+
+    def __init__(self, page: Page, address: str) -> None:
+        self.page, self.address = page, address
+
+    def button(self, name: str):
+        return self.page.get_by_role("button", name=name, exact=True)
+
+    def link(self, name: str):
+        return self.page.get_by_role("link", name=name, exact=True)
+
+    def sees(self, text: str):
+        expect(self.page.get_by_text(text).first).to_be_visible()
+
+    def title(self, text: str):
+        expect(self.page.get_by_role("heading", level=1)).to_have_text(text)
+
+    def message(self, text: str):
+        expect(self.page.locator(".message")).to_have_text(text)
+
+    def pick_file(self, button: str, name: str, content: bytes):
+        with self.page.expect_file_chooser() as chooser:
+            self.button(button).first.click()
+        chooser.value.set_files({"name": name, "mimeType": "", "buffer": content})
+
+    def add_client(self):
+        self.button("Add client").click()
+        self.page.get_by_label("GST name").fill("Sample Footwear Exports")
+        self.page.get_by_label("GSTIN", exact=True).fill(samples.CLIENT)
+        self.button("Save").click()
+        self.link("Open Sample Footwear Exports").click()
+        self.title("Sample Footwear Exports")
+
+    def start_claim(self):
+        self.link("New claim").click()
+        self.button("Earlier year").click()
+        self.button("March 2025 Free").click()
+        self.button("Continue").click()
+        self.title("Upload files")
+
+    def fill(self, two_b: bytes = TWO_B, register: bytes | None = REGISTER):
+        self.pick_file("Choose file", "2b.xlsx", two_b)
+        self.sees("2b.xlsx")
+        self.page.get_by_label("This is the final 2B").check()
+        if register:
+            self.pick_file("Add register", "register.xlsx", register)
+            self.page.get_by_label("This register is for").check()
+        self.sees("Everything is ready")
+        self.button("Continue to review").click()
+        self.title("Review March 2025")
+
+    def to_review(self):
+        self.add_client()
+        self.button("Master 0").click()
+        self.pick_file("Upload master", "master.xlsx", MASTER)
+        self.message("Master uploaded. Every row is ready")
+        self.start_claim()
+        self.fill()
+
+    # --- The review sheet ---
+
+    def row(self, number: str, place: int = 0):
+        """The row with this invoice number."""
+        box = self.page.locator(f'input[aria-label^="No./B/E No."][aria-label$=" {number}"]')
+        return self.page.locator("tbody tr").filter(has=box).nth(place)
+
+    def cell(self, number: str, column: str, place: int = 0):
+        return self.row(number, place).get_by_label(re.compile(f"^{re.escape(column)} for "))
+
+    def type(self, number: str, column: str, typed: str, place: int = 0):
+        cell = self.cell(number, column, place)
+        if cell.evaluate("cell => cell.tagName") == "SELECT":
+            cell.select_option(typed)
+        else:
+            cell.fill(typed)
+            cell.press("Enter")
+
+    def status(self, number: str, place: int = 0):
+        return self.row(number, place).locator("button.pill")
+
+    def choose(self, number: str, choice: str, place: int = 0):
+        self.status(number, place).click()
+        self.page.locator(".pop button").filter(has_text=choice).first.click()
+
+    def errors(self, count: int):
+        """The number on the Errors button, once it's this."""
+        expect(self.page.get_by_role("group", name="Show rows")).to_contain_text(f"Errors {count}")
