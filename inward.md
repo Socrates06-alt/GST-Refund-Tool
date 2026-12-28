@@ -9,7 +9,7 @@ What each 1A inward column needs, from A to U.
 
 The tool uses these rules twice: first to fill the rows, then to check them. Anything it finds appears in the review.
 
-Every error stops the export until it's corrected. A grey note is only information: a close match, 2B's rate used when the register shows different rates, a change from 2B, or an added invoice that isn't in 2B.
+Every error stops the export until it's corrected. A grey note is only information: a close match, 2B's rate used when the register shows different rates, or a change from 2B.
 
 Every cell can be edited and rows can be added, as in [Editing and adding rows](tool_order.md#editing-and-adding-rows).
 
@@ -60,7 +60,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Error |
 | Same invoice twice | The same document can't come in twice, even in two months or after an edit. It isn't merged, as that would double the ITC. The client leaves out one, or corrects the number or GSTIN. | Error |
 | Edited or added amounts | The invoice must still equal 2B, within ₹1, unless 2B's own amounts had an error and were corrected. | Error |
-| Not in 2B | The tool never adds such an invoice, but the client can, by hand. | Grey note |
+| Only invoices in 2B | Rows can be added only to an invoice in 2B. Nothing outside 2B goes into 1A. | Error |
 | No shared note numbers | A credit note and a debit note from the same GSTIN can't have the same number in one financial year. | Error |
 | Details must match | All rows of one document need the same supply type, supplier name, date and 2B period. | Error |
 | Row limit | Up to 9,991 rows in one file. Above that, the export is split into several files, keeping each invoice in one file. | Tool splits them |
