@@ -279,7 +279,7 @@ The same rules run on every row, and then across rows. Everything found goes to 
 
 ## Screen 5: Review
 
-One sheet with the 1A columns and filters. Everything to **check, and correct if needed** is in the sheet itself, each with its reason. There's no side panel.
+One sheet, the same as the 1A inward sheet: all 21 columns, with the same names and in the same order, and filters. The only extra column is **Status**, after Sr. No. Both stay in view while scrolling, and Status isn't exported. Everything to **check, and correct if needed** is in the sheet itself, each with its reason. There's no side panel.
 
 ### Status column
 Each row shows one status:
@@ -298,7 +298,7 @@ Each row shows one status:
 - Must fix comes before can be left. The row stays red until its last must fix is cleared.
 - An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it.
 
-**Row menu (⋯):** Leave out, and for an invoice not in the register, Several items and Link to the register. They aren't shown in the Status column.
+**Other choices:** clicking the status of any row also offers Leave out. For an invoice not in the register, it offers Several items and Link to the register too. There's no separate column for these.
 
 ### Errors in each column
 
