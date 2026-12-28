@@ -22,10 +22,11 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 ## Main rules
 
 1. **Each error appears only on the screen where it's fixed.** File errors never reach the review.
-2. **2B is the base.** Only invoices in 2B go into 1A.
+2. **2B is the base.** The tool itself takes only invoices in 2B. The client can add others by hand, and they're marked.
 3. **One set of rules, used twice:** first to fill the rows, then to check them.
-4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A close match or a rate changed to 2B's is shown there as a grey note.
+4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A close match, a rate changed to 2B's, or anything the client changed from 2B is shown there as a grey note.
 5. **Every error stops the client from going ahead** until it's corrected. A **note** (grey) is only information and doesn't stop anything.
+6. **Every cell can be edited, and rows can be added,** in the review, the master and the 17(5) list. Whatever is typed is checked by the same rules.
 
 ---
 
@@ -51,7 +52,7 @@ Each client has three parts.
 ### Master
 Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 
-- Upload it, or add and edit rows by hand. It can also start empty.
+- Upload it, or use **Add row** and type. Every cell can be edited. It can also start empty.
 - New suppliers, HSNs and categories entered in the review are added here, once they pass the recheck.
 - Rows with an error aren't used until they're corrected. The other rows are used.
 - The same row repeated is kept once.
@@ -274,7 +275,7 @@ The same rules run on every row, and then across rows. Everything found goes to 
 
 ## Screen 5: Review
 
-One sheet, the same as the 1A inward sheet: all 21 columns, with the same names and in the same order, and filters. The only extra column is **Status**, after Sr. No. Both stay in view while scrolling, and Status isn't exported. Everything to **check, and correct if needed** is in the sheet itself, each with its reason. There's no side panel.
+One sheet, the same as the 1A inward sheet: all 21 columns, with the same names and in the same order, and filters. The only extra column is **Status**, after Sr. No. Both stay in view while scrolling, and Status isn't exported. Everything to **check, and correct if needed** is in the sheet itself, each with its reason. There's no side panel. [Every cell can be edited, and rows can be added](#editing-and-adding-rows).
 
 ### Status column
 Each row shows one status:
@@ -282,7 +283,7 @@ Each row shows one status:
 | Status | Meaning | Stops the export |
 |---|---|---|
 | **The error**, such as "HSN missing" (red) | Something is blank or wrong | Yes |
-| **The note**: "Close match" or "2B's rate used" (grey) | Information only. Nothing has to be done | No |
+| **The note**, such as "Close match" (grey) | Information only. Nothing has to be done | No |
 | **Ready** (green) | Nothing to do | No |
 | **Left out** (grey) | The client left the invoice out | No |
 
@@ -301,10 +302,37 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 |---|---|---|
 | **Close match** | The invoice number in the register | Change the HSN/SAC, rate or category, or remove the match. The invoice then counts as not in the register |
 | **2B's rate used** | The rates in the register | Type another rate, or [enter the items](#entering-the-items) from the bill |
+| **Changed from 2B** | 2B's own value | Put 2B's details back |
+| **Added, not in 2B** | – | Edit or remove the row |
 
 If a row has an error too, the error comes first, and the note is in its list.
 
-**Other choices:** clicking the status of any row also offers Leave out. For an invoice not in the register, it offers Several items and Link to the register too. There's no separate column for these.
+**Other choices:** clicking the status of any row also offers **Add rows to this invoice** and **Leave out**. An invoice not in the register also has Link to the register. A row added by hand has Remove this row instead of Leave out. There's no separate column for these.
+
+### Editing and adding rows
+**Editing:** every cell of all 1A columns can be edited, whether it has an error or not. Only two aren't typed: Sr. No., which the tool numbers again after each change, and Status, which comes from the rules.
+
+| When the client changes | Then |
+|---|---|
+| Supply type, GSTIN, name, document type, number, port code, date or 2B period | All rows of that invoice change with it, and get the grey note "Changed from 2B" |
+| Taxable value or a tax | The invoice must still equal 2B within ₹1. If not, it's an error, "Doesn't add up to 2B", and **Use 2B's amounts** puts them back |
+| Any tax or cess | Total Tax Paid and Amount of Eligible ITC are calculated again. They can also be typed |
+| ITC Not Available u/s 17(5) | Eligible for ITC and its amount follow. They can also be typed |
+
+If 2B's own amounts have an error, such as Central Tax and State/UT Tax being different, the corrected amounts are accepted even though they differ from 2B.
+
+2B's original values are always kept, for matching and for the export summary. **Undo** takes back any change.
+
+**Adding rows:**
+
+| Where | How | Then |
+|---|---|---|
+| Anywhere in the sheet | **Add row**, beside the search | A blank row at the end, for any invoice. The document type, supply type and 2B period are filled in, and the taxes are calculated from the value and rate. IGST if the supplier's state is different, otherwise CGST + SGST. All can be changed |
+| In one invoice | Status → **Add rows to this invoice** | See [Entering the items](#entering-the-items) |
+| Master and 17(5) list | **Add row** in the [client box](#screen-2-client-box) | Checked by the same rules as an upload |
+
+- If the GSTIN and number typed are already in the sheet, the row joins that invoice, and together they must equal 2B.
+- If the invoice isn't in 2B, the row gets the grey note "Added, not in 2B" and is listed in the export summary. **Refund is normally allowed only on ITC shown in 2B,** so it should be added only with a reason.
 
 ### Errors in each column
 
@@ -322,7 +350,7 @@ If a row has an error too, the error comes first, and the note is in its list.
 | **No./B/E No.** | Missing | Blank, or just 0 | Types it |
 | | Too long | Over 16 characters | Corrects it |
 | | Symbol not allowed | Has anything except letters, digits, `/` and `-` | Corrects it |
-| **Port Code** | – | Always blank | – |
+| **Port Code** | – | Blank, unless the client types it | – |
 | **Date** | Missing or invalid | Blank, or not a real date | Types it |
 | | Before GST | Before 01-07-2017 | Corrects it |
 | | Future date | After today | Corrects it |
@@ -348,7 +376,7 @@ If a row has an error too, the error comes first, and the note is in its list.
 | **Cess** | Item not picked | Invoice is split and has cess | Picks the item |
 | **Any amount** | Too long | Over 15 digits | Corrects it |
 | | Minus amount | On an invoice or debit note | Corrects it |
-| **Total Tax Paid** | – | Tool adds it up | – |
+| **Total Tax Paid** | Doesn't add up | Typed, and isn't IGST + CGST + SGST + cess | Corrects it |
 | **ITC Not Available u/s 17(5)** | Not answered | HSN is on the built-in list and has no saved answer | Picks No, Yes or Partially |
 | **Eligible for ITC** | Missing | Blank | Answers 17(5) |
 | | 2B's ITC Availability unclear | Blank, or not Yes or No in 2B | Picks Yes or No |
@@ -365,6 +393,7 @@ If a row has an error too, the error comes first, and the note is in its list.
 | In the register under another GSTIN | Number and amounts agree, but the register's GSTIN is blank, incomplete or different | Links it, or fills the blank cells |
 | Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts", or "No, enter the items" |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out |
+| Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, uses 2B's amounts, or enters the items |
 | Same invoice twice in 2B | Same GSTIN, document type, number and financial year comes twice, even in two months. It isn't merged, as that would double the ITC | Leaves out one |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
 | Details differ | Rows of one invoice have a different supply type, name, date or 2B period. Shouldn't happen; checked for safety | Corrects the wrong one |
@@ -391,16 +420,16 @@ Then:
 There's nothing to choose first. These are optional:
 - **Add another register**, if many invoices are missing.
 - **Link to the register** by hand. Only unused entries are offered, so one entry can't be linked twice.
-- **Several items**, if the invoice has more than one HSN or rate. See [Entering the items](#entering-the-items).
+- **Add rows to this invoice**, if it has more than one HSN or rate. See [Entering the items](#entering-the-items).
 - **Leave out** the invoice.
 
 ### Entering the items
-Used for a mixed invoice, when items don't add up, when an invoice wasn't really entered twice, or for "Several items".
+Used for a mixed invoice, when items don't add up, when an invoice wasn't really entered twice, or for "Add rows to this invoice", which every invoice has.
 
-1. The items open as rows under the invoice, in the same columns: HSN/SAC, Tax Rate, Category and Taxable Value.
+1. The invoice's rows and a blank one open under it, in the same columns: HSN/SAC, Tax Rate, Category and Taxable Value.
 2. The tool calculates each item's tax as value × rate, as IGST or CGST + SGST, whichever 2B shows.
-3. The last row shows how much value and tax is left to match 2B.
-4. **Save items** opens only when every HSN, rate and value is valid, the total is within ₹1 of 2B, and the item with the cess is picked, if there's any.
+3. **Add item** adds as many rows as needed. The last row shows how much value and tax is left to match 2B, or the total if the invoice isn't in 2B.
+4. **Save items** opens only when every HSN, rate and value is valid, the total is within ₹1 of 2B (if it's in 2B), and the item with the cess is picked, if there's any.
 5. After saving, they become normal rows, and are checked like any other.
 
 The errors are the same ones as in the sheet, so there's no separate list.
@@ -408,8 +437,8 @@ The errors are the same ones as in the sheet, so there's no separate list.
 ### How correcting works
 - **In the cell:** type, or pick from the dropdown.
 - **Typed rate:** a rate the client types is accepted if value × rate equals the tax within ₹1, even if it isn't in the GST list.
-- **2B cells are locked.** Only a cell with an error opens, and the old and new values are recorded. The original invoice number is also kept for matching.
-- **"Several items":** if an invoice not in the register has more than one item, the client can enter them, even if its rate looks normal.
+- **Any cell:** see [Editing and adding rows](#editing-and-adding-rows).
+- **Add rows to this invoice:** any invoice can be split into more rows, even if its rate looks normal.
 - **Leave out:** any invoice can be left out, and brought back later.
 - **Category:** any row can be changed without changing the master, such as when one item is bought for a different use. Only that row changes. To change it everywhere, the client edits the master in the client box.
 - **17(5):** any row can be changed, such as when the same item is used differently. That doesn't change the saved answer. CSR, personal use and gifts are marked **Yes** here, as the HSN can't show them.
@@ -451,6 +480,8 @@ Saved only **after the recheck**, when the entry has no error:
 - Invoices left out by the client
 - Rates changed to 2B's, with the old and new rate
 - Close matches, with both invoice numbers
+- Values changed from 2B, with the old and new value
+- Rows added by hand that aren't in 2B, with their total
 - In the register but not in 2B
 - 2B dates the register doesn't cover
 - Rows in other 2B sheets, which aren't used, including any that amend a document in this claim

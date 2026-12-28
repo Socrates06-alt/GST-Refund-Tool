@@ -9,7 +9,9 @@ What each 1A inward column needs, from A to U.
 
 The tool uses these rules twice: first to fill the rows, then to check them. Anything it finds appears in the review.
 
-Every error stops the export until it's corrected. A close match, or 2B's rate used when the register shows different rates, is only a grey note and can be edited.
+Every error stops the export until it's corrected. A close match, or 2B's rate used when the register shows different rates, is only a grey note.
+
+Every cell can be edited and rows can be added, as in [Editing and adding rows](tool_order.md#editing-and-adding-rows).
 
 ## 1. Main table
 
@@ -21,7 +23,7 @@ Every error stops the export until it's corrected. A close match, or 2B's rate u
 | D | Name of Supplier | Trade/Legal name | Copied, without `"` and `/` | Blank, or over 100 characters |
 | E | Type of Document | B2B: the sheet itself. B2B-CDNR: Note type | B2B → Invoice/Bill of Entry. B2B-CDNR → Credit Note or Debit Note | Note type is blank or something else |
 | F | No./B/E No. | Invoice number / Note number | Copied | Blank, just 0, over 16 characters, or has anything except letters, digits, `/` and `-` |
-| G | Port Code | Not needed | Always blank | – |
+| G | Port Code | Not needed | Blank. The client can type it | – |
 | H | Date | Invoice Date / Note date | Written as dd-mm-yyyy | Blank, invalid, before 01-07-2017, in the future, or after the To month. Before the From month is allowed |
 | I | HSN/SAC | **Not in 2B** | Register, for each item. If it's not there, or isn't 4, 6 or 8 digits (such as "BOX"), from the master when the supplier has only one HSN. Otherwise blank | Blank, or not 4, 6 or 8 digits |
 | J | Tax Rate | **Not in 2B** | Register: IGST %, or CGST % + SGST % when equal. If the value agrees but the tax differs from 2B, 2B's rate. If the register has no rate, calculated as tax ÷ taxable value, without cess. Written as `18`, not `18%` | Blank, not a valid number, CGST % and SGST % differ in the register (left blank), or not in the [GST list](GST_list.md) for that date and not typed by the client (mixed or odd), or a special rate that doesn't fit the HSN |
@@ -31,7 +33,7 @@ Every error stops the export until it's corrected. A close match, or 2B's rate u
 | N | Central Tax | Central Tax | Same as Integrated Tax. Blank if IGST applies | Filled without State/UT Tax, or differs from it by more than ₹1. Doesn't match value × rate |
 | O | State/UT Tax | State/UT Tax | Same as Integrated Tax. Blank if IGST applies | Filled without Central Tax, or differs from it by more than ₹1. Doesn't match value × rate |
 | P | Cess | Cess | Copied from 2B. If the invoice is split, the client picks the item | Invoice is split and has cess, but no item is picked |
-| Q | Total Tax Paid | Taxes that apply | Adds up IGST, or CGST + SGST, plus cess if any | – |
+| Q | Total Tax Paid | Taxes that apply | Adds up IGST, or CGST + SGST, plus cess if any | Typed by the client, and isn't that total |
 | R | ITC Not Available u/s 17(5) | **Not in 2B** | HSN has a saved answer for this client → that answer. HSN is on the [built-in list](17%285%29_list.md) → blank, to ask. Otherwise → No | Not answered |
 | S | Eligible for ITC | ITC Availability | 2B says No → No. Otherwise from 17(5): No → Yes, Yes → No, Partially → Partially | Blank, doesn't agree with 17(5), or 2B's ITC Availability is blank or unclear |
 | T | Amount of Eligible ITC | **Not in 2B** | Yes → Total Tax Paid. No → 0. Partially → client types it for each row | Blank, not a number, or more than Total Tax Paid |
@@ -57,6 +59,8 @@ Every error stops the export until it's corrected. A close match, or 2B's rate u
 | One row per HSN, rate and category | Items of one document with the same HSN/SAC, tax rate and category go into one row, even after an edit. | Tool merges them |
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Error |
 | Same invoice twice in 2B | The same document can't come in twice, even in two months. It isn't merged, as that would double the ITC. The client leaves out one. | Error |
+| Edited or added amounts | The invoice must still equal 2B, within ₹1. | Error |
+| Not in 2B | The tool never adds such an invoice, but the client can, by hand. | Grey note |
 | No shared note numbers | A credit note and a debit note from the same GSTIN can't have the same number in one financial year. | Error |
 | Details must match | All rows of one document need the same supply type, supplier name, date and 2B period. | Error |
 | Row limit | Up to 9,991 rows in one file. Above that, the export is split into several files, keeping each invoice in one file. | Tool splits them |
