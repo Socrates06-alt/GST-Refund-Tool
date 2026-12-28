@@ -14,7 +14,7 @@ Rates are the total: IGST, or CGST + SGST. Cess isn't included.
 4. **Special rate** for that date → accepted only if the row's HSN fits. Otherwise it's the error "Unusual rate", as it may be a mixed invoice.
 5. **Not in the list** for that date → the error "Unusual rate".
 
-To clear that error, the client enters the items, or types the rate from the bill. A typed rate is accepted if it gives 2B's tax.
+To clear that error, the client adds rows for the items, or types the rate from the bill. A typed rate is accepted if it gives 2B's tax.
 
 **Which date:** Invoice Date for invoices. A **credit or debit note** may carry the old rate of its original invoice, so any rate valid on or before the Note date is accepted.
 

@@ -32,7 +32,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | M | Integrated Tax | Integrated Tax | One row: copied from 2B. Split rows: from the register. Blank if CGST + SGST applies | Filled along with Central or State/UT Tax, or all three are blank. Doesn't match value × rate |
 | N | Central Tax | Central Tax | Same as Integrated Tax. Blank if IGST applies | Filled without State/UT Tax, or differs from it by more than ₹1. Doesn't match value × rate |
 | O | State/UT Tax | State/UT Tax | Same as Integrated Tax. Blank if IGST applies | Filled without Central Tax, or differs from it by more than ₹1. Doesn't match value × rate |
-| P | Cess | Cess | Copied from 2B. If the invoice is split, the client picks the item | Invoice is split and has cess, but no item is picked |
+| P | Cess | Cess | Copied from 2B. If the invoice is split, the client types it on that item's row | Invoice is split and has cess, but it isn't on any row |
 | Q | Total Tax Paid | Taxes that apply | Adds up IGST, or CGST + SGST, plus cess if any | Typed by the client, and isn't that total |
 | R | ITC Not Available u/s 17(5) | **Not in 2B** | HSN has a saved answer for this client → that answer. HSN is on the [built-in list](17%285%29_list.md) → blank, to ask. Otherwise → No | Not answered |
 | S | Eligible for ITC | ITC Availability | 2B says No → No. Otherwise from 17(5): No → Yes, Yes → No, Partially → Partially | Blank, doesn't agree with 17(5), or 2B's ITC Availability is blank or unclear |

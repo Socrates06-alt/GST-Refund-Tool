@@ -249,7 +249,7 @@ Items of one invoice with the same HSN, rate and category become one row.
 |---|---|---|
 | Taxable Value | 2B | Register Amount |
 | IGST, or CGST and SGST | 2B | Register, or value × 2B's rate if step 4 changed it |
-| Cess | 2B | 2B, on the item the client picks |
+| Cess | 2B | 2B, on the row where the client types it |
 
 - Split rows must add up to 2B. Small rounding differences go to the largest row.
 - Supplier and invoice details are repeated on every split row.
@@ -304,12 +304,12 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 | Note | Shows | Client can |
 |---|---|---|
 | **Close match** | The invoice number in the register | Change the HSN/SAC, rate or category, or remove the match. The invoice then counts as not in the register |
-| **2B's rate used** | The rates in the register | Type another rate, or [enter the items](#entering-the-items) from the bill |
+| **2B's rate used** | The rates in the register | Type another rate, or [add rows](#editing-and-adding-rows) for the other items |
 | **Changed from 2B** | 2B's own value | Put 2B's details back |
 
 If a row has an error too, the error comes first, and the note is in its list.
 
-**Other choices:** clicking the status of any row also offers **Add rows to this invoice** and **Leave out**. An invoice not in the register also has Link to the register. A row added by hand has Remove this row instead of Leave out. There's no separate column for these.
+**Other choices:** clicking the status of any row also offers **Leave out**. An invoice not in the register also has Link to the register. A row added by hand has Remove this row instead of Leave out. There's no separate column for these. Rows aren't added from here, only with **Add row** at the top.
 
 ### Editing and adding rows
 **Editing:** every cell of all 1A columns can be edited, whether it has an error or not. Only two aren't typed: Sr. No., which the tool numbers again after each change, and Status, which comes from the rules.
@@ -325,14 +325,15 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 
 2B's original values are always kept, for matching and for the export summary. **Undo** takes back any change.
 
-**Adding rows:**
+**Adding rows:** there's one button for it, **Add row**, at the top of the sheet beside the search. It's used when an invoice has more than one HSN or rate, and every invoice can have more rows.
 
-| Where | How | Then |
-|---|---|---|
-| Anywhere in the sheet | **Add row**, beside the search | A blank row at the end, for one more item of an invoice in 2B. Once the GSTIN and number are typed, the row joins that invoice and takes its details. The taxes are calculated from the value and rate, and can be changed |
-| In one invoice | Status → **Add rows to this invoice** | See [Entering the items](#entering-the-items) |
-| Master and 17(5) list | **Add row** in the [client box](#screen-2-client-box) | Checked by the same rules as an upload |
+1. The client clicks any cell of the invoice, then **Add row**. The new row comes just below it, with that invoice's supplier, number, date and other details filled in.
+2. The client types the HSN/SAC, Tax Rate, Category and Taxable Value from the bill, and corrects the value and rate on the first row.
+3. Once an invoice has more than one row, each row's taxes are calculated as value × rate, as IGST or CGST + SGST, whichever 2B shows. They can be changed.
+4. Until the rows equal 2B, the invoice shows "Doesn't add up to 2B". Clicking it shows how much value and tax is left or over.
 
+- If no row was clicked, a blank row comes at the end. Once the GSTIN and number of an invoice in 2B are typed, it joins that invoice and takes its details.
+- The master and 17(5) list have the same **Add row** button in the [client box](#screen-2-client-box). It's checked by the same rules as an upload.
 - After adding a row, the invoice must still equal 2B, within ₹1.
 - **An invoice that isn't in 2B can't be added.** The row shows the error "Not in 2B" and stops the export until its GSTIN or number is corrected, or the row is removed.
 - "In 2B" means the B2B and B2B-CDNR sheets of the 2Bs uploaded for this claim.
@@ -362,7 +363,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | | Choose the HSN | Not in the register, and the master has several | Picks one, or types another |
 | | Invalid | Not 4, 6 or 8 digits | Corrects it |
 | **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it |
-| | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | [Enters the items](#entering-the-items), or types the rate if there's only one item |
+| | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | [Adds rows](#editing-and-adding-rows) for the items, or types the rate if there's only one item |
 | | CGST % and SGST % differ | In the register. The rate is left blank | Types the rate from the bill |
 | | Unusual rate, one item | Register item's rate isn't in the [GST list](GST_list.md) for that date, or is a special rate that doesn't fit the HSN | Types the rate from the bill |
 | **Category** | Missing | Goods, and supplier + HSN isn't in the master | Picks it |
@@ -372,11 +373,11 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | | Less than the tax | IGST, or CGST + SGST, is more than the value | Corrects it, or leaves the invoice out |
 | **Integrated Tax** | IGST with CGST or SGST | Both are filled | Clears the wrong one |
 | | No tax | IGST, CGST and SGST are all blank | Types it, or leaves the invoice out |
-| | Doesn't match the rate | Isn't value × rate, by more than ₹1 | Corrects the rate, or enters the items |
+| | Doesn't match the rate | Isn't value × rate, by more than ₹1 | Corrects the rate, or adds rows |
 | **Central Tax, State/UT Tax** | One is missing | Only one is filled | Types the other |
-| | Doesn't match the rate | Isn't value × rate, by more than ₹1 | Corrects the rate, or enters the items |
+| | Doesn't match the rate | Isn't value × rate, by more than ₹1 | Corrects the rate, or adds rows |
 | | Amounts differ | Central Tax and State/UT Tax differ by more than ₹1. They should always be equal | Corrects them, or leaves the invoice out |
-| **Cess** | Item not picked | Invoice is split and has cess | Picks the item |
+| **Cess** | Missing | The register's items split the invoice, and it has cess | Types it on that item's row |
 | **Any amount** | Too long | Over 15 digits | Corrects it |
 | | Minus amount | On an invoice or debit note | Corrects it |
 | **Total Tax Paid** | Doesn't add up | Typed, and isn't IGST + CGST + SGST + cess | Corrects it |
@@ -392,9 +393,9 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 
 | Error | When | Client does |
 |---|---|---|
-| Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts", or "No, enter the items" |
+| Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts". If not, adds rows for its other items |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out |
-| Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, uses 2B's amounts, or enters the items |
+| Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, or uses 2B's amounts |
 | Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B | Corrects them, or removes the row |
 | Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
@@ -422,25 +423,13 @@ Then:
 There's nothing to choose first. These are optional:
 - **Add another register**, if many invoices are missing.
 - **Link to the register** by hand. Only unused entries are offered, so one entry can't be linked twice. If one has the same number and amounts under another GSTIN, it's shown first.
-- **Add rows to this invoice**, if it has more than one HSN or rate. See [Entering the items](#entering-the-items).
+- **Add row**, if it has more than one HSN or rate. See [Editing and adding rows](#editing-and-adding-rows).
 - **Leave out** the invoice.
-
-### Entering the items
-Used for a mixed invoice, when items don't add up, when an invoice wasn't really entered twice, or for "Add rows to this invoice", which every invoice has.
-
-1. The invoice's rows and a blank one open under it, in the same columns: HSN/SAC, Tax Rate, Category and Taxable Value.
-2. The tool calculates each item's tax as value × rate, as IGST or CGST + SGST, whichever 2B shows.
-3. **Add item** adds as many rows as needed. The last row shows how much value and tax is left to match 2B.
-4. **Save items** opens only when every HSN, rate and value is valid, the total is within ₹1 of 2B, and the item with the cess is picked, if there's any.
-5. After saving, they become normal rows, and are checked like any other.
-
-The errors are the same ones as in the sheet, so there's no separate list.
 
 ### How correcting works
 - **In the cell:** type, or pick from the dropdown.
 - **Typed rate:** a rate the client types is accepted if value × rate equals the tax within ₹1, even if it isn't in the GST list.
 - **Any cell:** see [Editing and adding rows](#editing-and-adding-rows).
-- **Add rows to this invoice:** any invoice can be split into more rows, even if its rate looks normal.
 - **Leave out:** any invoice can be left out, and brought back later.
 - **Category:** any row can be changed without changing the master, such as when one item is bought for a different use. Only that row changes. To change it everywhere, the client edits the master in the client box.
 - **17(5):** any row can be changed, such as when the same item is used differently. That doesn't change the saved answer. CSR, personal use and gifts are marked **Yes** here, as the HSN can't show them.
