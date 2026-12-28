@@ -279,7 +279,26 @@ The same rules run on every row, and then across rows. Everything found goes to 
 
 ## Screen 5: Review
 
-One sheet with the 1A columns and filters. Everything to **check, and correct if needed** is in one list, each with its reason.
+One sheet with the 1A columns and filters. Everything to **check, and correct if needed** is in the sheet itself, each with its reason. There's no side panel.
+
+### Status column
+Each row shows one status:
+
+| Status | Meaning | Stops the export |
+|---|---|---|
+| **Must fix** (red) | Blank or wrong | Yes |
+| **Can be left** (yellow) | Checks it, and corrects it if needed | No |
+| **Ready** (green) | Nothing to do | No |
+| **Left out** (grey) | The client left the invoice out | No |
+
+**If a row has more than one error:**
+- Status shows the first one and how many more there are, such as "HSN missing +2".
+- Clicking it lists all of them. Clicking one goes to its cell, or shows its choices.
+- Every wrong cell is coloured, so all of them are seen without opening the list.
+- Must fix comes before can be left. The row stays red until its last must fix is cleared.
+- An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it.
+
+**Row menu (⋯):** Leave out, and for an invoice not in the register, Several items and Link to the register. They aren't shown in the Status column.
 
 ### Errors in each column
 
@@ -309,7 +328,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | | From the master | Register's HSN is blank or not a real one, or the invoice isn't in the register, and the supplier has only one HSN in the master | Checks it | Can be left |
 | | From a close match | Invoice number differs in the register | Checks it, or removes the match | Can be left |
 | **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it | Yes |
-| | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | **Mixed:** enters the items. **Odd:** keeps or corrects it | Can be left |
+| | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | **Mixed:** [enters the items](#entering-the-items). **Odd:** keeps or corrects it | Can be left |
 | | Unusual rate, one item | Register item's rate isn't in the [GST list](GST_list.md) for that date, or is a special rate that doesn't fit the HSN | Keeps or corrects it | Can be left |
 | | 2B's rate used | Only the tax differed, and the register shows different rates for the items | Checks the rate with the bill | Can be left |
 | | CGST % and SGST % differ | In the register | Checks the calculated rate | Can be left |
@@ -342,7 +361,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 |---|---|---|---|
 | Not in the register | No match was found | Types only the blank cells, in the sheet itself. See [Invoice not in the register](#invoice-not-in-the-register) | Only its blank cells |
 | In the register under another GSTIN | Number and amounts agree, but the register's GSTIN is blank, incomplete or different | Links it, or fills the blank cells | Only its blank cells |
-| Entered twice in the register? | Register's value and taxes are exactly double 2B's | Confirms, and 2B's amounts are used. If not, corrects the items | Yes |
+| Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts", or "No, enter the items" | Yes |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out | Yes |
 | Same invoice twice in 2B | Same GSTIN, document type, number and financial year comes twice, even in two months. It isn't merged, as that would double the ITC | Leaves out one | Yes |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one | Yes |
@@ -369,23 +388,20 @@ Then:
 
 There's nothing to choose first. These are optional:
 - **Add another register**, if many invoices are missing.
-- **Link by hand** to a register entry.
-- **Several items**, if the invoice has more than one HSN or rate. This opens the side panel, as one row has to become several.
+- **Link to the register** by hand. Only unused entries are offered, so one entry can't be linked twice.
+- **Several items**, if the invoice has more than one HSN or rate. See [Entering the items](#entering-the-items).
 - **Leave out** the invoice.
 
-### Errors in the side panel
-It opens for a mixed invoice, when items don't add up, or when linking to the register by hand.
+### Entering the items
+Used for a mixed invoice, when items don't add up, when an invoice wasn't really entered twice, or for "Several items".
 
-| Error | When | Client does |
-|---|---|---|
-| Item's HSN invalid | Blank, or not 4, 6 or 8 digits | Corrects it |
-| Item's rate invalid | Blank, or not a valid number | Corrects it |
-| Item's value invalid | Blank, or not a number | Corrects it |
-| Total doesn't match 2B | Value or taxes differ by more than ₹1 | Corrects the items |
-| Cess item not picked | Invoice has cess | Picks the item |
-| Register entry already used | It's linked to another invoice | Picks another |
+1. The items open as rows under the invoice, in the same columns: HSN/SAC, Tax Rate, Category and Taxable Value.
+2. The tool calculates each item's tax as value × rate, as IGST or CGST + SGST, whichever 2B shows.
+3. The last row shows how much value and tax is left to match 2B.
+4. **Save items** opens only when every HSN, rate and value is valid, the total is within ₹1 of 2B, and the item with the cess is picked, if there's any.
+5. After saving, they become normal rows, and are checked like any other.
 
-It can't be saved until these are cleared. For items entered by hand, the tool calculates the tax as value × rate, as IGST or CGST + SGST, whichever 2B shows.
+The errors are the same ones as in the sheet, so there's no separate list.
 
 ### How correcting works
 - **In the cell:** type, or pick from the dropdown.
