@@ -310,7 +310,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 If a row has an error too, the error comes first, and the note is in its list.
 
-**Other choices:** clicking the status of any row also offers **Leave out**. A row added by hand has Remove this row instead of Leave out. There's no separate column for these. Rows aren't added from here, only with **Add row** at the top.
+**Other choices:** clicking the status of any row also offers **Leave out**. A row added by hand has Remove this row instead of Leave out. There's no separate column for these. Only a mixed invoice, shown as "Unusual rate, whole invoice", also has **Add row** here. For any other invoice, it's only at the top.
 
 ### Editing and adding rows
 **Editing:** every cell of all 1A columns can be edited, whether it has an error or not. Only two aren't typed: Sr. No., which the tool numbers again after each change, and Status, which comes from the rules.
@@ -326,7 +326,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 
 2B's original values are always kept, for matching and for the export summary. **Undo** takes back any change.
 
-**Adding rows:** there's one button for it, **Add row**, at the top of the sheet beside the search. It's used when an invoice has more than one HSN or rate, and every invoice can have more rows.
+**Adding rows:** the button is **Add row**, at the top of the sheet beside the search. For a mixed invoice, it's also in the Status list, and works the same way. It's used when an invoice has more than one HSN or rate, and every invoice can have more rows.
 
 1. The client clicks any cell of the invoice, then **Add row**. The new row comes just below it, with that invoice's supplier, number, date and other details filled in.
 2. The client types the HSN/SAC, Tax Rate, Category and Taxable Value from the bill, and corrects the value and rate on the first row.
