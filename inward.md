@@ -9,7 +9,7 @@ What each 1A inward column needs, from A to U.
 
 The tool uses these rules twice: first to fill the rows, then to check them. Anything it finds appears in the review.
 
-Every error stops the export until it's corrected. A close match, or 2B's rate used when the register shows different rates, is only a grey note.
+Every error stops the export until it's corrected. A grey note is only information: a close match, 2B's rate used when the register shows different rates, a change from 2B, or an added invoice that isn't in 2B.
 
 Every cell can be edited and rows can be added, as in [Editing and adding rows](tool_order.md#editing-and-adding-rows).
 
@@ -36,7 +36,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | Q | Total Tax Paid | Taxes that apply | Adds up IGST, or CGST + SGST, plus cess if any | Typed by the client, and isn't that total |
 | R | ITC Not Available u/s 17(5) | **Not in 2B** | HSN has a saved answer for this client → that answer. HSN is on the [built-in list](17%285%29_list.md) → blank, to ask. Otherwise → No | Not answered |
 | S | Eligible for ITC | ITC Availability | 2B says No → No. Otherwise from 17(5): No → Yes, Yes → No, Partially → Partially | Blank, doesn't agree with 17(5), or 2B's ITC Availability is blank or unclear |
-| T | Amount of Eligible ITC | **Not in 2B** | Yes → Total Tax Paid. No → 0. Partially → client types it for each row | Blank, not a number, or more than Total Tax Paid |
+| T | Amount of Eligible ITC | **Not in 2B** | Yes → Total Tax Paid. No → 0. Partially → client types it for each row | Blank, not a number, more than Total Tax Paid, or more than 0 when Eligible for ITC is No |
 | U | GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet), or the file name if there's no such sheet | Written as mm-yyyy | Blank, or wrong format |
 
 **For every amount:** the tool removes commas, rounds to 2 decimals and makes credit notes positive. A minus amount on an invoice or debit note, or more than 15 digits, must be fixed.
@@ -58,8 +58,8 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | Items add up to 2B | The items' taxable value and taxes must equal 2B, within ₹1. Small rounding differences go to the largest row. If only the tax differs and 2B's tax works out to a rate in the GST list, the tool uses 2B's rate for every item. If the register is exactly double 2B, the client is asked whether it was entered twice. | Error, if 2B's rate can't settle it |
 | One row per HSN, rate and category | Items of one document with the same HSN/SAC, tax rate and category go into one row, even after an edit. | Tool merges them |
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Error |
-| Same invoice twice in 2B | The same document can't come in twice, even in two months. It isn't merged, as that would double the ITC. The client leaves out one. | Error |
-| Edited or added amounts | The invoice must still equal 2B, within ₹1. | Error |
+| Same invoice twice | The same document can't come in twice, even in two months or after an edit. It isn't merged, as that would double the ITC. The client leaves out one, or corrects the number or GSTIN. | Error |
+| Edited or added amounts | The invoice must still equal 2B, within ₹1, unless 2B's own amounts had an error and were corrected. | Error |
 | Not in 2B | The tool never adds such an invoice, but the client can, by hand. | Grey note |
 | No shared note numbers | A credit note and a debit note from the same GSTIN can't have the same number in one financial year. | Error |
 | Details must match | All rows of one document need the same supply type, supplier name, date and 2B period. | Error |

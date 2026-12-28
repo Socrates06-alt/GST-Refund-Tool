@@ -24,7 +24,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 1. **Each error appears only on the screen where it's fixed.** File errors never reach the review.
 2. **2B is the base.** The tool itself takes only invoices in 2B. The client can add others by hand, and they're marked.
 3. **One set of rules, used twice:** first to fill the rows, then to check them.
-4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A close match, a rate changed to 2B's, or anything the client changed from 2B is shown there as a grey note.
+4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A [grey note](#status-column) shows a close match, 2B's rate used, a change from 2B, or an added invoice that isn't in 2B.
 5. **Every error stops the client from going ahead** until it's corrected. A **note** (grey) is only information and doesn't stop anything.
 6. **Every cell can be edited, and rows can be added,** in the review, the master and the 17(5) list. Whatever is typed is checked by the same rules.
 
@@ -180,7 +180,7 @@ The tool does all of this by itself, without stopping.
 | Name of Supplier | Trade/Legal name | Copied |
 | Type of Document | B2B: the sheet. B2B-CDNR: Note type | B2B → Invoice/Bill of Entry. B2B-CDNR → Credit Note or Debit Note |
 | No./B/E No. | Invoice number / Note number | Copied |
-| Port Code | – | Always blank |
+| Port Code | – | Left blank |
 | Date | Invoice Date / Note date | dd-mm-yyyy |
 | GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet), or the file name if there's no such sheet | mm-yyyy |
 
@@ -198,9 +198,10 @@ The tool does all of this by itself, without stopping.
 | **Close match** | Same GSTIN, amounts and date, but a different number, and only one such entry | Uses the register's items, and shows the grey note "Close match" |
 | **Not in the register** | Neither | Fills what it can from 2B and the master. The client types the rest in the sheet |
 
-- If an entry has the same number and amounts but its GSTIN is blank or different, it isn't matched. The review shows it, so the client can link it.
+- If an entry has the same number and amounts but its GSTIN is blank or different, it isn't matched. If the row then has a blank cell, its status list shows that entry, so the client can link it.
 - 1A always uses 2B's invoice number and GSTIN.
-- If no register was uploaded, every invoice uses 2B and the master, and "Not in the register" isn't shown.
+- Not being in the register isn't an error by itself. Only the cells left blank are errors.
+- If no register was uploaded, every invoice uses 2B and the master.
 
 ### 4. Compare the totals
 The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are ignored.
@@ -229,6 +230,8 @@ The client does nothing. If the register shows different rates for the items, th
 If the register's HSN isn't 4, 6 or 8 digits, such as "BOX", it counts as blank and the master is used.
 
 If the item's Stock Group is Fixed Asset in the register but the master says Inputs, the category is left blank, so the client picks it.
+
+If CGST % and SGST % differ in the register, the rate is left blank, unless step 4 has already used 2B's rate.
 
 **The rate is calculated when:**
 
@@ -315,7 +318,7 @@ If a row has an error too, the error comes first, and the note is in its list.
 | When the client changes | Then |
 |---|---|
 | Supply type, GSTIN, name, document type, number, port code, date or 2B period | All rows of that invoice change with it, and get the grey note "Changed from 2B" |
-| Taxable value or a tax | The invoice must still equal 2B within ₹1. If not, it's an error, "Doesn't add up to 2B", and **Use 2B's amounts** puts them back |
+| Taxable value, a tax or cess | The invoice must still equal 2B within ₹1. If not, it's an error, "Doesn't add up to 2B", and **Use 2B's amounts** puts them back |
 | Any tax or cess | Total Tax Paid and Amount of Eligible ITC are calculated again. They can also be typed |
 | ITC Not Available u/s 17(5) | Eligible for ITC and its amount follow. They can also be typed |
 
@@ -355,7 +358,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | | Before GST | Before 01-07-2017 | Corrects it |
 | | Future date | After today | Corrects it |
 | | After the claim period | After the To month | Corrects it, or leaves the invoice out |
-| **HSN/SAC** | Missing | Not in the register, and the master has none for that supplier | Types it |
+| **HSN/SAC** | Missing | Blank. Not in the register, and the master has none for that supplier | Types it |
 | | Choose the HSN | Not in the register, and the master has several | Picks one, or types another |
 | | Invalid | Not 4, 6 or 8 digits | Corrects it |
 | **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it |
@@ -382,19 +385,17 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | | 2B's ITC Availability unclear | Blank, or not Yes or No in 2B | Picks Yes or No |
 | | Doesn't agree with 17(5) | Not as in the table in [step 7](#7-175-and-eligibility), unless 2B says ITC isn't available | Corrects either one |
 | **Amount of Eligible ITC** | Missing or invalid | Blank or not a number, such as when 17(5) is Partially | Types it |
-| | Too high | More than Total Tax Paid | Corrects it |
+| | Too high | More than Total Tax Paid, or more than 0 when Eligible for ITC is No | Corrects it |
 | **GSTR-2B Return Period** | Missing or invalid | Blank, or not mm-yyyy | Corrects it |
 
 ### Errors in the whole invoice and across rows
 
 | Error | When | Client does |
 |---|---|---|
-| Not in the register | No match was found | Types only the blank cells, in the sheet itself. See [Invoice not in the register](#invoice-not-in-the-register) |
-| In the register under another GSTIN | Number and amounts agree, but the register's GSTIN is blank, incomplete or different | Links it, or fills the blank cells |
 | Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts", or "No, enter the items" |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out |
 | Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, uses 2B's amounts, or enters the items |
-| Same invoice twice in 2B | Same GSTIN, document type, number and financial year comes twice, even in two months. It isn't merged, as that would double the ITC | Leaves out one |
+| Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
 | Details differ | Rows of one invoice have a different supply type, name, date or 2B period. Shouldn't happen; checked for safety | Corrects the wrong one |
 | Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one |
@@ -419,7 +420,7 @@ Then:
 
 There's nothing to choose first. These are optional:
 - **Add another register**, if many invoices are missing.
-- **Link to the register** by hand. Only unused entries are offered, so one entry can't be linked twice.
+- **Link to the register** by hand. Only unused entries are offered, so one entry can't be linked twice. If one has the same number and amounts under another GSTIN, it's shown first.
 - **Add rows to this invoice**, if it has more than one HSN or rate. See [Entering the items](#entering-the-items).
 - **Leave out** the invoice.
 
@@ -451,7 +452,7 @@ Saved only **after the recheck**, when the entry has no error:
 | New supplier + HSN, with its category | The client's master | Other rows with the same supplier + HSN |
 | 17(5) answer for an HSN the tool asked about | The client's 17(5) list | Other rows with the same HSN |
 
-- The supplier's GSTIN and name come from 2B.
+- The supplier's GSTIN and name come from the row.
 - If the category is still blank, the HSN waits and isn't added to the master yet.
 - If the master already has the supplier + HSN, changing the category on a row doesn't change the master.
 - For Partially, only the answer is saved, not the amount.
@@ -472,7 +473,7 @@ Saved only **after the recheck**, when the entry has no error:
 | # | Message | When | Client does |
 |---|---|---|---|
 | 1 | Errors still open | An error isn't cleared, or the last check finds one | Goes back to Review |
-| 2 | Nothing to export | Every invoice was left out, or 2B had none | Goes back to Review or Upload |
+| 2 | Nothing to export | Every invoice was left out, or there are none | Goes back to Review or Upload |
 | 3 | Reversals missing | The utility needs them, so the final JSON can't be created without them (added later) | Enters them |
 
 **Summary (only to read):**
@@ -495,4 +496,5 @@ Saved only **after the recheck**, when the entry has no error:
 
 ## Still open
 - B2B-CDNR may need Tally's credit/debit note registers.
-- The matching with the register isn't tested on real files yet.
+- The matching has been tried on one month of real files. That register had no credit or debit notes, so matching them isn't tested yet.
+- Whether an added invoice that isn't in 2B stays a grey note, or stops the export. For now it's a grey note.

@@ -8,11 +8,13 @@ Rates are the total: IGST, or CGST + SGST. Cess isn't included.
 
 ## How it's used
 
-1. The tool takes the rate from the register, or calculates it from 2B. If the two agree on the value but not the tax, 2B's rate is used.
+1. The tool takes the rate from the register, or calculates it from 2B. If the two agree on the value but not the tax, and 2B's tax works out to a rate in this list, 2B's rate is used.
 2. It looks for that rate below, for the document's date.
 3. **Main rate** for that date → accepted.
-4. **Special rate** for that date → accepted only if the row's HSN fits. Otherwise it's shown in the review, as it may be a mixed invoice.
-5. **Not in the list** for that date → "Unusual rate" in the review. The client enters the items, or types the rate from the bill. A typed rate is accepted if it gives 2B's tax.
+4. **Special rate** for that date → accepted only if the row's HSN fits. Otherwise it's the error "Unusual rate", as it may be a mixed invoice.
+5. **Not in the list** for that date → the error "Unusual rate".
+
+To clear that error, the client enters the items, or types the rate from the bill. A typed rate is accepted if it gives 2B's tax.
 
 **Which date:** Invoice Date for invoices. A **credit or debit note** may carry the old rate of its original invoice, so any rate valid on or before the Note date is accepted.
 
