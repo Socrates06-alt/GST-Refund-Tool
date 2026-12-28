@@ -117,3 +117,10 @@ def _smaller_reduction(invoice: TwoBInvoice) -> bool:
     if not _is_credit(invoice) or declared is None or _not_to_be_reduced(invoice):
         return False
     return declared < invoice.amounts.tax + (invoice.cess or ZERO)
+
+
+def smaller_reduction(invoice: TwoBInvoice) -> Decimal | None:
+    """How much ITC 2B says a credit note reduces, if that's less than its full tax."""
+    if _not_to_be_reduced(invoice):
+        return ZERO
+    return invoice.document.declared_reduction if _smaller_reduction(invoice) else None

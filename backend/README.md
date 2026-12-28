@@ -13,12 +13,13 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/setup` | Screens 1 to 4: clients, client box, new claim and upload |
 | `app/inward` | Fills the inward side of 1A, one file for each step. Only `claim.py` reads or saves anything |
 | `app/inward/review` | The Review screen: checking (`check_…`), what follows from an edit (`edit`), the client's actions with Undo (`actions`, `change`) and the sheet as shown (`listing`) |
+| `app/export` | The Export screen: the last check, the summary and the JSON (`json_file` is for both sides) |
 | `tests` | Tests, in the same folders as `app` |
 | `tests/samples` | Makes made-up 2B, register and master files |
 
 The folders still to come, including outward, are in [plan.md](../plan.md#folders).
 
-**Which folder may use which:** `core` uses nothing else. `lists` and `readers` use only `core`. `storage` uses `core` and `lists`. `setup` uses all four, and `inward` uses `setup`. Outward will do the same, and the two never use each other.
+**Which folder may use which:** `core` uses nothing else. `lists` and `readers` use only `core`. `storage` uses `core` and `lists`. `setup` uses all four, and `inward` uses `setup`. Outward will do the same, and the two never use each other. `export` uses them both.
 
 ## Set up
 

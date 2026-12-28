@@ -65,7 +65,7 @@ def check_new_claim(
     closed = next(filter(None, (why_closed(month, claims, today) for month in months)), None)
     if closed:
         return [closed]
-    findings = (_check_time_limit(month, due_dates, today) for month in months)
+    findings = (check_time_limit(month, due_dates, today) for month in months)
     return [finding for finding in findings if finding]
 
 
@@ -100,7 +100,7 @@ def _outside_gst(month: Month, today: date) -> Finding | None:
     return None
 
 
-def _check_time_limit(
+def check_time_limit(
     month: Month, due_dates: Mapping[Month, date | None], today: date
 ) -> Finding | None:
     """The finding's field is the month, as each month has its own due date."""

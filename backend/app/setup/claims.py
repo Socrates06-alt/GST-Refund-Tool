@@ -11,7 +11,7 @@ from app.core.finding import refuse_if
 from app.setup.claim_period import Period, check_earlier_claim, check_new_claim, usual_due_date
 from app.storage.file_store import FileStore
 from app.storage.records import NotFound, check_version, get_own
-from app.storage.tables import Claim, ClaimFile, ClaimMonth, ClaimStatus, Client
+from app.storage.tables import Claim, ClaimFile, ClaimMonth, ClaimStatus, Client, ExportedFile
 
 
 class NotAllowed(Exception):
@@ -41,7 +41,7 @@ def start_claim(
     *,
     today: date | None = None,
 ) -> Claim:
-    _one_at_a_time(session, client)
+    one_at_a_time(session, client)
     due_dates = due_dates or {}
     today = today or today_in_india()
     refuse_if(check_new_claim(first, last, periods(session, client), due_dates, today))
@@ -68,7 +68,7 @@ def save_earlier_claim(
 
     It counts as filed. A change needs the claim's id and the version seen.
     """
-    _one_at_a_time(session, client)
+    one_at_a_time(session, client)
     if change:
         claim = _get(session, client, *change)
         _require(claim.is_earlier)
@@ -94,8 +94,9 @@ def remove_claim(
     """Removes a draft with its files, or an earlier claim entered by mistake."""
     claim = _get(session, client, claim_id, seen)
     _require(claim.status is ClaimStatus.DRAFT or claim.is_earlier)
-    for key in session.scalars(select(ClaimFile.stored_as).where(ClaimFile.claim_id == claim.id)):
-        store.remove(session, key)
+    for table in (ClaimFile, ExportedFile):
+        for key in session.scalars(select(table.stored_as).where(table.claim_id == claim.id)):
+            store.remove(session, key)
     session.delete(claim)
     session.flush()
 
@@ -135,7 +136,7 @@ def _move(
 
 
 def _get(session: Session, client: Client, claim_id: int, seen: int) -> Claim:
-    _one_at_a_time(session, client)
+    one_at_a_time(session, client)
     claim = get_own(session, Claim, client.id, claim_id, lock=True)
     check_version(claim, seen)
     return claim
@@ -146,7 +147,7 @@ def _require(allowed: bool) -> None:
         raise NotAllowed
 
 
-def _one_at_a_time(session: Session, client: Client) -> None:
+def one_at_a_time(session: Session, client: Client) -> None:
     """Holds off other changes to this client's claims, so two can't take the same month at once."""
     found = session.scalar(select(Client.id).where(Client.id == client.id).with_for_update())
     if found is None:

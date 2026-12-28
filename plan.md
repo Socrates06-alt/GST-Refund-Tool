@@ -2,7 +2,7 @@
 
 The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
-**Being built, one stage at a time.** Done so far: Stages A to E.
+**Being built, one stage at a time.** Done so far: Stages A to F.
 
 | Rules used | For |
 |---|---|

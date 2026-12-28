@@ -539,9 +539,9 @@ Saved only **after the recheck**, when the entry has no error:
 - Invoices left out by the client
 - Rates changed to 2B's, with the old and new rate
 - Close matches, with both invoice numbers
-- Values changed from 2B, with the old and new value
+- Values changed from 2B, with the old and new value. This includes `"` and `/` taken out of a name
 - In the register but not in 2B
-- 2B dates the register doesn't cover
+- 2B dates the register doesn't cover, if a register was uploaded
 - Rows in other 2B sheets, which aren't used, including any that amend a document in this claim
 - Credit notes with a smaller ITC reduction, with the full tax and the amount used
 - Unreadable cells counted as blank
@@ -597,7 +597,9 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Upload | Uploaded twice (register) | Remove one, or its items will double |
 | Upload | Client not ticked | Tick it, or remove the register |
 | Export | Errors still open | Go back to Review and correct 3 rows |
-| Export | Nothing to export | Every invoice was left out |
+| Export | Nothing to export | Every invoice was left out. If there were none: The 2B has no invoices |
+| Export | Reversals missing | Type them as in GSTR-3B, or 0 if there are none |
+| Export | Reversal invalid | Type an amount, such as 1500.00 |
 
 ---
 
