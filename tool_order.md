@@ -94,6 +94,8 @@ Every claim of this client, with its status:
 | Exported | JSON created |
 | Filed | Client has marked it as filed on the GST portal |
 
+An exported claim with a mistake can be opened again, and goes back to Draft. A filed claim is locked, unless the client removes its filed mark.
+
 Months claimed before using this tool can be entered here, so the tool can catch a repeat.
 
 | # | Error | When | Client does |
@@ -201,6 +203,7 @@ The tool does all of this by itself, without stopping.
 
 - If an entry has the same number and amounts but its GSTIN is blank or different, it isn't matched, as it may be another supplier's.
 - The client can't match an invoice by hand. If the tool can't match it, the client types the blank cells from the bill.
+- A credit or debit note is matched only if the amounts also agree, as the register doesn't say if an entry is a purchase or a note. Otherwise it counts as not in the register.
 - 1A always uses 2B's invoice number and GSTIN.
 - Not being in the register isn't an error by itself. Only the cells left blank are errors.
 - If no register was uploaded, every invoice uses 2B and the master.
@@ -401,7 +404,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out |
 | Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, or uses 2B's amounts |
 | Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B | Corrects them, or removes the row |
-| Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
+| Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. Also when it's in another claim of this client and wasn't left out there. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
 | Details differ | Rows of one invoice have a different supply type, name, date or 2B period. Shouldn't happen; checked for safety | Corrects the wrong one |
 | Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one |
@@ -457,7 +460,7 @@ The name shows in Status. The line shows when it's clicked. Figures, rates and r
 | Entered twice? | The register shows double the 2B amount |
 | Doesn't add up to 2B | Value is 200.00 less. Tax is 36.00 less |
 | Not in 2B | Check the GSTIN and number, or remove the row |
-| Same invoice twice | It's also in row 40. Leave one out |
+| Same invoice twice | It's also in row 40. Leave one out. For another claim: It's in the claim for February 2025. Leave it out |
 | Same note number | Row 40 has it too. Correct one, or leave it out |
 | Details differ | This invoice's rows have different dates |
 | Duplicate row | Row 40 has the same HSN, rate and category |

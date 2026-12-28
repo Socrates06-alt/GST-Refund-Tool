@@ -1,6 +1,6 @@
 # Plan: building the backend, inward side
 
-The backend is the part the client doesn't see: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
+The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
 **Nothing is built yet.** Building starts once this plan is approved.
 
@@ -48,14 +48,16 @@ This plan says **how and in what order** to build. The rules stay in those files
 5. **2B's original values are never changed.** Edits are kept beside them.
 6. **Amounts are exact to the paisa.** Ordinary computer arithmetic can be off by a tiny amount, so exact decimal numbers are used.
 7. **The same files always give the same result,** whatever order they're uploaded in.
-8. **Client data stays private.** Only made-up files go to GitHub. Real files are used for testing outside it, and nothing is sent over the internet.
+8. **Client data stays private.** Only made-up files go to GitHub. Real files are used for testing outside it. In the web app, only people who sign in can reach their own office's data.
 
 ### What it's built with
 
 | Need | Choice | Why |
 |---|---|---|
 | Language | Python | Good at reading Excel files and exact amounts, and widely known |
-| Saved data | One database file (SQLite) | Nothing to install or manage. Easy to back up. Can be moved to a bigger one later |
+| Web part | FastAPI, a Python tool for web apps | Takes requests from the screens and sends back answers. Works directly with the rules |
+| Saved data | PostgreSQL, a database | Made for many people working at once, and safe to back up while in use |
+| Uploaded files | A private store, apart from the database | No one can open a file by guessing its link |
 | Tests | Run by themselves after every change | A new rule can't quietly break an old one |
 
 ### Parts
@@ -65,7 +67,7 @@ This plan says **how and in what order** to build. The rules stay in those files
 | **Lists** | GST rates, and 17(5) HSNs | Step 2 |
 | **Basic checks** | GSTIN, HSN, dates, amounts, invoice numbers | Step 3 |
 | **Readers** | Turn each Excel file into clean rows | Steps 4 to 6 |
-| **Saved data** | Clients, claims, master, 17(5) list, rows, changes | Step 7 |
+| **Saved data and sign-in** | Users, clients, claims, master, 17(5) list, rows, changes | Step 7 |
 | **Setup rules** | Clients, client box, new claim, upload | Steps 8 and 9 |
 | **Filling** | 2B → register → HSN, rate, category → rows → 17(5) | Steps 10 to 14 |
 | **Checking** | Every review error and note | Step 15 |
@@ -83,15 +85,17 @@ The rule files don't answer these. Each has a suggestion. None is built until yo
 
 | # | Question | Suggestion | Needed by |
 |---|---|---|---|
-| 1 | Where will the tool run: on one office computer, or online with logins? | One computer first. Client data stays in the office, and it can go online later | Step 1 |
-| 2 | The same invoice is in an **earlier claim** too. The rules catch a repeat only within one claim. | Show "Same invoice twice", naming the earlier claim, as it would be refunded twice | Step 15 |
-| 3 | Does the portal ever give **one month's 2B in several files**? One guide says yes for large taxpayers, but the portal's own manual couldn't be opened to confirm. The rule now says one file per month. | Handle both. Accept more files for a month if they hold different invoices. If they repeat the same invoices, show "Uploaded twice" | Step 4 |
-| 6 | **Credit and debit notes in the register.** The register doesn't say if an entry is a purchase or a note. | Match a note only if the amounts also agree. Otherwise it counts as not in the register | Step 11 |
-| 7 | An **exported** claim has a mistake. Can it be opened again? | Yes, it goes back to Draft. A **filed** claim stays locked unless the client removes the filed mark | Step 7 |
+| 1 | **Who signs in:** only your office, or your clients too? | Only your office first. Everyone in it sees all its clients. Clients can be given access later | Step 7 |
+| 2 | Does the portal ever give **one month's 2B in several files**? One guide says yes for large taxpayers, but the portal's own manual couldn't be opened to confirm. The rule now says one file per month. | Handle both. Accept more files for a month if they hold different invoices. If they repeat the same invoices, show "Uploaded twice" | Step 4 |
+| 3 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
 
 **Settled**
-- **Credit note with a smaller ITC reduction** (was question 5): the tax columns stay as in 2B, and Amount of Eligible ITC is the declared amount. Now in [inward.md](inward.md).
-- **Invoice types other than Regular** (was question 4): decided later, with 2B's other sheets.
+- **Web app:** the tool runs in the browser, with a sign-in.
+- **Same invoice in an earlier claim:** shown as "Same invoice twice". Now in [inward.md](inward.md).
+- **Credit and debit notes in the register:** matched only if the amounts also agree. Now in [tool_order.md](tool_order.md#3-match-with-the-register).
+- **Exported claim with a mistake:** can be opened again. Filed stays locked. Now in [tool_order.md](tool_order.md#claims).
+- **Credit note with a smaller ITC reduction**: the tax columns stay as in 2B, and Amount of Eligible ITC is the declared amount. Now in [inward.md](inward.md).
+- **Invoice types other than Regular**: decided later, with 2B's other sheets.
 
 **To confirm on the portal** (these don't hold up the building):
 - Whether it accepts several JSON files for one claim, when there are more than 9,991 rows.
@@ -121,7 +125,7 @@ You see the result after each stage, before the next one starts.
 **Do**
 1. Make a `backend` folder with one folder for each part in section 2, and a `tests` folder.
 2. Make the tests run with one command.
-3. Block Excel files, database files and JSON output from going to GitHub, except the made-up test files.
+3. Block Excel files, saved data, passwords and JSON output from going to GitHub, except the made-up test files.
 4. Write a small maker of test files. It builds a 2B, register and master in the same layout as the real ones, with made-up suppliers and valid GSTINs.
 
 **Finished when**
@@ -257,12 +261,14 @@ You see the result after each stage, before the next one starts.
 
 ### Stage C. Setup
 
-#### Step 7. Saved data
+#### Step 7. Saved data and sign-in
 **Do**
 1. Make these tables:
 
 | Table | Holds |
 |---|---|
+| Offices | Name. Every client belongs to one office |
+| Users | Name, email, password (scrambled, so no one can read it), office |
 | Clients | GST name, GSTIN, how they file |
 | Master | Client, supplier GSTIN, name, HSN, category |
 | 17(5) list | Client, HSN, item, answer, first found in |
@@ -271,18 +277,24 @@ You see the result after each stage, before the next one starts.
 | 2B invoices | As read from the file. Never changed |
 | Register items | As read from the file. Never changed |
 | 1A rows | Current value of every column, and where each came from |
-| Changes | What was changed, old value, new value, when |
+| Changes | What was changed, old value, new value, who and when |
 | Invoice choices | Left out, match removed, "entered twice" answer |
 
 2. For every filled cell, save its source: 2B, register, master, calculated, saved answer, or typed. Editing, notes and the summary depend on it.
-3. Save each action fully or not at all, so a power cut can't leave half a change.
+3. Save each action fully or not at all, so a lost connection can't leave half a change.
 4. Lock exported and filed claims against changes to the master and 17(5) list, by keeping their own copy of the rows.
-5. Make a backup copy with one action.
+5. When an exported claim is opened again, make it Draft and recheck it. A filed claim can't be opened until its filed mark is removed.
+6. **Sign-in:** sign in, sign out, reset the password, and sign out by itself after a long time unused. Block repeated wrong passwords.
+7. **Check the office on every request,** not only at sign-in.
+8. **Two people on one claim:** if someone else has changed the row meanwhile, don't overwrite it. Show the new value first.
+9. Back up every day by itself, and test that a backup can be brought back.
 
 **Must pass**
 - Closing the tool in the middle and opening it again loses nothing.
 - Changing the master doesn't change an exported claim.
 - One client's data never appears in another's.
+- A user of one office can't open another office's client, claim or file, even with its exact link.
+- Without signing in, nothing opens except the sign-in page.
 
 #### Step 8. Clients, client box and new claim
 **Rules:** [Screen 1](tool_order.md#screen-1-clients), [Screen 2](tool_order.md#screen-2-client-box), [Screen 3](tool_order.md#screen-3-new-claim), [setup_rules.md, Common rules](setup_rules.md#1-common-rules)
@@ -348,15 +360,17 @@ You see the result after each stage, before the next one starts.
 Then:
 
 4. Use each register entry only once.
-5. Keep the kind of match, and the register's number, for the grey note.
-6. Keep the entries that weren't used, for the export summary.
-7. List the 2B dates that no register covers.
+5. For a credit or debit note, the amounts must agree in every round. A minus sign in the register is ignored.
+6. Keep the kind of match, and the register's number, for the grey note.
+7. Keep the entries that weren't used, for the export summary.
+8. List the 2B dates that no register covers.
 
 **Must pass**
 - Two possible close matches → no match.
 - Same amounts but another date → no match.
 - Same number and amounts under another or a blank GSTIN → no match.
 - The same number in two financial years → matched to the right year.
+- A credit note with the same number as a purchase, but other amounts → no match.
 - Uploading the registers in another order gives the same matches.
 
 #### Step 12. Compare the totals
@@ -442,7 +456,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 | 2B period | 2B period invalid |
 
 2. **Check each invoice:** Entered twice? Doesn't add up to 2B. Not in 2B. Details differ. Duplicate row.
-3. **Check between invoices:** Same invoice twice. Same note number. Shown on both, each naming the other's row.
+3. **Check between invoices:** Same invoice twice. Same note number. Shown on both, each naming the other's row. Also look for the same invoice in this client's other claims, and name that claim.
 4. **Add the notes:** Close match. 2B's rate used. Changed from 2B.
 5. **Hold back an error that depends on another.** With a blank HSN, category and 17(5) aren't shown yet. With a blank rate, "Tax doesn't match rate" isn't shown.
 6. **Set the status:** the first error and how many more, else the note, else Ready, or Left out.
@@ -451,6 +465,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 
 **Must pass**
 - Every error and note above has one test that causes it, one that just avoids it, and one on its exact wording.
+- An invoice already exported in the February claim gives an error in the March claim. One left out in February doesn't.
 - A row with three errors shows the first with "+2", and turns Ready only when the last is cleared.
 - Every row is either Ready with every needed cell filled, or has an error. Nothing blank is ever Ready.
 - Ready rows also pass the utility's own checks (step 19).
@@ -538,6 +553,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 
 | Screen | It can ask the backend to |
 |---|---|
+| Sign-in | Sign in, sign out, reset the password |
 | Clients | List, search, add |
 | Client box | Show and change the master, 17(5) list and claims. Upload a master |
 | New claim | Show each month's state. Start a claim |
@@ -546,7 +562,8 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 | Export | Show the summary. Create the JSON |
 
 2. Every answer carries the error's name and line, ready to show. The screens have no rules of their own.
-3. If something breaks, show a plain message and save the details for repair. Nothing already saved is lost.
+3. Work on large files in the background, and show progress, so the browser doesn't stop waiting.
+4. If something breaks, show a plain message and save the details for repair. Nothing already saved is lost.
 
 **Must pass**
 - A full claim, from adding a client to the JSON, runs through these requests alone, without any screen.
@@ -556,7 +573,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 1. **March 2025,** with the real files: again compared with the March 1A workbook.
 2. **November 2024,** with the real files: not used while building, so it shows how the tool does on files it hasn't seen.
 3. **Hard cases,** with made-up files: no register, empty master, a mixed invoice, cess on a split invoice, credit notes at an old rate, several months, a repeated invoice.
-4. **Size:** 10,000 rows filled within a minute, and an edit rechecked within a second.
+4. **Size:** 10,000 rows filled within a minute, and an edit rechecked within a second, with five people working at once.
 5. **By hand:** 25 rows of each kind, picked at random, checked by you against the bills.
 
 **Finished when**
@@ -655,4 +672,4 @@ So nothing is missed. Each line is ticked off as its step finishes.
 5. The rule files and the code say the same thing.
 6. No client data is on GitHub.
 
-**After that:** the screens, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.
+**After that:** the screens, putting the web app online, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.
