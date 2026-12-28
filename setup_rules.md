@@ -5,6 +5,7 @@ Everything needed before the tool starts filling 1A.
 - The screens, and every error on them: [tool_order.md](tool_order.md)
 - Rules for each inward column: [inward.md](inward.md)
 - HSNs to ask about under 17(5): [17(5)_list.md](17%285%29_list.md)
+- GST rates by date: [GST_list.md](GST_list.md)
 
 Each setup error appears only on the screen where it's fixed, and must be fixed there. None of them reach the review.
 
@@ -75,10 +76,11 @@ Screen: [Client box](tool_order.md#master). Columns: Supplier GSTIN, Supplier Na
 3. The client or CA decides once, and it's saved and reused every month.
 4. The tool never guesses the category of goods. SAC 99 is always Input Services.
 5. If a supplier + HSN isn't in the master, the client enters it in the review sheet. It's rechecked, and added to the master if it passes.
-6. Rows can be added or edited by hand. Claims already exported or filed don't change.
-7. Supplier GSTIN must be valid and not the client's own. HSN must be 4, 6 or 8 digits.
-8. Category must be Inputs, Input Services or Capital Goods, and must fit the HSN. Blocked ITC isn't entered here; it's handled under 17(5).
-9. The same supplier + HSN listed twice with different categories must be fixed.
+6. Rows can be added or edited by hand. Claims already exported or filed don't change, and neither do rows the client changed by hand in a draft.
+7. The category can be changed on one row in the review without changing the master.
+8. Supplier GSTIN must be valid and not the client's own. HSN must be 4, 6 or 8 digits.
+9. Category must be Inputs, Input Services or Capital Goods, and must fit the HSN. Blocked ITC isn't entered here; it's handled under 17(5).
+10. The same supplier + HSN listed twice with different categories must be fixed.
 
 ### 17(5) list
 Screen: [Client box](tool_order.md#175-list)

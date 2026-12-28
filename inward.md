@@ -5,6 +5,7 @@ What each 1A inward column needs, from A to U.
 - When each column is filled, and every error by screen: [tool_order.md](tool_order.md)
 - What must be ready before starting: [setup_rules.md](setup_rules.md)
 - HSNs to ask about under 17(5): [17(5)_list.md](17%285%29_list.md)
+- GST rates by date: [GST_list.md](GST_list.md)
 
 The tool uses these rules twice: first to fill the rows, then to check them. Anything it finds appears in the review.
 
@@ -24,7 +25,7 @@ The tool uses these rules twice: first to fill the rows, then to check them. Any
 | G | Port Code | Not needed | Always blank | – | – |
 | H | Date | Invoice Date / Note date | Written as dd-mm-yyyy | Blank, invalid, before 01-07-2017, in the future, or after the To month | Before the From month |
 | I | HSN/SAC | **Not in 2B** | Register, for each item. If not there, from the master when the supplier has only one HSN. Otherwise blank | Blank, or not 4, 6 or 8 digits | Taken from the master or from a close match |
-| J | Tax Rate | **Not in 2B** | Register: IGST %, or CGST % + SGST % when equal. Otherwise calculated as tax ÷ taxable value, without cess. Written as `18`, not `18%` | Blank, or not a valid number | Not a GST slab (mixed or odd), or CGST % and SGST % differ in the register |
+| J | Tax Rate | **Not in 2B** | Register: IGST %, or CGST % + SGST % when equal. Otherwise calculated as tax ÷ taxable value, without cess. Written as `18`, not `18%` | Blank, or not a valid number | Not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN (mixed or odd), or CGST % and SGST % differ in the register |
 | K | Category of Inward Supplies | **Not in 2B** | SAC 99 → Input Services. Otherwise from the master (Supplier GSTIN + HSN). If not there, blank. Never guessed for goods | Blank, SAC 99 with another category, or goods marked Input Services | – |
 | L | Taxable Value | Taxable Value | One row: copied from 2B. Split rows: register Amount, for each row | Blank, invalid, or less than the GST amount | – |
 | M | Integrated Tax | Integrated Tax | One row: copied from 2B. Split rows: from the register. Blank if CGST + SGST applies | Filled along with Central or State/UT Tax, or all three are blank | Doesn't match value × rate |
@@ -44,6 +45,8 @@ The tool uses these rules twice: first to fill the rows, then to check them. Any
 **Eligible for ITC:** if 2B says No, it's No and the amount is 0, whatever the 17(5) answer. That isn't a disagreement.
 
 **New entries:** when the client types a new HSN or category, or answers 17(5), the row is rechecked. If it passes, the supplier + HSN and category are added to the master, and the 17(5) answer to the client's 17(5) list.
+
+**Changing one row:** Category and 17(5) can be changed on a single row without changing the master or the 17(5) list. Two items with the same HSN but different categories stay as separate rows.
 
 ## 2. Rules across rows
 

@@ -5,6 +5,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 - Rules for each 1A column: [inward.md](inward.md)
 - Setup rules in full: [setup_rules.md](setup_rules.md)
 - HSNs to ask about under 17(5): [17(5)_list.md](17%285%29_list.md)
+- GST rates by date: [GST_list.md](GST_list.md)
 
 ## The flow
 
@@ -221,7 +222,7 @@ The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are
 | Invoice isn't in the register | 2B total |
 | Register has no rate, or CGST % and SGST % differ | One item → 2B. Several items → each item's own tax ÷ Amount |
 
-If the tax agrees with a GST slab for that date within ₹1, that slab is used. Otherwise the calculated rate is filled and shown in the review. It's written as `18`, not `18%`.
+If the tax agrees with a rate in the [GST list](GST_list.md) for that date within ₹1, that rate is used. Otherwise the calculated rate is filled and shown in the review. It's written as `18`, not `18%`.
 
 ### 6. Make the rows
 Items of one invoice with the same HSN, rate and category become one row.
@@ -289,8 +290,8 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | | From the master | Supplier has only one HSN there | Checks it | Can be left |
 | | From a close match | Invoice number differs in the register | Checks it, or removes the match | Can be left |
 | **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it | Yes |
-| | Unusual rate, whole invoice | Calculated from 2B's total and not a slab: mixed or odd | **Mixed:** enters the items. **Odd:** keeps or corrects it | Can be left |
-| | Unusual rate, one item | Register item's rate isn't a slab | Keeps or corrects it | Can be left |
+| | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | **Mixed:** enters the items. **Odd:** keeps or corrects it | Can be left |
+| | Unusual rate, one item | Register item's rate isn't in the [GST list](GST_list.md) for that date, or is a special rate that doesn't fit the HSN | Keeps or corrects it | Can be left |
 | | CGST % and SGST % differ | In the register | Checks the calculated rate | Can be left |
 | **Category** | Missing | Goods, and supplier + HSN isn't in the master | Picks it | Yes |
 | | Doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Corrects it | Yes |
@@ -368,6 +369,7 @@ It can't be saved until these are cleared. For items entered by hand, the tool c
 - **2B cells are locked.** Only a cell with an error opens, and the old and new values are recorded. The original invoice number is also kept for matching.
 - **"Several items":** if an invoice not in the register has more than one item, the client can enter them, even if its rate looks normal.
 - **Leave out:** any invoice can be left out, and brought back later.
+- **Category:** any row can be changed without changing the master, such as when one item is bought for a different use. Only that row changes. To change it everywhere, the client edits the master in the client box.
 - **17(5):** any row can be changed, such as when the same item is used differently. That doesn't change the saved answer. CSR, personal use and gifts are marked **Yes** here, as the HSN can't show them.
 
 ### What is saved
@@ -380,6 +382,7 @@ Saved only **after the recheck**, when the entry has no error:
 
 - The supplier's GSTIN and name come from 2B.
 - If the category is still blank, the HSN waits and isn't added to the master yet.
+- If the master already has the supplier + HSN, changing the category on a row doesn't change the master.
 - For Partially, only the answer is saved, not the amount.
 - An HSN that's not on the built-in list is No, so it isn't added to the 17(5) list.
 
@@ -418,7 +421,5 @@ Saved only **after the recheck**, when the entry has no error:
 - 3B, reversals and the net ITC comparison.
 
 ## Still open
-- Can the client change the category on one invoice item without changing the master?
-- The full list of GST slabs by date.
 - B2B-CDNR may need Tally's credit/debit note registers.
 - The matching with the register isn't tested on real files yet.
