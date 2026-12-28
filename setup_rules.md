@@ -54,7 +54,7 @@ Screen: [Upload](tool_order.md#screen-4-upload)
 1. Every month in the claim needs one 2B.
 2. No 2B from outside the period, and no month uploaded twice.
 3. Every 2B must have the client's GSTIN.
-4. The 2B's Tax Period and Financial Year must be readable.
+4. The month and GSTIN come from the "Read me" sheet. If the 2B doesn't have one, they come from the file name, such as `032025_<GSTIN>_GSTR2B`. The file is refused only if neither has them.
 5. A 2B holding a document dated after its month is refused (the wrong month was picked).
 6. From Oct 2024, you tick that the 2B is the final one, made after the IMS actions, not the draft.
 7. Only the B2B and B2B-CDNR sheets are used. Rows in the other sheets are left out and listed in the export summary, including any that amend a document in this claim.

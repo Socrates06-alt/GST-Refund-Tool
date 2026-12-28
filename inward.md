@@ -17,16 +17,16 @@ The tool uses these rules twice: first to fill the rows, then to check them. Any
 | Col | 1A field | From 2B | How the tool fills it | Must fix | Can be left |
 |---|---|---|---|---|---|
 | A | Sr. No. | Not in 2B | Numbers the rows 1, 2, 3… | – | – |
-| B | Type of Inward Supply | Supply Attract Reverse Charge | N → Inward Supplies from Registered Persons. Y → Inward Supplies liable to Reverse Charge (Registered Persons) | Blank, or not Y/N | – |
+| B | Type of Inward Supply | Supply Attract Reverse Charge | No or N → Inward Supplies from Registered Persons. Yes or Y → Inward Supplies liable to Reverse Charge (Registered Persons) | Blank, or not Yes/No (or Y/N) | – |
 | C | GSTIN of Supplier / Self GSTIN | GSTIN of supplier | Copied, in capitals | Blank, wrong format, mistyped (check digit doesn't match), or the client's own GSTIN | – |
 | D | Name of Supplier | Trade/Legal name | Copied, without `"` and `/` | Blank, or over 100 characters | – |
 | E | Type of Document | B2B: the sheet itself. B2B-CDNR: Note type | B2B → Invoice/Bill of Entry. B2B-CDNR → Credit Note or Debit Note | Note type is blank or something else | – |
 | F | No./B/E No. | Invoice number / Note number | Copied | Blank, just 0, over 16 characters, or has anything except letters, digits, `/` and `-` | – |
 | G | Port Code | Not needed | Always blank | – | – |
 | H | Date | Invoice Date / Note date | Written as dd-mm-yyyy | Blank, invalid, before 01-07-2017, in the future, or after the To month | Before the From month |
-| I | HSN/SAC | **Not in 2B** | Register, for each item. If not there, from the master when the supplier has only one HSN. Otherwise blank | Blank, or not 4, 6 or 8 digits | Taken from the master or from a close match |
+| I | HSN/SAC | **Not in 2B** | Register, for each item. If it's not there, or isn't 4, 6 or 8 digits (such as "BOX"), from the master when the supplier has only one HSN. Otherwise blank | Blank, or not 4, 6 or 8 digits | Taken from the master or from a close match |
 | J | Tax Rate | **Not in 2B** | Register: IGST %, or CGST % + SGST % when equal. If the value agrees but the tax differs from 2B, 2B's rate. If the register has no rate, calculated as tax ÷ taxable value, without cess. Written as `18`, not `18%` | Blank, or not a valid number | Not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN (mixed or odd), CGST % and SGST % differ in the register, or 2B's rate was used and the register shows different rates |
-| K | Category of Inward Supplies | **Not in 2B** | SAC 99 → Input Services. Otherwise from the master (Supplier GSTIN + HSN). If not there, blank. Never guessed for goods | Blank, SAC 99 with another category, or goods marked Input Services | – |
+| K | Category of Inward Supplies | **Not in 2B** | SAC 99 → Input Services. Otherwise from the master (Supplier GSTIN + HSN). If not there, blank. Never guessed for goods | Blank, SAC 99 with another category, or goods marked Input Services | Stock Group is Fixed Asset in the register, but the category is Inputs |
 | L | Taxable Value | Taxable Value | One row: copied from 2B. Split rows: register Amount, for each row | Blank, invalid, or less than the GST amount | – |
 | M | Integrated Tax | Integrated Tax | One row: copied from 2B. Split rows: from the register. Blank if CGST + SGST applies | Filled along with Central or State/UT Tax, or all three are blank | Doesn't match value × rate |
 | N | Central Tax | Central Tax | Same as Integrated Tax. Blank if IGST applies | Filled without State/UT Tax | Doesn't match value × rate, or differs from State/UT Tax |
@@ -36,7 +36,7 @@ The tool uses these rules twice: first to fill the rows, then to check them. Any
 | R | ITC Not Available u/s 17(5) | **Not in 2B** | HSN has a saved answer for this client → that answer. HSN is on the [built-in list](17%285%29_list.md) → blank, to ask. Otherwise → No | Not answered | – |
 | S | Eligible for ITC | ITC Availability | 2B says No → No. Otherwise from 17(5): No → Yes, Yes → No, Partially → Partially | Blank, doesn't agree with 17(5), or 2B's ITC Availability is blank or unclear | – |
 | T | Amount of Eligible ITC | **Not in 2B** | Yes → Total Tax Paid. No → 0. Partially → client types it for each row | Blank, not a number, or more than Total Tax Paid | – |
-| U | GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet) | Written as mm-yyyy | Blank, or wrong format | – |
+| U | GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet), or the file name if there's no such sheet | Written as mm-yyyy | Blank, or wrong format | – |
 
 **For every amount:** the tool removes commas, rounds to 2 decimals and makes credit notes positive. A minus amount on an invoice or debit note, or more than 15 digits, must be fixed.
 
@@ -53,8 +53,8 @@ The tool uses these rules twice: first to fill the rows, then to check them. Any
 | Rule | What it means | Result |
 |---|---|---|
 | Same document | Rows with the same GSTIN, document type, document number and financial year are one document. | Tool groups them |
-| In the register | Each 2B invoice is looked up in the register. If it isn't found, the tool fills what it can from 2B and the master, and the client types only the blank cells in the sheet itself. | Must fix only the blank cells |
-| Items add up to 2B | The items' taxable value and taxes must equal 2B, within ₹1. Small rounding differences go to the largest row. If only the tax differs and 2B's tax works out to a rate in the GST list, the tool uses 2B's rate for every item. | Must fix, if 2B's rate can't settle it |
+| In the register | Each 2B invoice is looked up in the register. If it isn't found, the tool fills what it can from 2B and the master, and the client types only the blank cells in the sheet itself. If the register has the same number and amounts under another GSTIN, it's shown so the client can link it. | Must fix only the blank cells |
+| Items add up to 2B | The items' taxable value and taxes must equal 2B, within ₹1. Small rounding differences go to the largest row. If only the tax differs and 2B's tax works out to a rate in the GST list, the tool uses 2B's rate for every item. If the register is exactly double 2B, the client is asked whether it was entered twice. | Must fix, if 2B's rate can't settle it |
 | One row per HSN, rate and category | Items of one document with the same HSN/SAC, tax rate and category go into one row, even after an edit. | Tool merges them |
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Must fix |
 | Same invoice twice in 2B | The same document can't come in twice, even in two months. It isn't merged, as that would double the ITC. The client leaves out one. | Must fix |

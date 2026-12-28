@@ -141,12 +141,12 @@ Each error is shown beside its file:
 | # | File | Error | When | Client does |
 |---|---|---|---|---|
 | 1 | Any | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
-| 2 | Any | Sheet or columns missing | An expected sheet or column isn't there | Uploads the right file |
+| 2 | Any | Sheet or columns missing | An expected sheet or column isn't there. 2B's "Read me" sheet is optional | Uploads the right file |
 | 3 | 2B | 2B missing | A month in the claim has none | Uploads it |
 | 4 | 2B | Month uploaded twice | Two files for the same month | Removes one |
 | 5 | 2B | Outside the claim | Its month isn't in the claim | Removes it |
-| 6 | 2B | Month can't be read | Tax Period or Financial Year is blank or unclear | Uploads the right file |
-| 7 | 2B | Another GSTIN | GSTIN is blank or isn't the client's | Uploads the right file |
+| 6 | 2B | Month can't be read | It's not in the "Read me" sheet or in the file name | Uploads the right file |
+| 7 | 2B | Another GSTIN | GSTIN isn't the client's, or isn't in the "Read me" sheet or the file name | Uploads the right file |
 | 8 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |
 | 9 | 2B | Final 2B not ticked | From Oct 2024 | Ticks it, or uploads the final one |
 | 10 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
@@ -178,14 +178,14 @@ The tool does all of this by itself, without stopping.
 
 | 1A field | From 2B | Rule |
 |---|---|---|
-| Type of Inward Supply | Supply Attract Reverse Charge | N → Inward Supplies from Registered Persons. Y → Inward Supplies liable to Reverse Charge (Registered Persons) |
+| Type of Inward Supply | Supply Attract Reverse Charge | No or N → Inward Supplies from Registered Persons. Yes or Y → Inward Supplies liable to Reverse Charge (Registered Persons) |
 | GSTIN of Supplier / Self GSTIN | GSTIN of supplier | Copied |
 | Name of Supplier | Trade/Legal name | Copied |
 | Type of Document | B2B: the sheet. B2B-CDNR: Note type | B2B → Invoice/Bill of Entry. B2B-CDNR → Credit Note or Debit Note |
 | No./B/E No. | Invoice number / Note number | Copied |
 | Port Code | – | Always blank |
 | Date | Invoice Date / Note date | dd-mm-yyyy |
-| GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet) | mm-yyyy |
+| GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet), or the file name if there's no such sheet | mm-yyyy |
 
 ### 3. Match with the register
 
@@ -198,10 +198,11 @@ The tool does all of this by itself, without stopping.
 | Result | When | Then |
 |---|---|---|
 | **Matched** | Same key, or the number differs only in symbols, spaces, capitals or leading zeros and the totals agree | Uses the register's items |
-| **Close match** | Same GSTIN and amounts, but a different number, and only one such entry | Uses the register's items, and shows it in the review |
+| **Close match** | Same GSTIN, amounts and date, but a different number, and only one such entry | Uses the register's items, and shows it in the review |
 | **Not in the register** | Neither | Fills what it can from 2B and the master. The client types the rest in the sheet |
 
-- 1A always uses 2B's invoice number.
+- If an entry has the same number and amounts but its GSTIN is blank or different, it isn't matched. The review shows it, so the client can link it.
+- 1A always uses 2B's invoice number and GSTIN.
 - If no register was uploaded, every invoice uses 2B and the master, and "Not in the register" isn't shown.
 
 ### 4. Compare the totals
@@ -219,6 +220,8 @@ The tool then puts 2B's rate on every item and works out each item's tax from it
 | One rate, for one or many items | Nothing. The change is listed in the export summary |
 | Different rates | Checks the bill once, in the review. Can be left if right |
 
+**If the register is exactly double 2B,** the review asks "Entered twice in the register?"
+
 **Any other difference** goes to the review as "Items don't add up to 2B".
 
 ### 5. HSN, rate and category
@@ -228,6 +231,8 @@ The tool then puts 2B's rate on every item and works out each item's tax from it
 | **HSN/SAC** | Register, for each item | Master, if the supplier has only one HSN | Blank |
 | **Tax Rate** | Register: IGST %, or CGST % + SGST % when equal. If only the tax differs from 2B, 2B's rate (step 4) | Calculated: tax ÷ taxable value, without cess | Blank |
 | **Category** | SAC 99 → Input Services | Master, by Supplier GSTIN + HSN | Blank. Never guessed for goods |
+
+If the register's HSN isn't 4, 6 or 8 digits, such as "BOX", it counts as blank and the master is used.
 
 **The rate is calculated when:**
 
@@ -281,7 +286,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | 1A field | Error | When | Client does | Must fix |
 |---|---|---|---|---|
 | **Sr. No.** | – | Tool numbers it | – | – |
-| **Type of Inward Supply** | Reverse charge unclear | Blank, or not Y/N in 2B | Picks the type | Yes |
+| **Type of Inward Supply** | Reverse charge unclear | Blank, or not Yes/No (or Y/N) in 2B | Picks the type | Yes |
 | **GSTIN of Supplier** | Missing | Blank | Types it | Yes |
 | | Invalid | Wrong format | Corrects it | Yes |
 | | Mistyped | Check digit doesn't match | Corrects it | Yes |
@@ -301,7 +306,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | **HSN/SAC** | Missing | Not in the register, and the master has none for that supplier | Types it | Yes |
 | | Choose the HSN | Not in the register, and the master has several | Picks one, or types another | Yes |
 | | Invalid | Not 4, 6 or 8 digits | Corrects it | Yes |
-| | From the master | Supplier has only one HSN there | Checks it | Can be left |
+| | From the master | Register's HSN is blank or not a real one, or the invoice isn't in the register, and the supplier has only one HSN in the master | Checks it | Can be left |
 | | From a close match | Invoice number differs in the register | Checks it, or removes the match | Can be left |
 | **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it | Yes |
 | | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | **Mixed:** enters the items. **Odd:** keeps or corrects it | Can be left |
@@ -310,6 +315,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | | CGST % and SGST % differ | In the register | Checks the calculated rate | Can be left |
 | **Category** | Missing | Goods, and supplier + HSN isn't in the master | Picks it | Yes |
 | | Doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Corrects it | Yes |
+| | Capital Goods? | Stock Group is Fixed Asset in the register, but the category is Inputs | Changes it, or keeps it | Can be left |
 | **Taxable Value** | Missing or invalid | Blank, or not a number | Types it | Yes |
 | | Less than the tax | IGST, or CGST + SGST, is more than the value | Corrects it, or leaves the invoice out | Yes |
 | **Integrated Tax** | IGST with CGST or SGST | Both are filled | Clears the wrong one | Yes |
@@ -335,6 +341,8 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | Error | When | Client does | Must fix |
 |---|---|---|---|
 | Not in the register | No match was found | Types only the blank cells, in the sheet itself. See [Invoice not in the register](#invoice-not-in-the-register) | Only its blank cells |
+| In the register under another GSTIN | Number and amounts agree, but the register's GSTIN is blank, incomplete or different | Links it, or fills the blank cells | Only its blank cells |
+| Entered twice in the register? | Register's value and taxes are exactly double 2B's | Confirms, and 2B's amounts are used. If not, corrects the items | Yes |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out | Yes |
 | Same invoice twice in 2B | Same GSTIN, document type, number and financial year comes twice, even in two months. It isn't merged, as that would double the ITC | Leaves out one | Yes |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one | Yes |
