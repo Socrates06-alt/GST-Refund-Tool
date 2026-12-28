@@ -189,7 +189,8 @@ def lists(session, store, client):
         replace(box, number="SEZ/1", invoice_type="SEZ supplies with payment"),
         replace(box, supplier=NORTHGATE, number="NS/1", value=10000, cgst=900, sgst=900),
     ]
-    book = samples.gstr_2b(invoices, [note])
+    not_reduced = replace(SAMPLE.notes[0], number="BP/CN/5", reduced="No")
+    book = samples.gstr_2b(invoices, [note, not_reduced])
     samples.add_amendments(book, [("BP/2", "06/03/2025", BLUEFERN), ("X/1", "01/01/2025", KESTREL)])
     item = samples.Item(BLUEFERN, "BP/1", "05/03/2025", "BOX", "4819", 1000, 12)
     items = [
@@ -256,7 +257,8 @@ def test_every_list(lists):
     ]
     assert [(a.about.number, a.sheet) for a in found.amended] == [("BP/2", "B2BA")]
     assert [(s.about.number, s.full_tax, s.used) for s in found.smaller_reductions] == [
-        ("BP/CN/4", D(1800), D(1000))
+        ("BP/CN/4", D(1800), D(1000)),
+        ("BP/CN/5", D(180), D(0)),
     ]
     [blank] = found.counted_as_blank
     assert (blank.file, blank.row, blank.column, blank.text) == (
@@ -266,10 +268,10 @@ def test_every_list(lists):
 
 
 def test_an_invoice_left_out_is_only_in_that_list(lists):
-    for number in ("NS/1", "BP/2", "BP/3", "BP/CN/4"):
+    for number in ("NS/1", "BP/2", "BP/3", "BP/CN/4", "BP/CN/5"):
         lists.leave_out(number)
     found = summary(lists)
-    assert numbers(found.left_out) == ["BP/2", "BP/3", "NS/1", "BP/CN/4"]
+    assert numbers(found.left_out) == ["BP/2", "BP/3", "NS/1", "BP/CN/4", "BP/CN/5"]
     assert found.rates_changed == found.close_matches == found.values_changed == []
     assert found.smaller_reductions == found.amended == []
     assert len(found.only_in_register) == 3  # it's still in 2B

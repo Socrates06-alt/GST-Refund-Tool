@@ -553,6 +553,11 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 
 | Screen | Name | Line |
 |---|---|---|
+| Any | Changed by someone else | See the new value, then change it again |
+| Any | Can't be done now | The claim has changed. Open it again |
+| Any | Not found | It may have been removed. Go back and open it again |
+| Any | Something went wrong | Your saved work is safe. Try again |
+| Any | File too big | Upload a file under 50 MB |
 | Clients | Name missing | Type the GST name |
 | Clients | GSTIN missing | Type all 15 characters |
 | Clients | GSTIN invalid | It must look like 32AAAAA0001A1Z5 |

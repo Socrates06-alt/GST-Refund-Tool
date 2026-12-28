@@ -20,8 +20,12 @@ _MONTH = re.compile(r"(0[1-9]|1[0-2])-?([0-9]{4})")
 _YEAR = re.compile(r"([0-9]{4})-([0-9]{2})")
 
 
+def _now() -> datetime:
+    return datetime.now(ZoneInfo("Asia/Kolkata"))
+
+
 def today_in_india() -> date:
-    return datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    return _now().date()
 
 
 def month_number(name: str) -> int:
@@ -127,3 +131,8 @@ def months_between(first: Month, last: Month) -> list[Month]:
         months.append(first)
         first = first.next
     return months
+
+
+def write_months(first: Month, last: Month) -> str:
+    """Such as "February 2025", or "January 2025 to March 2025"."""
+    return str(first) if first == last else f"{first} to {last}"

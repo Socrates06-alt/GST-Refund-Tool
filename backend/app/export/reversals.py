@@ -20,6 +20,10 @@ FIELDS = tuple(f"{group}.{head}" for group in SETS for head in HEADS)
 class Reversals:
     amounts: Mapping[str, Decimal]  # by field
 
+    def as_text(self) -> dict[str, str]:
+        """As it was typed, to be read again later."""
+        return {field: str(amount) for field, amount in self.amounts.items()}
+
     def as_json(self) -> dict:
         return {
             group: {head: f"{self.amounts[f'{group}.{head}']:.2f}" for head in HEADS}

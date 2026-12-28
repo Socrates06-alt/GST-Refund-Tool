@@ -28,10 +28,13 @@ class HasClient(Protocol):
 def get_own[R: HasClient](
     session: Session, table: type[R], client_id: int, record_id: int, *, lock: bool = False
 ) -> R:
-    """The record, if it belongs to this client. Locking holds off others until this is saved."""
+    """The record, if it belongs to this client. Locking holds off others until this is saved.
+
+    New files and jobs can still be added to a locked claim, so uploading never has to wait.
+    """
     query = select(table).where(table.id == record_id, table.client_id == client_id)
     if lock:
-        query = query.with_for_update().execution_options(populate_existing=True)
+        query = query.with_for_update(key_share=True).execution_options(populate_existing=True)
     record = session.scalar(query)
     if record is None:
         raise NotFound

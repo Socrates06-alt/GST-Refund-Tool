@@ -11,7 +11,7 @@ from app.core.finding import refuse_if
 from app.setup.claim_period import Period, check_earlier_claim, check_new_claim, usual_due_date
 from app.storage.file_store import FileStore
 from app.storage.records import NotFound, check_version, get_own
-from app.storage.tables import Claim, ClaimFile, ClaimMonth, ClaimStatus, Client, ExportedFile
+from app.storage.tables import Claim, ClaimFile, ClaimMonth, ClaimStatus, Client, ExportedFile, Job
 
 
 class NotAllowed(Exception):
@@ -94,9 +94,10 @@ def remove_claim(
     """Removes a draft with its files, or an earlier claim entered by mistake."""
     claim = _get(session, client, claim_id, seen)
     _require(claim.status is ClaimStatus.DRAFT or claim.is_earlier)
-    for table in (ClaimFile, ExportedFile):
+    for table in (ClaimFile, ExportedFile, Job):
         for key in session.scalars(select(table.stored_as).where(table.claim_id == claim.id)):
-            store.remove(session, key)
+            if key:
+                store.remove(session, key)
     session.delete(claim)
     session.flush()
 

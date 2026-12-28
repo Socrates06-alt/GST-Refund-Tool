@@ -5,6 +5,7 @@ from dataclasses import asdict
 from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
 
+from app.core.progress import Tell, tell_no_one
 from app.core.source import Source
 from app.inward.fill import Choices, Filled, FilledInvoice, Identity, fill_all
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, is_covered
@@ -20,7 +21,7 @@ from app.setup.upload import check_claim_files, list_documents, list_register_it
 from app.storage.tables import Change, Claim, Client, InwardInvoice, InwardRow
 
 
-def fill_claim(session: Session, client: Client, claim_id: int) -> Filled:
+def fill_claim(session: Session, client: Client, claim_id: int, tell: Tell = tell_no_one) -> Filled:
     """Fills every invoice in the claim's 2Bs. Can be run again after any change of files.
 
     Invoices the client has changed stay as they are, if they're still in 2B.
@@ -33,13 +34,16 @@ def fill_claim(session: Session, client: Client, claim_id: int) -> Filled:
         identity: Choices(invoice.match_removed, invoice.use_2b)
         for identity, invoice in before.items()
     }
+    tell("Filling 1A", 1, 3)
     filled = _fill(session, client, claim, choices)
+    tell("Saving the rows", 2, 3)
     _save(session, claim, filled, before)
     claim.needs_filling = False
     session.flush()
     join_added_rows(session, client, claim)
     # The files have changed, so earlier changes can't be undone one by one any more
     session.execute(delete(Change).where(Change.claim_id == claim.id))
+    tell("Checking every row", 3, 3)
     recheck(session, client, claim)
     return filled
 

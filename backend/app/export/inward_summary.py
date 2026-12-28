@@ -8,15 +8,15 @@ from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
-from app.core.dates import financial_year, write_date
+from app.core.dates import financial_year
 from app.core.document_type import DocumentType
 from app.core.file_kind import FileKind
-from app.core.money import ZERO, add_up, write_amount, write_rate
+from app.core.money import ZERO, add_up, write_rate
 from app.core.text import clean_text
 from app.inward.eligibility import smaller_reduction
 from app.inward.from_2b import TwoBInvoice, fill_details, is_covered
 from app.inward.matching import MatchKind, dates_not_covered
-from app.inward.review.columns import COLUMNS, DETAILS, TAXES
+from app.inward.review.columns import COLUMNS, DETAILS, TAXES, write_cell
 from app.inward.review.sheet import SheetInvoice
 from app.inward.review.store import load_sheet
 from app.readers.gstr_2b import B2B
@@ -259,19 +259,13 @@ def _changes(invoice: SheetInvoice) -> list[ChangedValue]:
     theirs = dict(zip(_AMOUNTS, (*two_b.amounts.each, two_b.cess or ZERO), strict=True))
     pairs += [(name, theirs[name], ours[name]) for name in _AMOUNTS]
     return [
-        ChangedValue(about, COLUMNS[name], _written(old), _written(new))
+        ChangedValue(about, COLUMNS[name], write_cell(name, old), write_cell(name, new))
         for name, old, new in pairs
         if old != new
     ]
 
 
 _AMOUNTS = ("value", *TAXES)
-
-
-def _written(value: object) -> str:
-    if isinstance(value, Decimal):
-        return write_amount(value)
-    return write_date(value) if isinstance(value, date) else str(value or "")
 
 
 def _smaller_reductions(sheet: Sequence[SheetInvoice]) -> list[SmallerReduction]:

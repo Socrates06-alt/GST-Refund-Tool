@@ -2,7 +2,7 @@
 
 The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
-**Being built, one stage at a time.** Done so far: Stages A to F.
+**All stages, A to G, are built.** What's left for you to check is in [section 7](#7-when-the-backend-is-finished).
 
 | Rules used | For |
 |---|---|
@@ -643,42 +643,47 @@ Credit note amounts stay positive. The document type shows that they're subtract
 
 ## 6. Where each rule is built
 
-So nothing is missed. Each line is ticked off as its step finishes.
+So nothing is missed. Every line is done.
 
-| Rule file | Section | Step |
-|---|---|---|
-| setup_rules.md | Client | 8 |
-| | Claim period | 8 |
-| | Every file | 4, 5, 6, 9 |
-| | GSTR-2B | 4, 9 |
-| | Purchase register | 5, 9, 11 |
-| | Master | 6, 8, 17 |
-| | 17(5) list | 8, 14, 17 |
-| inward.md | Columns A to H, and U | 10, 15 |
-| | HSN/SAC, Tax Rate, Category | 13, 15 |
-| | Taxable Value, taxes, cess, total | 10, 12, 13, 15 |
-| | 17(5), Eligible for ITC, its amount | 14, 15 |
-| | Rules across rows | 11, 12, 13, 15, 19 |
-| tool_order.md | Screens 1, 2 and 3 | 8 |
-| | Screen 4 | 9 |
-| | The tool's work, 1 to 8 | 4, 5, 10 to 15 |
-| | Screen 5: status, errors and wording | 15 |
-| | Screen 5: editing, adding rows, correcting | 16 |
-| | Screen 5: what is saved | 17 |
-| | Screen 6 | 18, 19 |
-| | Wording on the other screens | 8, 9, 18 |
-| GST_list.md | All | 2, 12, 13, 15 |
-| 17(5)_list.md | Matching and answers | 2, 14, 17 |
+| Rule file | Section | Step | Done |
+|---|---|---|---|
+| setup_rules.md | Client | 8 | ✓ |
+| | Claim period | 8 | ✓ |
+| | Every file | 4, 5, 6, 9 | ✓ |
+| | GSTR-2B | 4, 9 | ✓ |
+| | Purchase register | 5, 9, 11 | ✓ |
+| | Master | 6, 8, 17 | ✓ |
+| | 17(5) list | 8, 14, 17 | ✓ |
+| inward.md | Columns A to H, and U | 10, 15 | ✓ |
+| | HSN/SAC, Tax Rate, Category | 13, 15 | ✓ |
+| | Taxable Value, taxes, cess, total | 10, 12, 13, 15 | ✓ |
+| | 17(5), Eligible for ITC, its amount | 14, 15 | ✓ |
+| | Rules across rows | 11, 12, 13, 15, 19 | ✓ |
+| tool_order.md | Screens 1, 2 and 3 | 8 | ✓ |
+| | Screen 4 | 9 | ✓ |
+| | The tool's work, 1 to 8 | 4, 5, 10 to 15 | ✓ |
+| | Screen 5: status, errors and wording | 15 | ✓ |
+| | Screen 5: editing, adding rows, correcting | 16 | ✓ |
+| | Screen 5: what is saved | 17 | ✓ |
+| | Screen 6 | 18, 19 | ✓ |
+| | Wording on the other screens | 8, 9, 18 | ✓ |
+| GST_list.md | All | 2, 12, 13, 15 | ✓ |
+| 17(5)_list.md | Matching and answers | 2, 14, 17 | ✓ |
 
 ---
 
 ## 7. When the backend is finished
 
-1. Every line in section 6 is ticked.
-2. Every error and note has its tests, and all of them pass.
-3. March 2025 and November 2024 equal 2B.
-4. Our JSON is the same as the utility's for the same rows.
-5. The rule files and the code say the same thing.
-6. No client data is on GitHub.
+| # | Needed | Now |
+|---|---|---|
+| 1 | Every line in section 6 is ticked | ✓ |
+| 2 | Every error and note has its tests, and all of them pass | ✓ |
+| 3 | March 2025 and November 2024 equal 2B | ✓ |
+| 4 | Our JSON is the same as the utility's for the same rows | **You:** run the utility once in Excel. Its checks and layout, rewritten from its code, already pass |
+| 5 | The rule files and the code say the same thing | ✓ |
+| 6 | No client data is on GitHub | ✓ |
+| 7 | 25 rows of each kind are right | **You:** check them against the bills |
+
+**Speed,** measured with five people editing at once while another 10,000 rows were filled: 10,000 rows took about 5 seconds to fill, and the longest edit 0.3 seconds.
 
 **After that:** the screens, the one sign-in, putting the web app online, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.dates import today_in_india
 from app.core.finding import Finding, Refused, refuse_if
+from app.core.progress import Tell, tell_no_one
 from app.export.inward_json import as_entry, check_against_sheet
 from app.export.inward_summary import InwardSummary, summarise
 from app.export.json_file import Heading, make_statements
@@ -44,16 +45,20 @@ def create_files(
     reversals: Reversals,
     *,
     today: date | None = None,
+    tell: Tell = tell_no_one,
 ) -> list[ExportedFile]:
     """Makes the JSON, in more than one file if it's too long, and marks the claim Exported."""
     one_at_a_time(session, client)
     claim = get_draft(session, client, claim_id)
+    tell("Checking every row", 1, 3)
     _check_once_more(session, client, claim, today or today_in_india())
     summarise(session, claim)  # stops here if a difference from 2B can't be explained
 
+    tell("Writing the JSON", 2, 3)
     sheet = [i for i in load_sheet(session, claim).values() if not i.left_out]
     heading = Heading(client.gstin, claim.first, claim.last, reversals)
     statements = make_statements(heading, map(as_entry, sheet))
+    tell("Comparing it with the sheet", 3, 3)
     check_against_sheet(statements, sheet)
 
     for old in list_exported(session, claim):

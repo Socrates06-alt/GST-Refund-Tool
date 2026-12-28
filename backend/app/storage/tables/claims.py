@@ -6,7 +6,7 @@ from enum import StrEnum
 from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.dates import Month
+from app.core.dates import Month, write_months
 from app.storage.tables.base import Base, Editable, choice
 
 
@@ -46,6 +46,10 @@ class Claim(Editable, Base):
     @property
     def last(self) -> Month:
         return self.months[-1].month
+
+    @property
+    def title(self) -> str:
+        return write_months(self.first, self.last)
 
 
 class ClaimMonth(Base):

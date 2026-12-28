@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from app.core.dates import GST_START, Month, months_between
+from app.core.dates import GST_START, Month, months_between, write_months
 from app.core.finding import Finding
 
 FIRST_MONTH = Month.of(GST_START)
@@ -23,7 +23,7 @@ class Period:
         return self.first <= month <= self.last
 
     def __str__(self) -> str:
-        return str(self.first) if self.first == self.last else f"{self.first} to {self.last}"
+        return write_months(self.first, self.last)
 
 
 def usual_due_date(month: Month) -> date:

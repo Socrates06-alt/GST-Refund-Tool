@@ -1,0 +1,215 @@
+"""Screen 5, Review."""
+
+from enum import StrEnum
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.inward.review import actions
+from app.inward.review.change import Changed, undo
+from app.inward.review.columns import COLUMNS, DETAILS, OPTIONS, write_cell
+from app.inward.review.listing import PAGE, Filter, Shown, list_rows, open_review
+from app.inward.review.marks import Choice
+from app.storage.tables import Client
+from app.web.needs import Box
+from app.web.shapes import Seen
+
+router = APIRouter()
+
+Column = StrEnum("Column", {name: name for name in COLUMNS})
+
+
+class ColumnShape(BaseModel):
+    column: Column
+    name: str
+    options: tuple[str, ...]  # of its dropdown, if it has one
+    of_invoice: bool  # the same on every row of the invoice
+
+
+class MarkShape(BaseModel):
+    """An error or a grey note."""
+
+    name: str
+    line: str
+    field: str = ""
+    choices: list[Choice] = []
+    options: list[str] = []
+
+
+class RowShape(BaseModel):
+    """A cell of the invoice is changed with the invoice's version, and others with the row's."""
+
+    id: int
+    version: int
+    invoice_id: int
+    invoice_version: int
+    serial: int
+    status: str
+    more: int
+    left_out: bool
+    added: bool
+    cells: dict[Column, str]
+    errors: list[MarkShape]
+    notes: list[MarkShape]
+    choices: list[Choice]
+
+
+class PageShape(BaseModel):
+    rows: list[RowShape]
+    found: int
+    counts: dict[Filter, int]
+    last_change: int | None  # to undo
+
+
+class ChangedShape(PageShape):
+    """The rows to show again. Rows that are gone, or have moved, need the page again."""
+
+    invoices: list[int]
+    saved_in: list[str]
+    also_filled: int
+
+
+class Typed(Seen):
+    column: Column
+    typed: str
+
+
+class NewRow(BaseModel):
+    below: int | None = None
+
+
+class LeaveOut(Seen):
+    out: bool
+
+
+class Picked(Seen):
+    choice: Choice
+
+
+class Undo(BaseModel):
+    change: int
+
+
+def _cell(shown: Shown, name: str) -> str:
+    record = shown.invoice if name in DETAILS else shown.row
+    return record.unreadable.get(name) or write_cell(name, getattr(record, name))
+
+
+def _row(shown: Shown) -> RowShape:
+    return RowShape(
+        id=shown.row.id,
+        version=shown.row.version,
+        invoice_id=shown.invoice.id,
+        invoice_version=shown.invoice.version,
+        serial=shown.serial,
+        status=shown.status,
+        more=shown.more,
+        left_out=shown.invoice.left_out,
+        added=shown.row.added,
+        cells={name: _cell(shown, name) for name in COLUMNS},
+        errors=shown.errors,
+        notes=shown.notes,
+        choices=shown.choices,
+    )
+
+
+def _changed(
+    session: Session, client: Client, claim_id: int, changed: Changed | None
+) -> ChangedShape:
+    changed = changed or Changed(set())  # what was typed was already there
+    page = list_rows(session, client, claim_id, of=changed.invoices, limit=None)
+    return ChangedShape(
+        rows=map(_row, page.rows),
+        found=page.found,
+        counts=page.counts,
+        last_change=page.last_change,
+        invoices=sorted(changed.invoices),
+        saved_in=changed.saved_in,
+        also_filled=changed.also_filled,
+    )
+
+
+@router.get("/columns")
+def columns() -> list[ColumnShape]:
+    """The columns of 1A, in order."""
+    return [
+        ColumnShape(
+            column=column, name=name, options=OPTIONS.get(column, ()), of_invoice=column in DETAILS
+        )
+        for column, name in COLUMNS.items()
+    ]
+
+
+@router.post("/open", status_code=204)
+def check_again(box: Box, claim_id: int) -> None:
+    """When the screen opens, as the master may have changed since."""
+    with box() as (session, client):
+        open_review(session, client, claim_id)
+
+
+@router.get("/rows")
+def show(
+    box: Box,
+    claim_id: int,
+    only: Filter = Filter.ALL,
+    search: str = "",
+    start: int = Query(0, ge=0),
+    limit: int = Query(PAGE, ge=1, le=1000),
+) -> PageShape:
+    with box() as (session, client):
+        page = list_rows(
+            session, client, claim_id, only=only, search=search, start=start, limit=limit
+        )
+        return PageShape(
+            rows=map(_row, page.rows),
+            found=page.found,
+            counts=page.counts,
+            last_change=page.last_change,
+        )
+
+
+@router.patch("/rows/{row_id}")
+def change(box: Box, claim_id: int, row_id: int, cell: Typed) -> ChangedShape:
+    with box() as (session, client):
+        changed = actions.change_cell(
+            session, client, claim_id, row_id, cell.seen, cell.column.value, cell.typed
+        )
+        return _changed(session, client, claim_id, changed)
+
+
+@router.post("/rows", status_code=201)
+def add_row(box: Box, claim_id: int, new: NewRow) -> ChangedShape:
+    with box() as (session, client):
+        changed = actions.add_row(session, client, claim_id, new.below)
+        return _changed(session, client, claim_id, changed)
+
+
+@router.delete("/rows/{row_id}")
+def remove_row(box: Box, claim_id: int, row_id: int, seen: int) -> ChangedShape:
+    with box() as (session, client):
+        changed = actions.remove_row(session, client, claim_id, row_id, seen)
+        return _changed(session, client, claim_id, changed)
+
+
+@router.post("/invoices/{invoice_id}/left-out")
+def leave_out(box: Box, claim_id: int, invoice_id: int, invoice: LeaveOut) -> ChangedShape:
+    with box() as (session, client):
+        changed = actions.leave_out(
+            session, client, claim_id, invoice_id, invoice.seen, out=invoice.out
+        )
+        return _changed(session, client, claim_id, changed)
+
+
+@router.post("/invoices/{invoice_id}/choice")
+def choose(box: Box, claim_id: int, invoice_id: int, picked: Picked) -> ChangedShape:
+    with box() as (session, client):
+        changed = actions.choose(session, client, claim_id, invoice_id, picked.seen, picked.choice)
+        return _changed(session, client, claim_id, changed)
+
+
+@router.post("/undo")
+def undo_last(box: Box, claim_id: int, last: Undo) -> ChangedShape:
+    with box() as (session, client):
+        changed = undo(session, client, claim_id, last.change)
+        return _changed(session, client, claim_id, changed)

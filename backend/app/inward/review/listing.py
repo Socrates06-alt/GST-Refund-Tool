@@ -1,6 +1,6 @@
 """The sheet as it's shown: rows with their Sr. No. and status, filters, search and counts."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -67,8 +67,10 @@ def list_rows(
     only: Filter = Filter.ALL,
     search: str = "",
     start: int = 0,
-    limit: int = PAGE,
+    limit: int | None = PAGE,
+    of: Collection[int] | None = None,
 ) -> Page:
+    """One page of the sheet, or only the rows of some invoices, such as after a change."""
     claim = get_own(session, Claim, client.id, claim_id)
     # Rows are numbered over the whole claim, whatever is filtered
     order = (InwardInvoice.position, InwardRow.position)
@@ -84,6 +86,8 @@ def list_rows(
         .join(numbered, numbered.c.id == InwardRow.id)
         .where(*_FILTERS[only], *_matches(search))
     )
+    if of is not None:
+        query = query.where(InwardInvoice.id.in_(of))
     found = session.scalar(select(func.count()).select_from(query.subquery()))
     page = session.execute(
         query.order_by(numbered.c.serial)

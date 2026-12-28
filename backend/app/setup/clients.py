@@ -1,6 +1,6 @@
 """Screen 1, Clients."""
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -9,6 +9,7 @@ from app.core.finding import Finding, Refused, refuse_if
 from app.core.gstin import check_gstin, clean_gstin
 from app.core.problems import Problem
 from app.core.text import clean_text
+from app.storage.records import NotFound
 from app.storage.tables import Claim, ClaimMonth, Client, Filing
 
 _GSTIN_FINDINGS = {
@@ -54,8 +55,18 @@ def _already_added(client: Client) -> Finding:
     return Finding("Already added", f"Open {client.name} from the list", "gstin")
 
 
-def list_clients(session: Session) -> list[tuple[Client, Claim | None]]:
-    """Every client by name, with their latest claim."""
+def get_client(session: Session, client_id: int) -> Client:
+    client = session.get(Client, client_id)
+    if client is None:
+        raise NotFound
+    return client
+
+
+def list_clients(session: Session, search: str = "") -> list[tuple[Client, Claim | None]]:
+    """Every client by name, with their latest claim. A search looks in the name and GSTIN."""
+    text = clean_text(search)
+    columns = (Client.name, Client.gstin)
+    wanted = or_(*(column.icontains(text, autoescape=True) for column in columns))
     latest = (
         select(ClaimMonth.client_id, ClaimMonth.claim_id)
         .ext(distinct_on(ClaimMonth.client_id))
@@ -66,6 +77,7 @@ def list_clients(session: Session) -> list[tuple[Client, Claim | None]]:
         select(Client, Claim)
         .outerjoin(latest, latest.c.client_id == Client.id)
         .outerjoin(Claim, Claim.id == latest.c.claim_id)
+        .where(wanted)
         .order_by(Client.name, Client.id)
     )
     return [(client, claim) for client, claim in rows]

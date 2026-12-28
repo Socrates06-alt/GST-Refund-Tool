@@ -15,7 +15,7 @@ from app.inward.review.sheet import ADDED
 from app.inward.review.store import load_sheet
 from app.inward.rows import Master
 from app.setup.master import usable_master
-from app.storage.tables import Claim, ClaimMonth, Client, InwardInvoice, InwardRow
+from app.storage.tables import Claim, Client, InwardInvoice, InwardRow
 
 
 def recheck(
@@ -114,17 +114,8 @@ def _find_others(
 
 
 def _claim_names(session: Session, ids: Collection[int]) -> dict[int, str]:
-    """Such as "February 2025", or "January 2025 to March 2025"."""
-    if not ids:
-        return {}
-    months = defaultdict(list)
-    query = select(ClaimMonth).where(ClaimMonth.claim_id.in_(ids)).order_by(ClaimMonth.month)
-    for month in session.scalars(query):
-        months[month.claim_id].append(str(month.month))
-    return {
-        claim_id: " to ".join(dict.fromkeys((names[0], names[-1])))
-        for claim_id, names in months.items()
-    }
+    claims = session.scalars(select(Claim).where(Claim.id.in_(ids))) if ids else ()
+    return {claim.id: claim.title for claim in claims}
 
 
 def _to_saved(mark: object) -> dict:

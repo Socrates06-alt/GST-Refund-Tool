@@ -14,12 +14,13 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/inward` | Fills the inward side of 1A, one file for each step. Only `claim.py` reads or saves anything |
 | `app/inward/review` | The Review screen: checking (`check_…`), what follows from an edit (`edit`), the client's actions with Undo (`actions`, `change`) and the sheet as shown (`listing`) |
 | `app/export` | The Export screen: the last check, the summary and the JSON (`json_file` is for both sides) |
+| `app/web` | The link to the screens. `routes` has one file for each screen, and `worker` does the long work in the background |
 | `tests` | Tests, in the same folders as `app` |
 | `tests/samples` | Makes made-up 2B, register and master files |
 
-The folders still to come, including outward, are in [plan.md](../plan.md#folders).
+Outward comes later, beside inward. All the folders are in [plan.md](../plan.md#folders).
 
-**Which folder may use which:** `core` uses nothing else. `lists` and `readers` use only `core`. `storage` uses `core` and `lists`. `setup` uses all four, and `inward` uses `setup`. Outward will do the same, and the two never use each other. `export` uses them both.
+**Which folder may use which:** `core` uses nothing else. `lists` and `readers` use only `core`. `storage` uses `core` and `lists`. `setup` uses all four, and `inward` uses `setup`. Outward will do the same, and the two never use each other. `export` uses them both, and `web` uses everything. No other folder uses `web`.
 
 ## Set up
 
@@ -39,6 +40,12 @@ export TEST_DATABASE_URL=postgresql+psycopg://user:password@localhost/gst_test
 
 ```bash
 pytest
+```
+
+To see how long 10,000 rows take with five people at once, on the same test database:
+
+```bash
+python -m tests.speed
 ```
 
 ## See the made-up files in Excel
@@ -61,6 +68,24 @@ Make the tables, or bring them up to date:
 ```bash
 alembic upgrade head
 ```
+
+Start the web app:
+
+```bash
+uvicorn --factory app.web.app:from_settings
+```
+
+And beside it, the worker that reads files, fills 1A and makes the JSON. More than one can run at once:
+
+```bash
+python -m app.web.worker
+```
+
+Every request the screens can make is then listed at `http://127.0.0.1:8000/docs`.
+
+**There's no sign-in yet.** Whoever can open the address can see everything, so only made-up data goes online.
+
+If something breaks, the client sees a number, and the details are in the `failures` table under it.
 
 Back up everything:
 

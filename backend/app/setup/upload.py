@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.dates import Month, financial_year
 from app.core.file_kind import FileKind
 from app.core.finding import Finding
+from app.core.progress import Tell, tell_no_one
 from app.core.text import clean_text
 from app.readers.errors import FileError
 from app.readers.gstr_2b import read_gstr_2b
@@ -33,17 +34,20 @@ def add_file(
     kind: FileKind,
     name: str,
     content: bytes,
+    tell: Tell = tell_no_one,
 ) -> ClaimFile:
     """Saves a file and its rows. One that can't be read is kept too, to show its error."""
     claim = get_draft(session, client, claim_id)
     claim.needs_filling = True
     file = ClaimFile(claim_id=claim.id, kind=kind, name=clean_text(name))
     file.stored_as = store.add(session, content)
+    tell("Reading the file", 1, 2)
     try:
         rows = _READERS[kind](file, content)
     except FileError as error:
         file.error_name, file.error_line = error.finding.name, error.finding.line
         rows = []
+    tell("Saving the rows", 2, 2)
     session.add(file)
     session.flush()
     if rows:
