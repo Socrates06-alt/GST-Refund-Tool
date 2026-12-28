@@ -33,7 +33,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 
 ## Screen 1: Clients
 
-Add any number of clients, by GST name and GSTIN.
+Add any number of clients, by GST name, GSTIN and how they file returns (monthly or quarterly).
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -107,7 +107,7 @@ Months claimed before using this tool can be entered here, so the tool can catch
 
 ## Screen 3: New claim
 
-Pick the From and To months. For one month, both are the same. A claim can cover several months and cross financial years.
+Click a month. For several months, click the first and then the last. Months that can't be claimed are greyed out, and clicking one shows why. A claim can cover several months and cross financial years.
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -537,6 +537,56 @@ Saved only **after the recheck**, when the entry has no error:
 - 2B dates the register doesn't cover
 - Rows in other 2B sheets, which aren't used, including any that amend a document in this claim
 - Unreadable cells counted as blank
+
+---
+
+## Wording on the other screens
+The wording on every screen except Review, which has [its own list](#what-the-client-reads). Names, months, GSTINs and numbers are examples.
+
+| Screen | Name | Line |
+|---|---|---|
+| Clients | Name missing | Type the GST name |
+| Clients | GSTIN missing | Type all 15 characters |
+| Clients | GSTIN invalid | It must look like 32AAAAA0001A1Z5 |
+| Clients | GSTIN mistyped | Check it with the GST certificate |
+| Clients | Already added | Open Sample Exports from the list |
+| Clients | Can't be added yet | Only monthly filers for now |
+| Master | Can't read the file | Upload an Excel file that isn't locked |
+| Master | Columns missing | HSN and Category are missing |
+| Master | GSTIN missing | Type the supplier's GSTIN |
+| Master | GSTIN invalid | Check it with the bill |
+| Master | Client's own GSTIN | Type the supplier's GSTIN instead |
+| Master | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
+| Master | Category missing | Pick Inputs or Capital Goods. For SAC 99: Pick Input Services |
+| Master | Wrong category | SAC 99 is always Input Services. For goods: Goods can't be Input Services |
+| Master | Two categories | This supplier and HSN is listed twice |
+| 17(5) list | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
+| 17(5) list | Answer missing | Pick No, Yes or Partially |
+| 17(5) list | Already in the list | Edit the other row instead |
+| Earlier claims | Month missing | Pick both months |
+| Earlier claims | Months are reversed | From must come before To |
+| Earlier claims | Before GST | It can't be before July 2017 |
+| Earlier claims | Future month | This month hasn't come yet |
+| Earlier claims | Already claimed | In the claim for February 2025 |
+| New claim | Before GST | It can't be before July 2017 |
+| New claim | Future month | This month hasn't come yet |
+| New claim | Already claimed | January 2025 is in the claim for November 2024 to January 2025 |
+| New claim | Too early | A later month is already filed |
+| New claim | Due date missing | Pick the 3B due date |
+| New claim | Time limit over | More than 2 years from the 3B due date |
+| Upload | Can't read the file | Upload an Excel file that isn't locked |
+| Upload | Sheet missing, Columns missing | B2B sheet is missing. Upload the full file |
+| Upload | 2B missing | Upload March 2025 |
+| Upload | Uploaded twice (2B) | Remove one March 2025 file |
+| Upload | Outside the claim | This is February 2025's 2B. Upload March 2025 |
+| Upload | Can't tell the month | Upload the 2B as downloaded from the portal |
+| Upload | Another GSTIN | This 2B is for 29AAAAA0002A1Z5. Upload this client's |
+| Upload | Wrong month | It has a bill dated 05-04-2025, after March 2025 |
+| Upload | Final 2B not ticked | Tick it, or upload the final 2B |
+| Upload | Uploaded twice (register) | Remove one, or its items will double |
+| Upload | Client not ticked | Tick it, or remove the register |
+| Export | Errors still open | Go back to Review and correct 3 rows |
+| Export | Nothing to export | Every invoice was left out |
 
 ---
 
