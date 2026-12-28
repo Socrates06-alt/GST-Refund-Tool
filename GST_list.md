@@ -8,7 +8,7 @@ Rates are the total: IGST, or CGST + SGST. Cess isn't included.
 
 ## How it's used
 
-1. The tool takes the rate from the register, or calculates it from 2B.
+1. The tool takes the rate from the register, or calculates it from 2B. If the two agree on the value but not the tax, 2B's rate is used.
 2. It looks for that rate below, for the document's date.
 3. **Main rate** for that date → accepted.
 4. **Special rate** for that date → accepted only if the row's HSN fits. Otherwise it's shown in the review, as it may be a mixed invoice.

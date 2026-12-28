@@ -205,14 +205,28 @@ The tool does all of this by itself, without stopping.
 - If no register was uploaded, every invoice uses 2B and the master, and "Not in the register" isn't shown.
 
 ### 4. Compare the totals
-The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are ignored. A bigger one goes to the review as "Items don't add up to 2B".
+The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are ignored.
+
+**If only the tax differs, use 2B's rate.** This applies when:
+1. The invoice is in the register.
+2. The values agree, within ₹1.
+3. 2B's tax works out to a rate in the [GST list](GST_list.md) for that date.
+
+The tool then puts 2B's rate on every item and works out each item's tax from it, so the invoice equals 2B.
+
+| Register shows | Client |
+|---|---|
+| One rate, for one or many items | Nothing. The change is listed in the export summary |
+| Different rates | Checks the bill once, in the review. Can be left if right |
+
+**Any other difference** goes to the review as "Items don't add up to 2B".
 
 ### 5. HSN, rate and category
 
 | Field | 1st | 2nd | Otherwise |
 |---|---|---|---|
 | **HSN/SAC** | Register, for each item | Master, if the supplier has only one HSN | Blank |
-| **Tax Rate** | Register: IGST %, or CGST % + SGST % when equal | Calculated: tax ÷ taxable value, without cess | Blank |
+| **Tax Rate** | Register: IGST %, or CGST % + SGST % when equal. If only the tax differs from 2B, 2B's rate (step 4) | Calculated: tax ÷ taxable value, without cess | Blank |
 | **Category** | SAC 99 → Input Services | Master, by Supplier GSTIN + HSN | Blank. Never guessed for goods |
 
 **The rate is calculated when:**
@@ -230,7 +244,7 @@ Items of one invoice with the same HSN, rate and category become one row.
 | | One row | Split into rows |
 |---|---|---|
 | Taxable Value | 2B | Register Amount |
-| IGST, or CGST and SGST | 2B | Register |
+| IGST, or CGST and SGST | 2B | Register, or value × 2B's rate if step 4 changed it |
 | Cess | 2B | 2B, on the item the client picks |
 
 - Split rows must add up to 2B. Small rounding differences go to the largest row.
@@ -292,6 +306,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it | Yes |
 | | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | **Mixed:** enters the items. **Odd:** keeps or corrects it | Can be left |
 | | Unusual rate, one item | Register item's rate isn't in the [GST list](GST_list.md) for that date, or is a special rate that doesn't fit the HSN | Keeps or corrects it | Can be left |
+| | 2B's rate used | Only the tax differed, and the register shows different rates for the items | Checks the rate with the bill | Can be left |
 | | CGST % and SGST % differ | In the register | Checks the calculated rate | Can be left |
 | **Category** | Missing | Goods, and supplier + HSN isn't in the master | Picks it | Yes |
 | | Doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Corrects it | Yes |
@@ -320,7 +335,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | Error | When | Client does | Must fix |
 |---|---|---|---|
 | Not in the register | No match was found | Types only the blank cells, in the sheet itself. See [Invoice not in the register](#invoice-not-in-the-register) | Only its blank cells |
-| Items don't add up to 2B | Value or taxes differ by more than ₹1 | Adds, removes or changes items until they match, or leaves the invoice out | Yes |
+| Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out | Yes |
 | Same invoice twice in 2B | Same GSTIN, document type, number and financial year comes twice, even in two months. It isn't merged, as that would double the ITC | Leaves out one | Yes |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one | Yes |
 | Details differ | Rows of one invoice have a different supply type, name, date or 2B period. Shouldn't happen; checked for safety | Corrects the wrong one | Yes |
@@ -409,6 +424,7 @@ Saved only **after the recheck**, when the entry has no error:
 **Summary (only to read):**
 - Totals, with invoices and debit notes added and credit notes subtracted
 - Invoices left out by the client
+- Rates changed to 2B's, with the old and new rate
 - In the register but not in 2B
 - 2B dates the register doesn't cover
 - Rows in other 2B sheets, which aren't used, including any that amend a document in this claim
