@@ -20,7 +20,7 @@ Checked on each **row's** final HSN, whether it came from the register, the mast
 - If the HSN is short and several codes start with it, the tool asks and shows all of them. For example, 9971 matches 997132, 997133, 997134 and 997135.
 
 **The answer**
-- Asked once per HSN for each client, then saved in the client's 17(5) list and used in later claims.
+- Asked once per HSN for each client. After the recheck, it's saved in the client's 17(5) list and used in later claims.
 - Any single row can be changed, as the same item may be used differently. That doesn't change the saved answer.
 - For Partially, only the answer is saved. The amount is typed on each row.
 - If the HSN changes, the check runs again.

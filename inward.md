@@ -43,12 +43,14 @@ The tool uses these rules twice: first to fill the rows, then to check them. Any
 
 **Eligible for ITC:** if 2B says No, it's No and the amount is 0, whatever the 17(5) answer. That isn't a disagreement.
 
+**New entries:** when the client types a new HSN or category, or answers 17(5), the row is rechecked. If it passes, the supplier + HSN and category are added to the master, and the 17(5) answer to the client's 17(5) list.
+
 ## 2. Rules across rows
 
 | Rule | What it means | Result |
 |---|---|---|
 | Same document | Rows with the same GSTIN, document type, document number and financial year are one document. | Tool groups them |
-| In the register | Each 2B invoice is looked up in the register. If it isn't found, the client adds a register, links it, enters the items, continues without it, or leaves it out. Not asked if no register was uploaded. | Must fix |
+| In the register | Each 2B invoice is looked up in the register. If it isn't found, the tool fills what it can from 2B and the master, and the client types only the blank cells in the sheet itself. | Must fix only the blank cells |
 | Items add up to 2B | The items' taxable value and taxes must equal 2B, within ₹1. Small rounding differences go to the largest row. | Must fix |
 | One row per HSN, rate and category | Items of one document with the same HSN/SAC, tax rate and category go into one row, even after an edit. | Tool merges them |
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Must fix |

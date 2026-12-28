@@ -53,7 +53,7 @@ Each client has three parts.
 Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 
 - Upload it, or add and edit rows by hand. It can also start empty.
-- New suppliers, HSNs and categories entered in the review are added here.
+- New suppliers, HSNs and categories entered in the review are added here, once they pass the recheck.
 - Rows with an error aren't used until they're corrected. The other rows are used.
 - The same row repeated is kept once.
 
@@ -68,7 +68,7 @@ Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 | 7 | Two categories | Same supplier + HSN has different categories | Keeps one |
 
 ### 17(5) list
-Shows only the HSNs **found in this client's claims**, with their answers. It starts empty. The tool's built-in list isn't shown here.
+Shows only the HSNs **found in this client's claims**, with their answers. It starts empty. New ones answered in the review are added once they pass the recheck. The tool's built-in list isn't shown here.
 
 Columns: HSN/SAC, Item, 17(5) answer, First found in.
 
@@ -198,7 +198,7 @@ The tool does all of this by itself, without stopping.
 |---|---|---|
 | **Matched** | Same key, or the number differs only in symbols, spaces, capitals or leading zeros and the totals agree | Uses the register's items |
 | **Close match** | Same GSTIN and amounts, but a different number, and only one such entry | Uses the register's items, and shows it in the review |
-| **Not in the register** | Neither | Uses the master, and shows it in the review |
+| **Not in the register** | Neither | Fills what it can from 2B and the master. The client types the rest in the sheet |
 
 - 1A always uses 2B's invoice number.
 - If no register was uploaded, every invoice uses 2B and the master, and "Not in the register" isn't shown.
@@ -318,7 +318,7 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 
 | Error | When | Client does | Must fix |
 |---|---|---|---|
-| Not in the register | No match was found | Adds another register, links it by hand, enters the items, continues without the register, or leaves it out. Can be done for many invoices together | Yes, pick one |
+| Not in the register | No match was found | Types only the blank cells, in the sheet itself. See [Invoice not in the register](#invoice-not-in-the-register) | Only its blank cells |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1 | Adds, removes or changes items until they match, or leaves the invoice out | Yes |
 | Same invoice twice in 2B | Same GSTIN, document type, number and financial year comes twice, even in two months. It isn't merged, as that would double the ITC | Leaves out one | Yes |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one | Yes |
@@ -326,6 +326,28 @@ One sheet with the 1A columns and filters. Everything to **check, and correct if
 | Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one | Yes |
 
 An error between two invoices shows on **both**, with the row it clashes with.
+
+### Invoice not in the register
+The client fills it **in the sheet itself**, and only what's needed:
+
+| Field | Tool fills | Client types or picks |
+|---|---|---|
+| Supplier, number, date, value and taxes | From 2B | Nothing |
+| HSN/SAC | From the master, if the supplier has only one | If blank |
+| Tax Rate | Calculated from 2B | Only if it's blank or wrong |
+| Category | SAC 99, or from the master | If blank |
+| ITC Not Available u/s 17(5) | Saved answer, or No if the HSN isn't on either list | If it asks |
+
+Then:
+1. The tool rechecks the row by the same rules.
+2. If it passes, a new supplier + HSN and its category are added to the **master**, and a new 17(5) answer to the client's **17(5) list**.
+3. If it doesn't pass, the error stays on the cell and nothing is saved.
+
+There's nothing to choose first. These are optional:
+- **Add another register**, if many invoices are missing.
+- **Link by hand** to a register entry.
+- **Several items**, if the invoice has more than one HSN or rate. This opens the side panel, as one row has to become several.
+- **Leave out** the invoice.
 
 ### Errors in the side panel
 It opens for a mixed invoice, when items don't add up, or when linking to the register by hand.
@@ -349,8 +371,17 @@ It can't be saved until these are cleared. For items entered by hand, the tool c
 - **17(5):** any row can be changed, such as when the same item is used differently. That doesn't change the saved answer. CSR, personal use and gifts are marked **Yes** here, as the HSN can't show them.
 
 ### What is saved
-- HSN and category → the client's master, and filled on other rows with the same supplier + HSN.
-- 17(5) answer → the client's 17(5) list, and filled on other rows with the same HSN. For Partially, only the answer is saved, not the amount.
+Saved only **after the recheck**, when the entry has no error:
+
+| Entry | Saved in | Also filled on |
+|---|---|---|
+| New supplier + HSN, with its category | The client's master | Other rows with the same supplier + HSN |
+| 17(5) answer for an HSN the tool asked about | The client's 17(5) list | Other rows with the same HSN |
+
+- The supplier's GSTIN and name come from 2B.
+- If the category is still blank, the HSN waits and isn't added to the master yet.
+- For Partially, only the answer is saved, not the amount.
+- An HSN that's not on the built-in list is No, so it isn't added to the 17(5) list.
 
 ### After every change
 - The rules run again on that invoice, and on any invoice it clashes with.

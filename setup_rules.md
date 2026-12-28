@@ -61,7 +61,7 @@ Screen: [Upload](tool_order.md#screen-4-upload)
 ### Purchase register
 Screen: [Upload](tool_order.md#screen-4-upload)
 
-1. It's optional. Without one, every invoice uses 2B and the master, and you enter the rest.
+1. It's optional. Without one, every invoice uses 2B and the master, and you type only what's blank, in the review sheet.
 2. Several registers can be uploaded, including nearby months, because an invoice can be booked in a different month from its 2B.
 3. The same register can't be uploaded twice, as that would double its items.
 4. You tick that the register belongs to this client. It has only the supplier's GSTIN, so the tool can't check this.
@@ -74,7 +74,7 @@ Screen: [Client box](tool_order.md#master). Columns: Supplier GSTIN, Supplier Na
 2. Key = Supplier GSTIN + HSN, because the same client may buy the same HSN for different uses from different suppliers.
 3. The client or CA decides once, and it's saved and reused every month.
 4. The tool never guesses the category of goods. SAC 99 is always Input Services.
-5. If a supplier + HSN isn't in the master, the client enters the category in the review, and it's added to the master.
+5. If a supplier + HSN isn't in the master, the client enters it in the review sheet. It's rechecked, and added to the master if it passes.
 6. Rows can be added or edited by hand. Claims already exported or filed don't change.
 7. Supplier GSTIN must be valid and not the client's own. HSN must be 4, 6 or 8 digits.
 8. Category must be Inputs, Input Services or Capital Goods, and must fit the HSN. Blocked ITC isn't entered here; it's handled under 17(5).
@@ -85,7 +85,7 @@ Screen: [Client box](tool_order.md#175-list)
 
 1. The tool has a [built-in list](17%285%29_list.md) of HSNs to ask about. It isn't shown to the client.
 2. The client box shows only the HSNs found in this client's claims, with their answers. It starts empty.
-3. Each HSN is asked once for each client, and the answer is reused in later claims.
+3. Each HSN is asked once for each client. The answer is added here after the recheck, and reused in later claims.
 4. The client can change an answer, or add or remove an HSN. Claims already exported or filed don't change.
 5. Each HSN is listed only once, must be 4, 6 or 8 digits, and needs an answer: No, Yes or Partially.
 
