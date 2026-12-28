@@ -28,7 +28,7 @@ python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
 
 ## Test
 
-The tests need an empty PostgreSQL database (version 16 or later), and its programs `pg_dump` and `pg_restore`. **Everything in that database is deleted,** so keep one only for tests.
+The tests need an empty PostgreSQL database (version 16 or later), and its programs `pg_dump` and `pg_restore` in the same version as the database. **Everything in that database is deleted,** so keep one only for tests.
 
 ```bash
 export TEST_DATABASE_URL=postgresql+psycopg://user:password@localhost/gst_test
