@@ -1,11 +1,15 @@
 # Setup rules (Statement 1A)
 
-Everything needed before the tool starts filling 1A. The filling steps are in [tool_order.md](tool_order.md), and the rules for each inward column are in [inward.md](inward.md).
+Everything needed before the tool starts filling 1A.
 
-**Error** = stops the export. **Warning** = client only needs to look.
+- The screens, and every error on them: [tool_order.md](tool_order.md)
+- Rules for each inward column: [inward.md](inward.md)
+- HSNs to ask about under 17(5): [17(5)_list.md](17%285%29_list.md)
+
+Each setup error appears only on the screen where it's fixed, and must be fixed there. None of them reach the review.
 
 - [1. Common rules](#1-common-rules): whole 1A, inward and outward
-- [2. Inward setup](#2-inward-setup): 2B, purchase register and master
+- [2. Inward setup](#2-inward-setup): 2B, purchase register, master and 17(5) list
 - [3. Parked](#3-parked)
 
 ## 1. Common rules
@@ -13,11 +17,18 @@ Everything needed before the tool starts filling 1A. The filling steps are in [t
 These apply to the whole claim, both inward and outward.
 
 ### Client
-1. Monthly filers only.
-2. The client's GSTIN is required and must be in a valid format.
+Screen: [Clients](tool_order.md#screen-1-clients)
+
+1. Any number of clients can be added, by GST name and GSTIN.
+2. The GST name is required.
+3. The GSTIN is required, must be in a valid format, and its check digit must match.
+4. The same GSTIN can't be added twice.
+5. Monthly filers only.
 
 ### Claim period
-1. You pick a From and a To month (mmyyyy). For one month, both are the same.
+Screen: [New claim](tool_order.md#screen-3-new-claim)
+
+1. You pick a From and a To month. For one month, both are the same. 1A shows them as mmyyyy.
 2. From must be on or before To, not before July 2017. Neither can be a future month.
 3. The months must be continuous. A claim can cross financial years.
 4. A month can be in only one claim.
@@ -25,42 +36,60 @@ These apply to the whole claim, both inward and outward.
 6. You can skip months, but a skipped month can't be claimed once a later one is filed. *(To be confirmed on the GST portal.)*
 7. Time limit: 2 years from each month's 3B due date (the 20th of the next month by default, and you can change it).
 
-Rules 4, 5 and 6 need each client's past claims to be saved.
+Rules 4, 5 and 6 need each client's past claims. The tool saves its own claims as Draft, Exported or Filed. Months claimed before using the tool are entered in the [client box](tool_order.md#claims).
 
 ### Every file
-1. Every file must be readable and have the expected columns.
-2. Unreadable cells count as blank, and one card lists them. They're never skipped silently.
+1. Every file must be readable and have the expected sheets and columns.
+2. A file with a problem isn't used until it's replaced or removed.
+3. Unreadable cells count as blank and are listed in the export summary. They're never skipped silently. If the field is required, the blank also appears in the review.
 
 ## 2. Inward setup
 
 These apply only to inward.
 
 ### GSTR-2B
+Screen: [Upload](tool_order.md#screen-4-upload)
+
 1. Every month in the claim needs one 2B.
 2. No 2B from outside the period, and no month uploaded twice.
 3. Every 2B must have the client's GSTIN.
-4. A 2B holding a document dated after its month is refused (the wrong month was picked).
-5. From Oct 2024, you're asked whether the 2B is the final one, made after the IMS actions, not the draft.
-6. Only the B2B and B2B-CDNR sheets are used. Rows in the other sheets are left out and listed, with a warning if one amends a document in this claim.
+4. The 2B's Tax Period and Financial Year must be readable.
+5. A 2B holding a document dated after its month is refused (the wrong month was picked).
+6. From Oct 2024, you tick that the 2B is the final one, made after the IMS actions, not the draft.
+7. Only the B2B and B2B-CDNR sheets are used. Rows in the other sheets are left out and listed in the export summary, including any that amend a document in this claim.
 
 ### Purchase register
-1. No purchase register: every invoice falls back to the master or to you.
-2. If the register doesn't cover some 2B dates, you get a warning.
-3. Several registers can be uploaded, including nearby months, because an invoice can be booked in a different month from its 2B.
-4. You confirm the register belongs to the right client. It has only the supplier's GSTIN, so the tool can't check this.
+Screen: [Upload](tool_order.md#screen-4-upload)
+
+1. It's optional. Without one, every invoice uses 2B and the master, and you enter the rest.
+2. Several registers can be uploaded, including nearby months, because an invoice can be booked in a different month from its 2B.
+3. The same register can't be uploaded twice, as that would double its items.
+4. You tick that the register belongs to this client. It has only the supplier's GSTIN, so the tool can't check this.
+5. If the register doesn't cover some 2B dates, they're listed in the export summary.
 
 ### Master
-Columns: Supplier GSTIN, Supplier Name, HSN, Category.
+Screen: [Client box](tool_order.md#master). Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 
-1. One master per client.
+1. One master per client. It's uploaded in the client box, not with each claim, and can also start empty.
 2. Key = Supplier GSTIN + HSN, because the same client may buy the same HSN for different uses from different suppliers.
 3. The client or CA decides once, and it's saved and reused every month.
 4. The tool never guesses the category of goods. SAC 99 is always Input Services.
-5. If a supplier + HSN isn't in the master, the client enters the category in the tool, and it's saved for later use.
-6. Category must be Inputs, Input Services or Capital Goods. Blocked ITC isn't entered here; it's handled under 17(5).
-7. The same supplier + HSN listed twice with different categories is an error.
+5. If a supplier + HSN isn't in the master, the client enters the category in the review, and it's added to the master.
+6. Rows can be added or edited by hand. Claims already exported or filed don't change.
+7. Supplier GSTIN must be valid and not the client's own. HSN must be 4, 6 or 8 digits.
+8. Category must be Inputs, Input Services or Capital Goods, and must fit the HSN. Blocked ITC isn't entered here; it's handled under 17(5).
+9. The same supplier + HSN listed twice with different categories must be fixed.
+
+### 17(5) list
+Screen: [Client box](tool_order.md#175-list)
+
+1. The tool has a [built-in list](17%285%29_list.md) of HSNs to ask about. It isn't shown to the client.
+2. The client box shows only the HSNs found in this client's claims, with their answers. It starts empty.
+3. Each HSN is asked once for each client, and the answer is reused in later claims.
+4. The client can change an answer, or add or remove an HSN. Claims already exported or filed don't change.
+5. Each HSN is listed only once, must be 4, 6 or 8 digits, and needs an answer: No, Yes or Partially.
 
 ## 3. Parked
 
 - **3B rules:** to be added at the end.
-- **Outward setup:** to be added when outward starts.
+- **Outward setup and sales register:** to be added when outward starts.

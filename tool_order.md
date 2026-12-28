@@ -1,284 +1,393 @@
 # Unified order (Statement 1A)
 
-The order in which the tool fills 1A. It covers **inward** for now (2B sheets B2B and B2B-CDNR). Outward will be added later.
+How the tool works, screen by screen. It covers **inward** for now (2B sheets B2B and B2B-CDNR) and monthly filers only. Outward will be added later.
 
-- Rules for each column, A to U: [inward.md](inward.md)
+- Rules for each 1A column: [inward.md](inward.md)
 - Setup rules in full: [setup_rules.md](setup_rules.md)
+- HSNs to ask about under 17(5): [17(5)_list.md](17%285%29_list.md)
 
-| Status | Stops the export? | Client must |
-|---|---|---|
-| **Error** | Yes | Fix it |
-| **To confirm** | Yes | Check and answer. The answer is saved and not asked again |
-| **Warning** | No | Only look |
+## The flow
 
-Every case is listed in [All cases](#all-cases).
+| | Screen | What happens | Errors shown there |
+|---|---|---|---|
+| 1 | [Clients](#screen-1-clients) | Add clients | Client details |
+| 2 | [Client box](#screen-2-client-box) | Master, 17(5) list and claims of one client | Master and 17(5) entries |
+| 3 | [New claim](#screen-3-new-claim) | Pick the months | Claim period |
+| 4 | [Upload](#screen-4-upload) | Upload the claim's files | Files |
+| – | [Tool's work](#the-tools-work) | Read, match, fill and check. No screen, no questions | – |
+| 5 | [Review](#screen-5-review) | Check, and correct if needed | Invoices and rows |
+| 6 | [Export](#screen-6-export) | Create the JSON | Export |
 
-## Inward
+## Main rules
 
-### Step 1: Setup
+1. **Each error appears only on the screen where it's fixed.** File errors never reach the review.
+2. **2B is the base.** Only invoices in 2B go into 1A.
+3. **One set of rules, used twice:** first to fill the rows, then to check them.
+4. **Nothing is hidden.** Whatever the tool can't fill or isn't sure of appears in the review.
+5. **Must fix** stops the client from going ahead. **Can be left** means the client may leave it if it's right.
 
-| What | In brief | Full rules |
-|---|---|---|
-| Client and claim period | GSTIN, From and To months | [Common rules](setup_rules.md#1-common-rules) |
-| GSTR-2B | One for each month in the claim | [GSTR-2B](setup_rules.md#gstr-2b) |
-| Purchase register | One or more, optional | [Purchase register](setup_rules.md#purchase-register) |
-| Master | One per client, saved and reused | [Master](setup_rules.md#master) |
+---
 
-### Step 2: Start with 2B
-Take each invoice or note and fill:
+## Screen 1: Clients
 
-| 1A field | From 2B | Rule | Error if | To confirm if |
+Add any number of clients, by GST name and GSTIN.
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 1 | Name missing | Blank | Types it |
+| 2 | GSTIN missing | Blank | Types it |
+| 3 | GSTIN invalid | Wrong format | Corrects it |
+| 4 | GSTIN mistyped | Check digit doesn't match | Corrects it |
+| 5 | Client already added | Same GSTIN is in the list | Opens the existing client |
+| 6 | Not a monthly filer | Client files quarterly | Can't be added for now |
+
+All are **must fix**.
+
+---
+
+## Screen 2: Client box
+
+Each client has three parts.
+
+### Master
+Columns: Supplier GSTIN, Supplier Name, HSN, Category.
+
+- Upload it, or add and edit rows by hand. It can also start empty.
+- New suppliers, HSNs and categories entered in the review are added here.
+- Rows with an error aren't used until they're corrected. The other rows are used.
+- The same row repeated is kept once.
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 1 | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
+| 2 | Columns missing | An expected column isn't there | Uploads the right file |
+| 3 | Supplier GSTIN invalid | Blank, wrong format, mistyped, or the client's own | Corrects it |
+| 4 | HSN invalid | Blank, or not 4, 6 or 8 digits | Corrects it |
+| 5 | Category invalid | Blank, or not Inputs, Input Services or Capital Goods | Picks one |
+| 6 | Category doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Picks the right one |
+| 7 | Two categories | Same supplier + HSN has different categories | Keeps one |
+
+### 17(5) list
+Shows only the HSNs **found in this client's claims**, with their answers. It starts empty. The tool's built-in list isn't shown here.
+
+Columns: HSN/SAC, Item, 17(5) answer, First found in.
+
+| Client can | What happens |
+|---|---|
+| Change an answer | Used in draft and new claims |
+| Add an HSN | The tool uses that answer, even if the HSN isn't on the built-in list |
+| Remove an HSN | If it's on the built-in list, the tool asks again. If not, it goes back to No |
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 1 | HSN invalid | Blank, or not 4, 6 or 8 digits | Corrects it |
+| 2 | Answer missing | Not No, Yes or Partially | Picks one |
+| 3 | HSN already in the list | Added twice | Edits the existing one |
+
+### Claims
+Every claim of this client, with its status:
+
+| Status | Meaning |
+|---|---|
+| Draft | Still being worked on |
+| Exported | JSON created |
+| Filed | Client has marked it as filed on the GST portal |
+
+Months claimed before using this tool can be entered here, so the tool can catch a repeat.
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 1 | Earlier claim's months invalid | Blank, From is after To, before July 2017, or a future month | Corrects them |
+| 2 | Earlier claim's months already entered | They're in another claim | Corrects or removes one |
+
+**Changes to the master or the 17(5) list never affect claims already exported or filed.**
+
+---
+
+## Screen 3: New claim
+
+Pick the From and To months. For one month, both are the same. A claim can cover several months and cross financial years.
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 1 | Month missing | From or To is blank | Picks it |
+| 2 | From is after To | – | Corrects it |
+| 3 | Before GST | A month is before July 2017 | Corrects it |
+| 4 | Future month | A month hasn't come yet | Corrects it |
+| 5 | Month already claimed | It's in another claim | Picks other months |
+| 6 | Earlier than a filed claim | A later period is already filed (to be confirmed on the GST portal) | Picks other months |
+| 7 | Time limit over | More than 2 years from the month's 3B due date. The due date is the 20th of the next month, and can be changed | Removes the month, or corrects the due date |
+
+All are **must fix**.
+
+---
+
+## Screen 4: Upload
+
+| File | Needed |
+|---|---|
+| **GSTR-2B** | One for each month in the claim |
+| **Purchase register** | Optional. One or more, including nearby months, expenses, and credit/debit notes |
+| **Sales register** | Later, with outward |
+| **GSTR-3B** | Later |
+
+The client also ticks:
+- "This is the final 2B, made after the IMS actions" (from Oct 2024)
+- "This register is for this client" (the register doesn't show the client's GSTIN, so the tool can't check)
+
+Each error is shown beside its file:
+
+| # | File | Error | When | Client does |
 |---|---|---|---|---|
-| Type of Inward Supply | Supply Attract Reverse Charge | N → Inward Supplies from Registered Persons. Y → Inward Supplies liable to Reverse Charge (Registered Persons) | Blank, or not Y/N | – |
-| GSTIN of Supplier / Self GSTIN | GSTIN of supplier | Copied | Blank, wrong format, check digit doesn't match, or the client's own GSTIN | – |
-| Name of Supplier | Trade/Legal name | Copied, without `"` and `/` | Blank, or over 100 characters | – |
-| Type of Document | B2B: the sheet. B2B-CDNR: Note type | B2B → Invoice/Bill of Entry. B2B-CDNR → Credit Note or Debit Note | Note type is blank or something else | – |
-| No./B/E No. | Invoice number / Note number | Copied | Blank, just 0, over 16 characters, or has anything except letters, digits, `/` and `-` | – |
-| Port Code | – | Always blank | – | – |
-| Date | Invoice Date / Note date | dd-mm-yyyy | Blank, invalid, before 01-07-2017, in the future, or after the To period | Before the From period |
-| GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet) | mm-yyyy | Blank, or wrong format | – |
+| 1 | Any | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
+| 2 | Any | Sheet or columns missing | An expected sheet or column isn't there | Uploads the right file |
+| 3 | 2B | 2B missing | A month in the claim has none | Uploads it |
+| 4 | 2B | Month uploaded twice | Two files for the same month | Removes one |
+| 5 | 2B | Outside the claim | Its month isn't in the claim | Removes it |
+| 6 | 2B | Month can't be read | Tax Period or Financial Year is blank or unclear | Uploads the right file |
+| 7 | 2B | Another GSTIN | GSTIN is blank or isn't the client's | Uploads the right file |
+| 8 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |
+| 9 | 2B | Final 2B not ticked | From Oct 2024 | Ticks it, or uploads the final one |
+| 10 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
+| 11 | Register | Right client not ticked | – | Ticks it, or removes the file |
 
-**Amounts:** remove commas, round to 2 decimals and make credit notes positive. A minus amount on an invoice or debit note, or more than 15 digits, is an error.
+All are **must fix**. The client continues once they're cleared.
 
-**2B fields are locked.** Only a cell with an error is unlocked for the client to correct, and the old and new values are recorded.
+**Not errors:**
+- No purchase register: the tool uses 2B and the master.
+- Register has no rate columns: the tool calculates the rate.
+- A 2B month with no B2B or B2B-CDNR rows.
 
-### Step 3: Find its items in the register
-Match by GSTIN + invoice number + financial year:
+Problems **inside** the data, such as a wrong invoice number, don't appear here. They wait for the review.
 
-| Key part | 2B | Register |
+---
+
+## The tool's work
+
+The tool does all of this by itself, without stopping.
+
+### 1. Read and clean
+- Removes extra spaces, commas in amounts, and `"` and `/` in names.
+- Changes GSTINs to capitals and dates to dd-mm-yyyy.
+- Rounds amounts to 2 decimals and makes credit notes positive.
+- Counts unreadable cells as blank and lists them.
+- Skips the register's grand total row.
+
+### 2. Fill from 2B
+
+| 1A field | From 2B | Rule |
+|---|---|---|
+| Type of Inward Supply | Supply Attract Reverse Charge | N → Inward Supplies from Registered Persons. Y → Inward Supplies liable to Reverse Charge (Registered Persons) |
+| GSTIN of Supplier / Self GSTIN | GSTIN of supplier | Copied |
+| Name of Supplier | Trade/Legal name | Copied |
+| Type of Document | B2B: the sheet. B2B-CDNR: Note type | B2B → Invoice/Bill of Entry. B2B-CDNR → Credit Note or Debit Note |
+| No./B/E No. | Invoice number / Note number | Copied |
+| Port Code | – | Always blank |
+| Date | Invoice Date / Note date | dd-mm-yyyy |
+| GSTR-2B Return Period | Tax Period + Financial Year ("Read me" sheet) | mm-yyyy |
+
+### 3. Match with the register
+
+| Key | 2B | Register |
 |---|---|---|
 | GSTIN | GSTIN of supplier | GSTIN |
 | Invoice number | Invoice number / Note number | Inv/Ref No (not Voucher No) |
 | Financial year | From Invoice Date / Note date | From Inv/Ref Date (not Voucher Date) |
 
-Skip the register's grand total row.
+| Result | When | Then |
+|---|---|---|
+| **Matched** | Same key, or the number differs only in symbols, spaces, capitals or leading zeros and the totals agree | Uses the register's items |
+| **Close match** | Same GSTIN and amounts, but a different number, and only one such entry | Uses the register's items, and shows it in the review |
+| **Not in the register** | Neither | Uses the master, and shows it in the review |
 
-| Result | What happens |
-|---|---|
-| Found | Go to step 4 |
-| Close match (such as `101` and `INV-101`) | Client confirms |
-| **Not found** | Error until the client does one of the following |
-| In the register but not in 2B | Only listed; not added to 1A |
+- 1A always uses 2B's invoice number.
+- If no register was uploaded, every invoice uses 2B and the master, and "Not in the register" isn't shown.
 
-**If not found, the client can:**
-1. Upload another register (another month, expenses, or credit/debit notes).
-2. Link it to a register entry by hand.
-3. Continue with 2B and the master. The invoice skips step 4, unless items are entered by hand.
-4. Leave the invoice out of 1A.
+### 4. Compare the totals
+The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are ignored. A bigger one goes to the review as "Items don't add up to 2B".
 
-If no register was uploaded at all, every invoice goes straight to option 3.
+### 5. HSN, rate and category
 
-### Step 4: Check the total
-The items' taxable value and taxes must add up to 2B. If not, show "Amount differs" (error) and stop for that invoice. This also applies to items entered by hand. Differences of up to ₹1 are ignored.
-
-The client corrects the items (add, remove or change) until the total matches 2B, or leaves the invoice out.
-
-### Step 5: HSN and Category
-
-| Field | 1st | 2nd | If both fail |
+| Field | 1st | 2nd | Otherwise |
 |---|---|---|---|
-| **HSN/SAC** | Register, for each item | Master, by supplier. One HSN → suggested, client confirms. Several → client picks | Client enters it |
-| **Category of Inward Supplies** | SAC 99 → always Input Services | Master, by Supplier GSTIN + HSN | Client enters it in the tool, and it's saved to the master |
+| **HSN/SAC** | Register, for each item | Master, if the supplier has only one HSN | Blank |
+| **Tax Rate** | Register: IGST %, or CGST % + SGST % when equal | Calculated: tax ÷ taxable value, without cess | Blank |
+| **Category** | SAC 99 → Input Services | Master, by Supplier GSTIN + HSN | Blank. Never guessed for goods |
 
-**Error if:** HSN isn't 4, 6 or 8 digits, Category is blank, SAC 99 has another category, or goods are marked Input Services.
-
-### Step 6: Tax Rate
-**1st choice, the register:** IGST %, or CGST % + SGST % when the two are equal.
-
-**Otherwise, calculate it** as tax ÷ taxable value (cess not included):
+**The rate is calculated when:**
 
 | When | Figures used |
 |---|---|
 | Invoice isn't in the register | 2B total |
-| Register has no rate, or it's blank | One item → 2B. Several items → each item's tax ÷ Amount |
-| CGST % and SGST % aren't equal | Same as above; client confirms the rate |
+| Register has no rate, or CGST % and SGST % differ | One item → 2B. Several items → each item's own tax ÷ Amount |
 
-**Then check the calculated rate:**
+If the tax agrees with a GST slab for that date within ₹1, that slab is used. Otherwise the calculated rate is filled and shown in the review. It's written as `18`, not `18%`.
 
-| Result | What the tool does |
-|---|---|
-| Normal slab for that invoice date | Prefills it, labelled "calculated" |
-| Slightly off due to rounding | Prefills the nearest slab |
-| Not a slab | "Unusual tax rate"; client confirms |
+### 6. Make the rows
+Items of one invoice with the same HSN, rate and category become one row.
 
-**Unusual tax rate** (not a slab), wherever the rate came from:
-
-| Rate came from | Question | What happens |
+| | One row | Split into rows |
 |---|---|---|
-| The whole invoice's 2B total | Mixed or odd? | **Mixed:** client enters each item's HSN, rate and value, and the invoice is split. **Odd:** client accepts the rate or types the correct one |
-| A single item in the register | Accept or correct? | It's one item, so it can't be mixed |
+| Taxable Value | 2B | Register Amount |
+| IGST, or CGST and SGST | 2B | Register |
+| Cess | 2B | 2B, on the item the client picks |
 
-**Mixed invoices:**
-
-| Case | What happens |
-|---|---|
-| In the register | Each item gets its own rate, so the tool splits it automatically |
-| Not in the register, rate isn't a slab | Client is asked "Mixed or odd?" |
-| Not in the register, rate looks normal | May be hidden. If the supplier has more than one HSN in the master, the tool asks "More than one item?" |
-
-For items entered by hand, the tool calculates the tax as value × rate, as IGST or CGST + SGST, whichever 2B shows.
-
-**Error if:** blank or invalid. Written as `18`, not `18%`.
-
-### Step 7: Make the 1A rows
-Items with the same HSN, rate and category go into one row.
-
-| 1A field | One row | Split into rows | Error if | To confirm if |
-|---|---|---|---|---|
-| Taxable Value | 2B | Register (Amount), for each row | Blank, or less than the GST amount | – |
-| Integrated Tax | 2B | Register, for each row | Filled along with Central or State/UT Tax, or all three are blank | Doesn't match value × rate |
-| Central Tax and State/UT Tax | 2B | Register, for each row | Only one of them is filled | Doesn't match value × rate, or the two differ |
-| Cess, if any | 2B | 2B; client says which row | – | – |
-
-- Supplier and invoice details from step 2 are repeated on every split row.
-- Split rows must add up to the 2B total. Small rounding differences are adjusted on the largest row.
-- If items were entered by hand, their figures take the register's place.
+- Split rows must add up to 2B. Small rounding differences go to the largest row.
+- Supplier and invoice details are repeated on every split row.
 - Taxes that don't apply stay blank, not 0.
-- If the client later changes an HSN, rate or category and two rows of one invoice become the same, the tool merges them automatically.
-- Differences of up to ₹1 aren't raised in "To confirm".
+- **Total Tax Paid** = IGST, or CGST + SGST, plus cess if any.
 
-### Step 8: Total Tax Paid
-Add up only the taxes that apply:
-- **IGST invoice:** IGST, plus cess if any
-- **CGST + SGST invoice:** CGST + SGST, plus cess if any
+### 7. 17(5) and eligibility
+Done for each row, once its HSN is filled:
 
-### Step 9: 17(5) and eligibility
-The client picks the 17(5) answer for each row, and the tool fills the rest:
+1. HSN is in this client's 17(5) list → use the saved answer.
+2. If not, HSN is on the [built-in list](17%285%29_list.md) → leave blank and ask in the review. If a short HSN, such as 9971, matches several codes, all of them are shown.
+3. If not on either → **No**.
 
 | ITC Not Available u/s 17(5) | Eligible for ITC | Amount of Eligible ITC |
 |---|---|---|
 | No | Yes | Total Tax Paid |
 | Yes | No | 0 |
-| Partially | Partially | Client enters the allowed part |
+| Partially | Partially | Client types it for each row |
 
-- If 2B says ITC Availability = No, Eligible for ITC is No and the amount is 0.
-- **Error:** any of the three is blank, the amount is more than Total Tax Paid, or 17(5) and Eligible for ITC don't agree.
+If 2B says ITC Availability is No, Eligible for ITC is No and the amount is 0, whatever the 17(5) answer.
 
-### Step 10: Final check
-Number the rows (Sr. No.), recheck every rule above, then check all rows together:
+### 8. Check
+The same rules run on every row, and then across rows. Everything found goes to the review.
 
-| Rule | What it means | Result |
-|---|---|---|
-| Same document | Same GSTIN, document type, number and financial year = one document | Tool groups them |
-| Details must match | All rows of a document need the same supply type, name, date and 2B period | Error |
-| Same invoice twice in 2B | The same document comes in twice, such as in two months. It isn't merged, as that would double the ITC. Client leaves out the wrong copy | Error |
-| No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Already merged in step 7; checked again for safety | Error |
-| No shared note numbers | A credit note and a debit note from the same GSTIN can't have the same number in one financial year | Error |
-| Row limit | Up to 9,991 rows in one file | Error |
-| Totals | Invoices and debit notes are added; credit notes are subtracted | Tool calculates |
+---
 
-### Step 11: Export
-Create the JSON only when no errors and nothing to confirm are left. Warnings don't stop it.
+## Screen 5: Review
 
-## All cases
+One sheet with the 1A columns and filters. Everything to **check, and correct if needed** is in one list, each with its reason.
 
-### Errors
+### Errors in each column
 
-**Setup and files**
+| 1A field | Error | When | Client does | Must fix |
+|---|---|---|---|---|
+| **Sr. No.** | – | Tool numbers it | – | – |
+| **Type of Inward Supply** | Reverse charge unclear | Blank, or not Y/N in 2B | Picks the type | Yes |
+| **GSTIN of Supplier** | Missing | Blank | Types it | Yes |
+| | Invalid | Wrong format | Corrects it | Yes |
+| | Mistyped | Check digit doesn't match | Corrects it | Yes |
+| | Client's own GSTIN | Same as the client's | Corrects it, or leaves the invoice out | Yes |
+| **Name of Supplier** | Missing | Blank | Types it | Yes |
+| | Too long | Over 100 characters | Shortens it | Yes |
+| **Type of Document** | Note type unclear | Blank, or not Credit Note or Debit Note | Picks it | Yes |
+| **No./B/E No.** | Missing | Blank, or just 0 | Types it | Yes |
+| | Too long | Over 16 characters | Corrects it | Yes |
+| | Symbol not allowed | Has anything except letters, digits, `/` and `-` | Corrects it | Yes |
+| **Port Code** | – | Always blank | – | – |
+| **Date** | Missing or invalid | Blank, or not a real date | Types it | Yes |
+| | Before GST | Before 01-07-2017 | Corrects it | Yes |
+| | Future date | After today | Corrects it | Yes |
+| | After the claim period | After the To month | Corrects it, or leaves the invoice out | Yes |
+| | Before the claim period | Before the From month, such as an invoice reported late | Checks it | Can be left |
+| **HSN/SAC** | Missing | Not in the register, and the master has none for that supplier | Types it | Yes |
+| | Choose the HSN | Not in the register, and the master has several | Picks one, or types another | Yes |
+| | Invalid | Not 4, 6 or 8 digits | Corrects it | Yes |
+| | From the master | Supplier has only one HSN there | Checks it | Can be left |
+| | From a close match | Invoice number differs in the register | Checks it, or removes the match | Can be left |
+| **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it | Yes |
+| | Unusual rate, whole invoice | Calculated from 2B's total and not a slab: mixed or odd | **Mixed:** enters the items. **Odd:** keeps or corrects it | Can be left |
+| | Unusual rate, one item | Register item's rate isn't a slab | Keeps or corrects it | Can be left |
+| | CGST % and SGST % differ | In the register | Checks the calculated rate | Can be left |
+| **Category** | Missing | Goods, and supplier + HSN isn't in the master | Picks it | Yes |
+| | Doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Corrects it | Yes |
+| **Taxable Value** | Missing or invalid | Blank, or not a number | Types it | Yes |
+| | Less than the tax | IGST, or CGST + SGST, is more than the value | Corrects it, or leaves the invoice out | Yes |
+| **Integrated Tax** | IGST with CGST or SGST | Both are filled | Clears the wrong one | Yes |
+| | No tax | IGST, CGST and SGST are all blank | Types it, or leaves the invoice out | Yes |
+| | Doesn't match the rate | Isn't value × rate | Checks it | Can be left |
+| **Central Tax, State/UT Tax** | One is missing | Only one is filled | Types the other | Yes |
+| | Doesn't match the rate | Isn't value × rate | Checks it | Can be left |
+| | Amounts differ | Central Tax and State/UT Tax aren't equal | Checks it | Can be left |
+| **Cess** | Item not picked | Invoice is split and has cess | Picks the item | Yes |
+| **Any amount** | Too long | Over 15 digits | Corrects it | Yes |
+| | Minus amount | On an invoice or debit note | Corrects it | Yes |
+| **Total Tax Paid** | – | Tool adds it up | – | – |
+| **ITC Not Available u/s 17(5)** | Not answered | HSN is on the built-in list and has no saved answer | Picks No, Yes or Partially | Yes |
+| **Eligible for ITC** | Missing | Blank | Answers 17(5) | Yes |
+| | 2B's ITC Availability unclear | Blank, or not Yes or No in 2B | Picks Yes or No | Yes |
+| | Doesn't agree with 17(5) | Not as in the table in [step 7](#7-175-and-eligibility), unless 2B says ITC isn't available | Corrects either one | Yes |
+| **Amount of Eligible ITC** | Missing or invalid | Blank or not a number, such as when 17(5) is Partially | Types it | Yes |
+| | Too high | More than Total Tax Paid | Corrects it | Yes |
+| **GSTR-2B Return Period** | Missing or invalid | Blank, or not mm-yyyy | Corrects it | Yes |
 
-| # | Heading | When |
-|---|---|---|
-| 1 | Not a monthly filer | Client files quarterly |
-| 2 | Client GSTIN invalid | Blank or wrong format |
-| 3 | Claim period invalid | From is after To, before July 2017, or a future month |
-| 4 | Month already claimed | A month is in another claim |
-| 5 | Earlier than a filed claim | A later period is already filed |
-| 6 | Time limit over | More than 2 years from the month's 3B due date |
-| 7 | 2B missing | A month in the claim has no 2B |
-| 8 | 2B outside the period | Its month isn't in the claim |
-| 9 | 2B uploaded twice | Same month again |
-| 10 | 2B of another GSTIN | Not the client's |
-| 11 | Wrong month's 2B | It has a document dated after its month |
-| 12 | File can't be used | Unreadable, or expected columns are missing |
-| 13 | Master has two categories | Same supplier + HSN listed with different categories |
+### Errors in the whole invoice and across rows
 
-**2B details**
-
-| # | Heading | When |
-|---|---|---|
-| 14 | Reverse charge unclear | Blank, or not Y/N |
-| 15 | Supplier GSTIN invalid | Blank, wrong format, or check digit doesn't match |
-| 16 | Supplier GSTIN is client's own | Both are the same |
-| 17 | Supplier name invalid | Blank or over 100 characters |
-| 18 | Note type unclear | Not Credit Note or Debit Note |
-| 19 | Document number invalid | Blank, just 0, over 16 characters, or has other symbols |
-| 20 | Date invalid | Blank, not a real date, before 01-07-2017, in the future, or after To |
-| 21 | 2B period invalid | Blank or wrong format |
-| 22 | Amount invalid | Taxable Value is blank, any amount has over 15 digits, or a minus amount is on an invoice or debit note |
-
-**Register, HSN, rate and category**
-
-| # | Heading | When |
-|---|---|---|
-| 23 | Not found | Invoice isn't in any register |
-| 24 | Amount differs | Items don't add up to 2B |
-| 25 | HSN missing or invalid | Blank, or not 4, 6 or 8 digits |
-| 26 | Category missing | Not in the master and not entered |
-| 27 | Category doesn't fit HSN | SAC 99 isn't Input Services, or goods are |
-| 28 | Tax rate missing or invalid | Blank or not a valid number |
-
-**Tax and ITC**
-
-| # | Heading | When |
-|---|---|---|
-| 29 | Tax more than value | GST is higher than Taxable Value |
-| 30 | IGST and CGST/SGST both filled | Only one side is allowed |
-| 31 | No tax filled | IGST, CGST and SGST are all blank |
-| 32 | CGST or SGST missing | Only one of them is filled |
-| 33 | 17(5) not answered | Blank |
-| 34 | Eligible ITC missing | Eligibility or its amount is blank |
-| 35 | Eligible ITC too high | More than Total Tax Paid |
-| 36 | 17(5) and eligibility don't agree | 17(5) is Yes but eligible is Yes or Partially, or 17(5) is Partially but eligible is Yes |
-
-**Across rows**
-
-| # | Heading | When |
-|---|---|---|
-| 37 | Document details differ | Supply type, name, date or 2B period differ within one document |
-| 38 | Same invoice twice in 2B | The same document comes in twice |
-| 39 | Duplicate row | Same document, HSN, rate and category (safety check) |
-| 40 | Shared note number | A credit note and a debit note have the same GSTIN, number and year |
-| 41 | Too many rows | More than 9,991 |
-
-### To confirm
-
-| # | Heading | When | Client's answer |
+| Error | When | Client does | Must fix |
 |---|---|---|---|
-| 1 | Is this the final 2B? | From Oct 2024 | Yes, or upload the final one |
-| 2 | Is this register for this client? | On upload | Yes or No |
-| 3 | Close match | Number is similar, such as `101` and `INV-101` | Accept or reject |
-| 4 | HSN from master | No HSN from the register; supplier has one HSN in the master | Accept or change |
-| 5 | Choose the HSN | Same, but supplier has several | Pick one |
-| 6 | Unusual tax rate | Rate isn't a slab for that date | Mixed or odd; for a single register item, accept or correct |
-| 7 | More than one item? | Not in the register, rate looks normal, but supplier has several HSNs in the master | Yes (enter the items) or No |
-| 8 | CGST % and SGST % differ | In the register | Accept the calculated rate or correct it |
-| 9 | Which row has the cess? | Invoice is split and has cess | Pick the row |
-| 10 | Date before the claim period | Before the From month | Accept or leave out |
-| 11 | Tax doesn't match rate | Tax isn't value × rate | Accept or leave out |
-| 12 | CGST and SGST amounts differ | In the row | Accept or leave out |
+| Not in the register | No match was found | Adds another register, links it by hand, enters the items, continues without the register, or leaves it out. Can be done for many invoices together | Yes, pick one |
+| Items don't add up to 2B | Value or taxes differ by more than ₹1 | Adds, removes or changes items until they match, or leaves the invoice out | Yes |
+| Same invoice twice in 2B | Same GSTIN, document type, number and financial year comes twice, even in two months. It isn't merged, as that would double the ITC | Leaves out one | Yes |
+| Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one | Yes |
+| Details differ | Rows of one invoice have a different supply type, name, date or 2B period. Shouldn't happen; checked for safety | Corrects the wrong one | Yes |
+| Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one | Yes |
 
-### Warnings
+An error between two invoices shows on **both**, with the row it clashes with.
 
-| # | Heading | When |
+### Errors in the side panel
+It opens for a mixed invoice, when items don't add up, or when linking to the register by hand.
+
+| Error | When | Client does |
 |---|---|---|
-| 1 | Register doesn't cover some dates | Some 2B dates are outside it |
-| 2 | Amended document left out | Another 2B sheet amends a document in this claim |
+| Item's HSN invalid | Blank, or not 4, 6 or 8 digits | Corrects it |
+| Item's rate invalid | Blank, or not a valid number | Corrects it |
+| Item's value invalid | Blank, or not a number | Corrects it |
+| Total doesn't match 2B | Value or taxes differ by more than ₹1 | Corrects the items |
+| Cess item not picked | Invoice has cess | Picks the item |
+| Register entry already used | It's linked to another invoice | Picks another |
 
-### Only listed
+It can't be saved until these are cleared. For items entered by hand, the tool calculates the tax as value × rate, as IGST or CGST + SGST, whichever 2B shows.
 
-| # | Heading | When |
-|---|---|---|
-| 1 | Unreadable cells | Counted as blank |
-| 2 | Rows in other 2B sheets | Not used |
-| 3 | In the register but not in 2B | Not added to 1A |
-| 4 | Left out by the client | Removed from 1A; can be brought back |
+### How correcting works
+- **In the cell:** type, or pick from the dropdown.
+- **2B cells are locked.** Only a cell with an error opens, and the old and new values are recorded. The original invoice number is also kept for matching.
+- **"Several items":** if an invoice not in the register has more than one item, the client can enter them, even if its rate looks normal.
+- **Leave out:** any invoice can be left out, and brought back later.
+- **17(5):** any row can be changed, such as when the same item is used differently. That doesn't change the saved answer. CSR, personal use and gifts are marked **Yes** here, as the HSN can't show them.
 
-## Parked for the end of inward
-- Reversals. The utility won't create its JSON while these are blank.
-- Net ITC comparison.
+### What is saved
+- HSN and category → the client's master, and filled on other rows with the same supplier + HSN.
+- 17(5) answer → the client's 17(5) list, and filled on other rows with the same HSN. For Partially, only the answer is saved, not the amount.
+
+### After every change
+- The rules run again on that invoice, and on any invoice it clashes with.
+- If two rows of one invoice become the same (HSN, rate and category), the tool merges them and adds their amounts.
+
+---
+
+## Screen 6: Export
+
+1. All the rules run once more.
+2. If something was left as it is, the client confirms once for all.
+3. The summary is shown.
+4. The JSON is created. Above 9,991 rows it's split into several files, keeping each invoice in one file.
+
+| # | Message | When | Client does |
+|---|---|---|---|
+| 1 | Items still to fix | A must-fix error is left, or the last check finds one | Goes back to Review |
+| 2 | "12 items were left as they are. Continue?" | Some "can be left" items weren't changed | Continues, or goes back |
+| 3 | Nothing to export | Every invoice was left out, or 2B had none | Goes back to Review or Upload |
+| 4 | Reversals missing | The utility needs them, so the final JSON can't be created without them (added later) | Enters them |
+
+**Summary (only to read):**
+- Totals, with invoices and debit notes added and credit notes subtracted
+- Invoices left out by the client
+- In the register but not in 2B
+- 2B dates the register doesn't cover
+- Rows in other 2B sheets, which aren't used, including any that amend a document in this claim
+- Unreadable cells counted as blank
+
+---
+
+## Later
+- Outward, with the sales register.
+- 3B, reversals and the net ITC comparison.
 
 ## Still open
 - Can the client change the category on one invoice item without changing the master?
 - The full list of GST slabs by date.
 - B2B-CDNR may need Tally's credit/debit note registers.
-- The matching in step 3 isn't tested on real files yet.
+- The matching with the register isn't tested on real files yet.
