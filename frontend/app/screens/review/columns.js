@@ -3,7 +3,7 @@ const text = (width, more) => ({ width: `${width}px`, ...more });
 const amount = (width, more) => ({ width: `${width}px`, inputmode: "decimal", right: true, ...more });
 
 export const LOOKS = {
-  supply_type: text(318),
+  supply_type: text(346),
   gstin: text(172, { heading: "GSTIN of Supplier / Self GSTIN", headingWidth: "150px", placeholder: "GSTIN" }),
   name: text(190, { placeholder: "Name" }),
   document_type: text(186),

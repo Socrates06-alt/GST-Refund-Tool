@@ -131,6 +131,10 @@ class Screen:
         self.start_claim()
         self.fill()
 
+    def pick(self, dropdown, option: str):
+        dropdown.click()
+        self.page.get_by_role("option", name=option, exact=True).click()
+
     # --- The review sheet ---
 
     def row(self, number: str, place: int = 0):
@@ -143,8 +147,8 @@ class Screen:
 
     def type(self, number: str, column: str, typed: str, place: int = 0):
         cell = self.cell(number, column, place)
-        if cell.evaluate("cell => cell.tagName") == "SELECT":
-            cell.select_option(typed)
+        if cell.get_attribute("role") == "combobox":
+            self.pick(cell, typed)
         else:
             cell.fill(typed)
             cell.press("Enter")

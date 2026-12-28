@@ -1,7 +1,7 @@
 // Screen 4: Upload
 import { api } from "../api.js";
 import { html, useState } from "../lib.js";
-import { Cross, ErrorLine, FileButton, NoScreen, Top, sayProblem } from "../parts.js";
+import { Remove, ErrorLine, FileButton, Icon, NoScreen, Top, sayProblem } from "../parts.js";
 import { go, places } from "../places.js";
 import { monthName, monthsBetween } from "../write.js";
 import { pathOf, useClaim } from "./claim.js";
@@ -71,28 +71,29 @@ function Files({ client, path, about, claim, screen: first }) {
   const about2b = { screen, working: working.filter((one) => one.kind === TWO_B), busy, upload, remove };
   return html`
     <div class="page narrow">
-      <${Top} title="Upload files" path=${pathOf(client, about)} here=${`${claim.title} / Upload`} />
+      <${Top} title="Upload files" path=${pathOf(client, about)} here=${`${claim.title} / Upload`} step="Upload"
+        lead="Add the 2B, and the purchase register if you have it." />
       <main class="stack">
         <section class="card padded">
-          <div class="bar" style="margin-bottom: 12px"><h2>GSTR-2B</h2>
-            <${FileButton} kind="grey" many disabled=${busy} onFiles=${(files) => upload(TWO_B, files)}>Add 2B<//></div>
+          <div class="bar" style="margin-bottom: 16px"><h2>GSTR-2B</h2>
+            <${FileButton} many disabled=${busy} onFiles=${(files) => upload(TWO_B, files)}>Add 2B<//></div>
           <${TwoBs} ...${about2b} claim=${claim} files=${of(TWO_B)} />
           <${Tick} id="final_2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
         </section>
         <section class="card padded">
-          <div class="bar" style="margin-bottom: 12px">
+          <div class="bar" style="margin-bottom: 16px">
             <div><h2>Purchase register</h2><div class="soft small">Optional. Add nearby months too, if you have them</div></div>
-            <${FileButton} kind="grey" many disabled=${busy} onFiles=${(files) => upload(REGISTER, files)}>Add register<//>
+            <${FileButton} many disabled=${busy} onFiles=${(files) => upload(REGISTER, files)}>Add register<//>
           </div>
           ${of(REGISTER).map((file) => html`
-            <div key=${file.id} class=${`file${file.error ? " bad" : " good"}`}><div><strong>${file.name}</strong><${ErrorLine} error=${file.error} /></div>
-              <${Cross} label=${`Remove ${file.name}`} disabled=${busy} onClick=${() => remove(file)} /></div>`)}
+            <div key=${file.id} class=${`file${file.error ? " bad" : " good"}`}><${Icon} name=${file.error ? "warning" : "tick"} /><div><strong>${file.name}</strong><${ErrorLine} error=${file.error} /></div>
+              <${Remove} label=${`Remove ${file.name}`} disabled=${busy} onClick=${() => remove(file)} /></div>`)}
           ${working.filter((one) => one.kind === REGISTER).map((one) => html`<${Working} key=${one.key} title=${one.name} step=${one.step} />`)}
           <${Tick} id="register_is_for_client" tick=${screen.register_is_for_client} text=${`This register is for ${about.name}`} onTick=${tick} disabled=${busy} />
         </section>
       </main>
       <div class="bar"><span class="soft" aria-live="polite">${filling || whatsLeft(screen, working)}</span>
-        <button type="button" class="b dark" disabled=${busy || !screen.ready} onClick=${goOn}>Continue to review</button></div>
+        <button type="button" class="b dark" disabled=${busy || !screen.ready} onClick=${goOn}>Continue to review<${Icon} name="next" /></button></div>
     </div>`;
 }
 
@@ -101,11 +102,11 @@ function TwoBs({ claim, screen, files, working, busy, upload, remove }) {
   const months = monthsBetween(claim.first, claim.last);
   const replaced = new Set(working.map((one) => one.insteadOf));
   const line = (file) => replaced.has(file.id) ? null : html`
-    <div key=${file.id} class=${`file ${file.error ? "bad" : "good"}`}>
+    <div key=${file.id} class=${`file ${file.error ? "bad" : "good"}`}><${Icon} name=${file.error ? "warning" : "tick"} />
       <div><strong>${file.month ? monthName(file.month) : "Month not known"}</strong><div class="soft small">${file.name}</div><${ErrorLine} error=${file.error} /></div>
       <div class="group">
         ${file.error && html`<${FileButton} disabled=${busy} onFiles=${(picked) => upload(TWO_B, picked, { month: file.month, insteadOf: file.id })}>Replace<//>`}
-        <${Cross} label=${`Remove ${file.name}`} disabled=${busy} onClick=${() => remove(file)} />
+        <${Remove} label=${`Remove ${file.name}`} disabled=${busy} onClick=${() => remove(file)} />
       </div>
     </div>`;
   const missing = Object.fromEntries(screen.missing.map(({ month, error }) => [month, error]));
@@ -114,7 +115,7 @@ function TwoBs({ claim, screen, files, working, busy, upload, remove }) {
     ${months.map((month) => html`
       ${files.filter((file) => file.month === month).map(line)}
       ${missing[month] && !waits(month) && html`
-        <div key=${month} class="file bad"><div><strong>${monthName(month)}</strong><div class="soft small">No file yet</div><${ErrorLine} error=${missing[month]} /></div>
+        <div key=${month} class="file bad"><${Icon} name="warning" /><div><strong>${monthName(month)}</strong><div class="soft small">No file yet</div><${ErrorLine} error=${missing[month]} /></div>
           <${FileButton} disabled=${busy} onFiles=${(picked) => upload(TWO_B, picked, { month })}>Choose file<//></div>`}`)}
     ${files.filter((file) => !months.includes(file.month)).map(line)}
     ${working.map((one) => html`<${Working} key=${one.key} title=${one.month ? monthName(one.month) : one.name} name=${one.month && one.name} step=${one.step} />`)}`;

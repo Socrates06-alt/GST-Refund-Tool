@@ -62,19 +62,54 @@ export function NoScreen({ problem }) {
     </div>`;
 }
 
+// --- Icons ---------------------------------------------------------------------------------
+
+const ICONS = {
+  plus: "M8 3v10M3 8h10",
+  bin: "M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.7 7v3.7M9.3 7v3.7",
+  upload: "M8 10.5V3M5 5.8L8 3l3 2.8M3 10.5V13h10v-2.5",
+  download: "M8 3v7.5M5 7.7l3 2.8 3-2.8M3 10.5V13h10v-2.5",
+  undo: "M6 3L3 6l3 3M3 6h6.5a3.5 3.5 0 010 7H7",
+  next: "M3 8h10M9 4l4 4-4 4",
+  back: "M13 8H3M7 4L3 8l4 4",
+  left: "M10 3.5L5.5 8l4.5 4.5",
+  right: "M6 3.5L10.5 8 6 12.5",
+  down: "M4 6.2l4 4 4-4",
+  tick: "M3 8.5l3.3 3.3L13 5",
+  warning: "M8 4.5v4.2M8 11.3v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
+  search: "M7 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM10.4 10.4L13.5 13.5",
+};
+export const Icon = ({ name, size = 16 }) => html`<svg aria-hidden="true" width=${size} height=${size} viewBox="0 0 16 16" fill="none"
+  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d=${ICONS[name]} /></svg>`;
+
 // --- Top of a screen -----------------------------------------------------------------------
 
-/** `path` is where the client is: [name, address] for each step before this screen. */
-export function Top({ title, path = [], here, children }) {
+const STEPS = ["Months", "Upload", "Review", "Export"];
+
+/** How far the claim is. `links` has the address of each step that can be gone back to. */
+const Steps = ({ now, links = {} }) => html`
+  <ol class="steps" aria-label="Steps of the claim">${STEPS.map((name, n) => {
+    const done = n < STEPS.indexOf(now);
+    const inside = html`<span class="number">${done ? html`<${Icon} name="tick" size="12" />` : n + 1}</span>${name}`;
+    return html`<li class=${done ? "done" : name === now ? "now" : ""} aria-current=${name === now ? "step" : null}>
+      ${done && links[name] ? html`<a class="group" href=${links[name]}>${inside}</a>` : inside}</li>`;
+  })}</ol>`;
+
+/**
+ * `path` is where the client is: [name, address] for each step before this screen.
+ * `lead` is one line on what to do here. `step` is the step of the claim, if it's one.
+ */
+export function Top({ title, lead, path = [], here, step, links, children }) {
   return html`
     <header class="top">
-      <div>
-        ${here && html`<nav aria-label="Where you are">
-          ${path.map(([name, place]) => html`<a href=${place}>${name}</a> / `)}${here}
-        </nav>`}
-        <h1>${title}</h1>
+      ${here && html`<div class="bar">
+        <nav aria-label="Where you are">${path.map(([name, place]) => html`<a href=${place}>${name}</a> / `)}${here}</nav>
+        ${step && html`<${Steps} now=${step} links=${links} />`}
+      </div>`}
+      <div class="bar">
+        <div><h1>${title}</h1>${lead && html`<p class="lead">${lead}</p>`}</div>
+        ${children && html`<div class="group">${children}</div>`}
       </div>
-      ${children && html`<div class="group">${children}</div>`}
     </header>`;
 }
 
@@ -94,31 +129,29 @@ export const Pill = ({ colour = "", text }) => html`<span class=${`pill ${colour
 const STATUS_COLOURS = { Exported: "green", Filed: "green", Ready: "green" };
 /** An error in red with its line below, or a status. */
 export const Status = ({ error, more = 0, text }) => (error
-  ? html`<${Pill} colour="red" text=${error.name + (more ? ` +${more}` : "")} /><div class="line" style="margin-top: 4px">${error.line}</div>`
+  ? html`<${Pill} colour="red" text=${error.name + (more ? ` +${more}` : "")} /><div class="line">${error.line}</div>`
   : html`<${Pill} colour=${STATUS_COLOURS[text]} text=${text} />`);
 
-export const Cross = ({ label, onClick, disabled }) => html`
-  <button type="button" class="x" aria-label=${label} title=${label} onClick=${onClick} disabled=${disabled}>
-    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2L2 12" /></svg>
-  </button>`;
-
-export const Down = () => html`<svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5l3 3 3-3" /></svg>`;
+/** A bin. `label` says what it removes. */
+export const Remove = ({ label, onClick, disabled }) => html`
+  <button type="button" class="x" aria-label=${label} title=${label} onClick=${onClick} disabled=${disabled}><${Icon} name="bin" /></button>`;
 
 export const Search = ({ label, value, onInput }) => html`
-  <label class="hidden" for="search">${label}</label>
-  <input id="search" class="search" type="search" placeholder=${label} value=${value} onInput=${(event) => onInput(event.target.value)} />`;
+  <div class="search"><${Icon} name="search" />
+    <input type="search" aria-label=${label} placeholder=${label} value=${value} onInput=${(event) => onInput(event.target.value)} />
+  </div>`;
 
 /** Buttons of which one is picked. Each tab: { name, count, dot }. */
 export const Tabs = ({ label, tabs, picked, onPick }) => html`
-  <div class="group" role="group" aria-label=${label}>
+  <div class="tabs" role="group" aria-label=${label}>
     ${tabs.map(({ name, count, dot }) => html`
-      <button type="button" class=${`b ${name === picked ? "dark" : ""}`} aria-pressed=${name === picked} onClick=${() => onPick(name)}>
+      <button type="button" aria-pressed=${name === picked} onClick=${() => onPick(name)}>
         ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}${name} <span class="count">${count}</span>
       </button>`)}
   </div>`;
 
 /** A button that opens the computer's own file picker. */
-export function FileButton({ kind = "", many = false, onFiles, disabled, children }) {
+export function FileButton({ many = false, onFiles, disabled, children }) {
   const input = useRef();
   const picked = () => {
     const files = [...input.current.files];
@@ -127,7 +160,29 @@ export function FileButton({ kind = "", many = false, onFiles, disabled, childre
   };
   return html`
     <input ref=${input} type="file" accept=".xlsx,.xls,.xlsm" multiple=${many} hidden onChange=${picked} />
-    <button type="button" class=${`b ${kind}`} disabled=${disabled} onClick=${() => input.current.click()}>${children}</button>`;
+    <button type="button" class="b" disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
+}
+
+// --- A dropdown ----------------------------------------------------------------------------
+
+/** One of `options`, each a text or { value, text }. The arrow keys and the first letters work too. */
+export function Select({ id, label, value, options, bad, shown, width, onPick }) {
+  const button = useRef();
+  const [open, setOpen] = useState(false);
+  const all = options.map((option) => (option.text ? option : { value: option, text: option }));
+  const text = all.find((option) => option.value === value)?.text ?? value;
+  const pick = (picked) => { setOpen(false); button.current.focus(); if (picked !== value) onPick(picked); };
+  const keys = (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    setOpen(true);
+  };
+  return html`
+    <button type="button" ref=${button} id=${id} role="combobox" aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} aria-invalid=${Boolean(bad)}
+      class=${`f pick${bad ? " bad" : ""}${shown ? " shown" : ""}`} style=${{ width, minWidth: width }} onClick=${() => setOpen(true)} onKeyDown=${keys}>
+      <span class=${text ? "" : "none"}>${text || "Pick one"}</span><${Icon} name="down" size="14" /></button>
+    ${open && html`<${Pop} anchor=${button.current} choices onClose=${() => setOpen(false)}
+      items=${all.map((option) => ({ text: option.text, picked: option.value === value, go: () => pick(option.value) }))} />`}`;
 }
 
 // --- A cell that's typed in ----------------------------------------------------------------
@@ -152,11 +207,7 @@ export function Cell({ id, label, value, bad, options, placeholder = "", inputmo
     id, "aria-label": label, "aria-invalid": Boolean(bad), value: typed ?? value,
     class: `f${bad ? " bad" : ""}${shown ? " shown" : ""}`, style: { width, minWidth: width },
   };
-  if (options) {
-    return html`<select ...${same} onChange=${(event) => save(event.target.value)}>
-      <option value="">Pick one</option>${options.map((option) => html`<option value=${option}>${option}</option>`)}
-    </select>`;
-  }
+  if (options) return html`<${Select} ...${{ id, label, bad, shown, width, options }} value=${typed ?? value} onPick=${save} />`;
   const keys = (event) => {
     if (event.key === "Enter") {
       if (bad && typed === null && value) save(value); // checked with the bill, and it's right
@@ -175,14 +226,14 @@ export function Cell({ id, label, value, bad, options, placeholder = "", inputmo
 
 // --- A table that can be very long ---------------------------------------------------------
 
-const ROW = 65; // the height of a row, as in styles.css
+const ROW = 56; // the height of a row, as in styles.css
 const EXTRA = 8; // rows drawn above and below what's in view
 
 /**
  * Draws only the rows in view, so 10,000 rows are as quick as 10. `row(n)` draws one.
  * `onView(first, last)` tells which are in view. `control.current(n)` brings a row into view.
  */
-export function LongTable({ kind = "", rows, row, head, columns, onView, control, onScroll, style }) {
+export function LongTable({ kind = "", rows, row, head, columns, onView, control, style }) {
   const box = useRef();
   const [view, setView] = useState([0, 20]);
   const look = () => {
@@ -210,7 +261,7 @@ export function LongTable({ kind = "", rows, row, head, columns, onView, control
   }
   const gap = (height) => height > 0 && html`<tr class="gap" aria-hidden="true"><td colspan=${columns} style=${{ height: `${height}px` }} /></tr>`;
   return html`
-    <div class="scroll" ref=${box} onScroll=${() => { look(); onScroll?.(); }}>
+    <div class="scroll" ref=${box} onScroll=${look}>
       <table class=${`t ${kind}`} style=${style}>
         <thead>${head}</thead>
         <tbody>
@@ -224,33 +275,63 @@ export function LongTable({ kind = "", rows, row, head, columns, onView, control
 
 // --- A list that opens under a button ------------------------------------------------------
 
-/** Each item: { text, sub, dot, go }. Escape, or a click elsewhere, closes it. */
-export function Pop({ title, under, items, onClose }) {
+/**
+ * Opens under `anchor`. Each item: { text, sub, dot, picked, go }. With `choices` it's the list of a dropdown.
+ * Escape, a click elsewhere, or the anchor moving away closes it.
+ */
+export function Pop({ title, anchor, items, choices, onClose }) {
   const list = useRef();
+  const letters = useRef({ typed: "", at: 0 });
+  const [under] = useState(() => anchor.getBoundingClientRect());
   useLayoutEffect(() => {
-    list.current.querySelector("button")?.focus({ preventScroll: true });
+    const box = list.current;
+    box.style.left = `${Math.max(12, Math.min(under.left, innerWidth - box.offsetWidth - 12))}px`;
+    const first = box.querySelector("[aria-selected=true]") ?? box.querySelector("button");
+    first?.focus({ preventScroll: true });
+    if (first) box.scrollTop = first.offsetTop - box.clientHeight / 2;
   }, []);
-  const left = Math.max(12, Math.min(under.left, innerWidth - 312));
+  useEffect(() => {
+    const moved = () => {
+      const { top, left } = anchor.getBoundingClientRect();
+      if (top !== under.top || left !== under.left) onClose();
+    };
+    addEventListener("scroll", moved, true);
+    addEventListener("resize", moved);
+    return () => { removeEventListener("scroll", moved, true); removeEventListener("resize", moved); };
+  });
   const below = innerHeight - under.bottom - 18;
   const place = below >= 260 || below >= under.top
-    ? { top: `${under.bottom + 6}px`, maxHeight: `${Math.min(440, below)}px` }
-    : { bottom: `${innerHeight - under.top + 6}px`, maxHeight: `${Math.min(440, under.top - 18)}px` };
+    ? { top: `${under.bottom + 4}px`, maxHeight: `${Math.min(400, below)}px` }
+    : { bottom: `${innerHeight - under.top + 4}px`, maxHeight: `${Math.min(400, under.top - 18)}px` };
   const keys = (event) => {
-    if (event.key === "Escape") { event.preventDefault(); onClose(); }
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
     const all = [...list.current.querySelectorAll("button")];
-    all[(all.indexOf(document.activeElement) + step + all.length) % all.length].focus();
+    const at = all.indexOf(document.activeElement);
+    const { key } = event;
+    let next;
+    if (key === "Escape" || key === "Tab") { onClose(); anchor.focus(); }
+    else if (key === "ArrowDown") next = all[(at + 1) % all.length];
+    else if (key === "ArrowUp") next = all[(at - 1 + all.length) % all.length];
+    else if (key === "Home") next = all[0];
+    else if (key === "End") next = all.at(-1);
+    else if (choices && key.length === 1 && key !== " ") {
+      const recent = event.timeStamp - letters.current.at < 800 ? letters.current.typed : "";
+      letters.current = { typed: recent + key.toLowerCase(), at: event.timeStamp };
+      next = all.find((one) => one.textContent.trim().toLowerCase().startsWith(letters.current.typed));
+      if (!next) return;
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+    next?.focus();
   };
   return html`
     <button type="button" class="behind" aria-label="Close the list" tabindex="-1" onClick=${onClose} />
-    <div class="pop" role="group" aria-label=${title} ref=${list} onKeyDown=${keys} style=${{ left: `${left}px`, ...place }}>
-      <div>${title}</div>
-      ${items.map(({ text, sub, dot, go }) => html`
-        <button type="button" onClick=${go}>
+    <div class=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} aria-label=${title} ref=${list} onKeyDown=${keys}
+      style=${{ minWidth: choices ? `${under.width}px` : null, ...place }}>
+      ${title && html`<div>${title}</div>`}
+      ${items.map(({ text, sub, dot, picked, go }) => html`
+        <button type="button" role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
           ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
-          <span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}</span>
+          ${choices ? html`${text}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}</span>`}
         </button>`)}
     </div>`;
 }

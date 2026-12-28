@@ -1,7 +1,7 @@
 // Screen 2: Client box, with the client's claims, master and 17(5) list
 import { api } from "../../api.js";
 import { html, useState } from "../../lib.js";
-import { NoScreen, Tabs, Top, useLoaded } from "../../parts.js";
+import { Icon, NoScreen, Tabs, Top, useLoaded } from "../../parts.js";
 import { places } from "../../places.js";
 import { Answers } from "./answers.js";
 import { Claims } from "./claims.js";
@@ -28,7 +28,7 @@ export function ClientBox({ client }) {
   return html`
     <div class="page full">
       <${Top} title=${about.value.name} path=${[["Clients", places.clients()]]} here=${about.value.name}>
-        <a class="b dark" href=${places.newClaim(client)}>New claim</a>
+        <a class="b dark" href=${places.newClaim(client)}><${Icon} name="plus" />New claim</a>
       <//>
       <${Part} key=${part} client=${client} path=${path} list=${lists[part]}
         tabs=${html`<${Tabs} label="Parts" tabs=${tabs} picked=${part} onPick=${setPart} />`} />

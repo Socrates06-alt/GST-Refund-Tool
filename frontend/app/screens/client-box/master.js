@@ -1,7 +1,7 @@
 // The client's master: which category each supplier's HSN has
 import { api } from "../../api.js";
 import { html, useMemo, useRef, useState } from "../../lib.js";
-import { Cell, Cross, FileButton, LongTable, Status, say, sayProblem } from "../../parts.js";
+import { Cell, FileButton, Icon, LongTable, Remove, Status, say, sayProblem } from "../../parts.js";
 import { count } from "../../write.js";
 
 const COLUMNS = [
@@ -95,16 +95,16 @@ export function Master({ path, list, tabs }) {
         <td class="status" style="min-width: 280px">${row === blank ? html`<span class="line">Type the supplier's details</span>` : html`<${Status} error=${errors[0]} more=${errors.length - 1} text="Ready" />`}</td>
         ${COLUMNS.map(({ name, label, ...cell }) => html`<td><${Cell} key=${name} ...${cell} label=${`${label}, row ${n + 1}`} value=${row[name]}
           bad=${errors.some((error) => error.field === name)} shown=${row === blank} onSave=${(typed) => save(row, name, typed)} /></td>`)}
-        <td class="right"><${Cross} label=${`Remove row ${n + 1}`} onClick=${() => remove(row)} /></td>
+        <td class="right"><${Remove} label=${`Remove row ${n + 1}`} onClick=${() => remove(row)} /></td>
       </tr>`;
   };
   return html`
     <div class="bar">${tabs}<div class="group">
       <${FileButton} onFiles=${upload} disabled=${uploading}>${uploading ? "Reading the file" : "Upload master"}<//>
-      <button type="button" class="b" disabled=${Boolean(blank)} onClick=${() => setBlank({ ...BLANK, key: `new-${Date.now()}` })}>Add row</button>
+      <button type="button" class="b" disabled=${Boolean(blank)} onClick=${() => setBlank({ ...BLANK, key: `new-${Date.now()}` })}><${Icon} name="plus" />Add row</button>
     </div></div>
     <main class="card long">
-      <${LongTable} head=${HEAD} columns=${COLUMNS.length + 2} rows=${all.length} row=${draw} style="min-width: 1100px" />
+      <${LongTable} head=${HEAD} columns=${COLUMNS.length + 2} rows=${all.length} row=${draw} style="min-width: 1060px" />
       ${!all.length && html`<div class="empty"><strong>No suppliers yet</strong>Upload the master, or add rows. It also fills up as you review.</div>`}
     </main>
     <div class="soft">Rows with an error aren't used until they're corrected. The other rows are used.</div>`;

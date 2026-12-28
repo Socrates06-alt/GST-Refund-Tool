@@ -1,9 +1,9 @@
 // The claims of a client, and the months claimed before using the tool
 import { api, Problem } from "../../api.js";
 import { html, useState } from "../../lib.js";
-import { Cross, Pop, Status, say, sayProblem } from "../../parts.js";
+import { Icon, Pop, Remove, Select, Status, say, sayProblem } from "../../parts.js";
 import { places } from "../../places.js";
-import { fromMonthBox, toMonthBox } from "../../write.js";
+import { monthName, monthsBetween, thisMonth } from "../../write.js";
 
 export function Claims({ client, path, list, tabs }) {
   const [adding, setAdding] = useState(false);
@@ -22,7 +22,7 @@ export function Claims({ client, path, list, tabs }) {
   const actions = { client, path: `${path}/claims`, send, setRemoving, again: list.again };
   const claims = list.value;
   return html`
-    <div class="bar">${tabs}<button type="button" class="b" disabled=${adding} onClick=${() => setAdding(true)}>Add earlier claim</button></div>
+    <div class="bar">${tabs}<button type="button" class="b" disabled=${adding} onClick=${() => setAdding(true)}><${Icon} name="plus" />Add earlier claim</button></div>
     <main class="card long"><div class="scroll"><table class="t" style="min-width: 760px">
       <thead><tr><th scope="col">Months</th><th scope="col">Status</th><th scope="col"><span class="hidden">Actions</span></th></tr></thead>
       <tbody>
@@ -34,34 +34,37 @@ export function Claims({ client, path, list, tabs }) {
     </table></div>
     ${!claims.length && !adding && html`<div class="empty"><strong>No claims yet</strong>Click New claim to start.</div>`}</main>
     <div class="soft">Add the months claimed before using this tool, so the same month is never claimed twice.</div>
-    ${removing && html`<${Pop} title=${removing.claim.title} under=${removing.under} onClose=${() => setRemoving(null)}
+    ${removing && html`<${Pop} title=${removing.claim.title} anchor=${removing.anchor} onClose=${() => setRemoving(null)}
       items=${[{ text: "Remove this draft", sub: "Its files and changes go too", go: removing.go }]} />`}`;
 }
 
 function OneClaim({ claim, client, path, send, setRemoving }) {
   const move = (to, done) => send(() => api.post(`${path}/${claim.id}/${to}`, { seen: claim.version }), done);
   const remove = () => send(() => api.remove(`${path}/${claim.id}`, claim.version), "Draft removed");
-  const button = (text, go) => html`<button type="button" class="b grey" onClick=${go}>${text}</button>`;
-  const open = (text) => html`<a class="b grey" href=${places.claim(client, claim)} aria-label=${`${text} ${claim.title}`}>${text}</a>`;
+  const button = (text, go) => html`<button type="button" class="b" onClick=${go}>${text}</button>`;
+  const open = (text) => html`<a class="b" href=${places.claim(client, claim)} aria-label=${`${text} ${claim.title}`}>${text}</a>`;
   return html`
     <tr>
       <th scope="row">${claim.title}</th>
       <td><${Status} text=${claim.status} /></td>
       <td><div class="group" style="justify-content: flex-end; flex-wrap: nowrap">
-        ${claim.status === "Draft" && html`${open("Continue")}<${Cross} label=${`Remove ${claim.title}`}
-          onClick=${(event) => setRemoving({ claim, go: remove, under: event.currentTarget.getBoundingClientRect() })} />`}
+        ${claim.status === "Draft" && html`${open("Continue")}<${Remove} label=${`Remove ${claim.title}`}
+          onClick=${(event) => setRemoving({ claim, go: remove, anchor: event.currentTarget })} />`}
         ${claim.status === "Exported" && html`${open("Open")}${button("Correct it", () => move("open-again", "Opened again as a draft"))}${button("Mark as filed", () => move("filed", "Marked as filed"))}`}
         ${claim.status === "Filed" && html`${open("Open")}${button("Undo filed", () => move("not-filed", "Marked as exported"))}`}
       </div></td>
     </tr>`;
 }
 
+/** Every month since GST began, the newest first. */
+const MONTHS = monthsBetween("072017", thisMonth()).reverse().map((month) => ({ value: month, text: monthName(month) }));
+
 /** Saved as soon as both months are right. Until then its error is shown. */
 function EarlierClaim({ claim, path, send, again, onDone }) {
   const [months, setMonths] = useState({ first: claim?.first, last: claim?.last });
   const [error, setError] = useState(null);
-  const change = async (name, text) => {
-    const next = { ...months, [name]: fromMonthBox(text) };
+  const change = async (name, month) => {
+    const next = { ...months, [name]: month };
     setMonths(next);
     try {
       if (claim) await api.put(`${path}/earlier/${claim.id}`, { ...next, seen: claim.version });
@@ -76,12 +79,11 @@ function EarlierClaim({ claim, path, send, again, onDone }) {
     }
   };
   const remove = () => (claim ? send(() => api.remove(`${path}/${claim.id}`, claim.version), "Earlier claim removed") : onDone());
-  const box = (name, label) => html`<input type="month" aria-label=${label} class=${`f shown${error ? " bad" : ""}`} style="width: 190px"
-    value=${toMonthBox(months[name])} onChange=${(event) => change(name, event.target.value)} />`;
+  const box = (name, label) => html`<${Select} label=${label} bad=${error} shown width="170px" options=${MONTHS} value=${months[name]} onPick=${(month) => change(name, month)} />`;
   return html`
     <tr>
-      <td><div class="group" style="padding-left: 13px">${box("first", "From month")}<span>to</span>${box("last", "To month")}</div></td>
+      <td><div class="group" style="padding-left: 0">${box("first", "From month")}<span>to</span>${box("last", "To month")}</div></td>
       <td class="status">${claim || error ? html`<${Status} error=${error} text="Claimed earlier" />` : html`<span class="line">Pick both months</span>`}</td>
-      <td class="right"><${Cross} label="Remove this claim" onClick=${remove} /></td>
+      <td class="right"><${Remove} label="Remove this claim" onClick=${remove} /></td>
     </tr>`;
 }

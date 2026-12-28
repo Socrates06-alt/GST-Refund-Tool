@@ -13,12 +13,21 @@ export function monthsBetween(first, last) {
   });
 }
 
-// The browser's month box uses 2025-03
-export const toMonthBox = (month) => (month ? `${month.slice(2)}-${month.slice(0, 2)}` : "");
-export const fromMonthBox = (text) => (text ? text.slice(5) + text.slice(0, 4) : null);
+/** This month, as 122026. */
+export function thisMonth() {
+  const today = new Date();
+  return String(today.getMonth() + 1).padStart(2, "0") + today.getFullYear();
+}
 
 /** 2025-03-04 gives 04-03-2025. */
 export const writeDate = (date) => (date ? date.split("-").reverse().join("-") : "");
+
+/** 04-03-2025 gives 2025-03-04, and anything that isn't a date gives null. */
+export function readDate(text) {
+  const [, day, month, year] = /^\s*(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})\s*$/.exec(text) ?? [];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCDate() === Number(day) ? date.toISOString().slice(0, 10) : null;
+}
 
 /** 123456.5 gives 1,23,456.50. Works on the text, so nothing is rounded. */
 export function writeAmount(amount) {

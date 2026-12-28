@@ -1,7 +1,7 @@
 // Screen 6: Export
 import { api, Problem } from "../api.js";
 import { html, useState } from "../lib.js";
-import { Down, ErrorLine, NoScreen, Top, say, sayProblem, useLoaded } from "../parts.js";
+import { ErrorLine, Icon, NoScreen, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
 import { isZero, writeAmount } from "../write.js";
 import { pathOf, useClaim } from "./claim.js";
@@ -56,7 +56,9 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
   const wrong = refused?.errors.filter((error) => !FIELDS.includes(error.field)) ?? [];
   return html`
     <div class="page narrow">
-      <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} />
+      <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export"
+        links=${done ? {} : { Upload: places.upload(client, claim.id), Review: places.review(client, claim.id) }}
+        lead=${!done && summary ? "Check the totals, fill the reversals, then create the JSON." : ""} />
       <main class="stack">
         ${problem && html`<section class="card empty"><strong>${problem.errors[0].name}</strong>${problem.errors[0].line}</section>`}
         ${summary && html`<${Totals} summary=${summary} /><${GoodToKnow} summary=${summary} />`}
@@ -64,11 +66,11 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
       </main>
       ${wrong.map((error) => html`<${ErrorLine} error=${error} />`)}
       <div class="bar">
-        <span aria-live="polite" style=${{ fontWeight: 600, color: done ? "var(--green)" : "var(--soft)" }}>${state}</span>
+        <span aria-live="polite" style=${{ color: done ? "var(--green)" : "var(--body)" }}>${state}</span>
         <div class="group">${done
-          ? html`<button type="button" class="b" onClick=${() => download(files)}>Download again</button><a class="b dark" href=${places.client(client)}>Done</a>`
-          : html`<a class="b" href=${places.review(client, claim.id)}>Back to review</a>
-            <button type="button" class="b dark" disabled=${!summary || Boolean(step)} onClick=${create}>Create JSON</button>`}</div>
+          ? html`<button type="button" class="b" onClick=${() => download(files)}><${Icon} name="download" />Download again</button><a class="b dark" href=${places.client(client)}>Done</a>`
+          : html`<a class="b" href=${places.review(client, claim.id)}><${Icon} name="back" />Back to review</a>
+            <button type="button" class="b dark" disabled=${!summary || Boolean(step)} onClick=${create}><${Icon} name="download" />Create JSON</button>`}</div>
       </div>
     </div>`;
 }
@@ -82,7 +84,7 @@ function Totals({ summary }) {
   const same = !differs(left) && !differs(changed);
   return html`
     <section class="card" aria-label="Totals">
-      <div class="scroll"><table class="t" style="min-width: 720px">
+      <div class="scroll"><table class="t" style="min-width: 640px">
         <thead><tr><th scope="col">Totals</th><th scope="col" class="n">Documents</th>${heads.map((head) => html`<th scope="col" class="n">${HEADS[head]}</th>`)}</tr></thead>
         <tbody>
           ${line("Invoices and debit notes", added.documents, added.totals)}
@@ -93,7 +95,7 @@ function Totals({ summary }) {
           ${differs(changed) && line("Changed from 2B", null, changed)}
         </tbody>
       </table></div>
-      <div class="settled">${same ? "Equals 2B" : "Equals 2B, with what was left out and changed"}. Total tax ${writeAmount(net.total_tax)}, eligible ITC ${writeAmount(summary.eligible_itc)}</div>
+      <div class="settled"><${Icon} name="tick" />${same ? "Equals 2B" : "Equals 2B, with what was left out and changed"}. Total tax ${writeAmount(net.total_tax)}, eligible ITC ${writeAmount(summary.eligible_itc)}</div>
     </section>`;
 }
 
@@ -101,14 +103,14 @@ function GoodToKnow({ summary }) {
   const [open, setOpen] = useState(null);
   const { found, nothing } = goodToKnow(summary);
   return html`
-    <section class="card" aria-label="Good to know" style="padding: 12px">
-      <h2 style="margin: 12px 12px 8px">Good to know</h2>
+    <section class="card" aria-label="Good to know" style="padding: 24px 16px 16px">
+      <h2 style="margin: 0 16px 8px">Good to know</h2>
       ${found.map(({ title, number, lines }) => html`
         <div class="fold" key=${title}>
-          <button type="button" aria-expanded=${open === title} onClick=${() => setOpen(open === title ? null : title)}><span>${title}</span><span>${number}<${Down} /></span></button>
+          <button type="button" aria-expanded=${open === title} onClick=${() => setOpen(open === title ? null : title)}><span>${title}</span><span>${number}<${Icon} name="down" size="14" /></span></button>
           ${open === title && html`<ul>${lines.map((line) => html`<li>${line}</li>`)}</ul>`}
         </div>`)}
-      ${nothing && html`<div class="soft small" style="padding: 8px 12px 12px">${nothing}</div>`}
+      ${nothing && html`<div class="soft small" style="padding: 8px 16px">${nothing}</div>`}
     </section>`;
 }
 
@@ -116,12 +118,12 @@ function Reversals({ typed, refused, onType, disabled }) {
   const error = refused?.errors.find((one) => FIELDS.includes(one.field));
   return html`
     <section class="card padded">
-      <div class="bar" style="margin-bottom: 12px">
+      <div class="bar" style="margin-bottom: 16px">
         <div><h2>Reversals in GSTR-3B</h2><div class="soft small">Table 4(B). The JSON needs all eight amounts</div></div>
-        <button type="button" class="b grey" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>
+        <button type="button" class="b" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>
       </div>
       <div class="scroll"><div class="reversals">
-        <span />${Object.values(REVERSAL_HEADS).map((head) => html`<span class="line right" style="padding-right: 13px">${head}</span>`)}
+        <span />${Object.values(REVERSAL_HEADS).map((head) => html`<span class="line right" style="padding-right: 17px">${head}</span>`)}
         ${Object.entries(REVERSALS).map(([group, name]) => html`<span>${name}</span>${Object.entries(REVERSAL_HEADS).map(([head, label]) => {
           const field = `${group}.${head}`;
           return html`<input class=${`f${refused?.of(field) ? " bad" : ""}`} inputmode="decimal" autocomplete="off" aria-label=${`${name}, ${label}`} disabled=${disabled}

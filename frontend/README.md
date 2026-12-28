@@ -4,14 +4,15 @@ The six screens. They only show and send: every rule, error and its wording come
 
 | Folder or file | Holds |
 |---|---|
-| `styles.css` | The whole look: colours, corners, tables, buttons |
+| [`DESIGN.md`](DESIGN.md) | The rules of the look: type, spacing, corners, colours |
+| `styles.css` | The look itself |
 | `app/main.js` | Which address opens which screen |
 | `app/api.js` | Every request to the backend |
 | `app/parts.js` | What the screens share: tables, cells, tabs, pop-up lists, messages |
 | `app/write.js` | How months, dates and amounts are written |
 | `app/screens` | One file or folder for each screen. `client-box` has a file for each tab |
 | `app/screens/review` | The sheet (`sheet` loads and saves the rows), its columns and its choices |
-| `vendor`, `fonts` | Preact with htm, and Figtree, kept here so the tool works without the internet |
+| `vendor`, `fonts` | Preact with htm, with Nunito and Inter, kept here so the tool works without the internet |
 
 Outward's sheet will use the same `parts.js`, and `review/sheet.js` with its own columns.
 

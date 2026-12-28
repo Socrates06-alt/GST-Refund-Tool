@@ -1,9 +1,9 @@
 // Screen 3: New claim
 import { api } from "../api.js";
 import { html, useEffect, useState } from "../lib.js";
-import { NoScreen, Top, sayProblem, useLoaded } from "../parts.js";
+import { Icon, NoScreen, Top, sayProblem, useLoaded } from "../parts.js";
 import { go, places } from "../places.js";
-import { writeDate } from "../write.js";
+import { readDate, writeDate } from "../write.js";
 
 const SHORT = { "Already claimed": "Claimed", "Too early": "Closed", "Future month": "Not yet" };
 const YEAR = 12;
@@ -73,12 +73,13 @@ function Months({ client, path, about, calendar }) {
   const chosen = !picked ? "No month chosen" : from === to ? first.name : `${first.name} to ${calendar[to].name}`;
   return html`
     <div class="page narrow">
-      <${Top} title="Which months?" path=${[["Clients", places.clients()], [about.name, places.client(client)]]} here="New claim" />
-      <main class="card padded" style="display: flex; flex-direction: column; gap: 20px">
+      <${Top} title="Which months?" path=${[["Clients", places.clients()], [about.name, places.client(client)]]} here="New claim" step="Months"
+        lead="Click a month. For several months, click the first and then the last." />
+      <main class="card padded" style="display: flex; flex-direction: column; gap: 24px">
         <div class="bar" style="flex-wrap: nowrap">
-          <button type="button" class="b grey" aria-label="Earlier year" disabled=${year === 0} onClick=${() => turn(-1)}>‹</button>
+          <button type="button" class="b" aria-label="Earlier year" disabled=${year === 0} onClick=${() => turn(-1)}><${Icon} name="left" /></button>
           <h2>${inYear[0].month.slice(2)}-${inYear[YEAR - 1].month.slice(4)}</h2>
-          <button type="button" class="b grey" aria-label="Later year" disabled=${year === years - 1} onClick=${() => turn(1)}>›</button>
+          <button type="button" class="b" aria-label="Later year" disabled=${year === years - 1} onClick=${() => turn(1)}><${Icon} name="right" /></button>
         </div>
         <div class="months">${inYear.map((month, k) => {
           const n = year * YEAR + k;
@@ -88,17 +89,17 @@ function Months({ client, path, about, calendar }) {
           return html`<button type="button" key=${month.month} class=${`month${on ? " on" : month.closed ? " closed" : ""}`} aria-pressed=${on} onClick=${() => pick(n)}>
             <strong>${month.name}</strong><small>${note}</small></button>`;
         })}</div>
-        <div aria-live="polite" class="stack" style="min-height: 44px; gap: 8px">
+        <div aria-live="polite" class="stack" style="min-height: 40px; gap: 8px">
           ${shown && html`<div class="error" style="margin: 0"><b>${shown.name}</b> <span class="soft">${shown.line}</span></div>`}
-          ${!picked && !shown && html`<span class="soft">Click a month. For several months, click the first and then the last.</span>`}
           ${picked && html`<div class="group" style="gap: 8px 12px">
             <label for="due" class="soft">3B due date of ${first.name}</label>
-            <input id="due" type="date" class="f" style="width: 170px" value=${due} onChange=${(event) => { setError(null); setLimit(null); setDue(event.target.value); }} />
+            <input id="due" key=${first.month} class=${`f${limit?.error ? " bad" : ""}`} style="width: 150px" inputmode="numeric" autocomplete="off" placeholder="dd-mm-yyyy"
+              defaultValue=${writeDate(first.due_date)} onInput=${(event) => { setError(null); setLimit(null); setDue(readDate(event.target.value)); }} />
             ${limit?.last_day && html`<span class="soft">Claim by ${writeDate(limit.last_day)}</span>`}
           </div>`}
         </div>
       </main>
-      <div class="bar"><strong style="font-size: 18px">${chosen}</strong>
-        <button type="button" class="b dark" disabled=${!picked || !limit || limit.error || starting} onClick=${start}>Continue</button></div>
+      <div class="bar"><strong style="font: var(--strong-18)">${chosen}</strong>
+        <button type="button" class="b dark" disabled=${!picked || !limit || limit.error || starting} onClick=${start}>Continue<${Icon} name="next" /></button></div>
     </div>`;
 }

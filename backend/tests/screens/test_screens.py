@@ -64,10 +64,10 @@ def test_adding_a_client(screen):
     screen.sees("Type all 15 characters")
     screen.page.get_by_label("GST name").fill("Maple Bag Makers")
     screen.page.get_by_label("GSTIN", exact=True).fill(samples.OTHER_CLIENT)
-    screen.page.get_by_label("Files returns").select_option("Quarterly")
+    screen.pick(screen.page.get_by_label("Files returns"), "Quarterly")
     screen.button("Save").click()
     screen.sees("Only monthly filers for now")
-    screen.page.get_by_label("Files returns").select_option("Monthly")
+    screen.pick(screen.page.get_by_label("Files returns"), "Monthly")
     screen.button("Save").click()
     screen.message("Maple Bag Makers added")
     screen.page.get_by_role("searchbox").fill("shoe")
@@ -86,10 +86,10 @@ def test_the_master(screen):
     cell = screen.page.get_by_label
     cell("Supplier GSTIN, row 1").fill(samples.BLUEFERN[1])
     cell("HSN, row 1").fill("48 19")  # typed at once, without waiting for the answer
-    cell("Category, row 1").select_option("Input Services")
+    screen.pick(cell("Category, row 1"), "Input Services")
     screen.sees("Goods can't be Input Services")
     expect(cell("HSN, row 1")).to_have_value("4819")
-    cell("Category, row 1").select_option("Inputs")
+    screen.pick(cell("Category, row 1"), "Inputs")
     expect(screen.page.locator("tbody .pill.red")).to_have_count(0)
     expect(screen.button("Master 4")).to_be_visible()
     screen.button("Remove row 1").click()
@@ -104,15 +104,15 @@ def test_the_17_5_list(screen):
     cell("HSN/SAC, new row").fill("87")
     cell("HSN/SAC, new row").press("Enter")
     screen.sees("HSN invalid +1")
-    cell("17(5) answer, 87").select_option("Yes")
+    screen.pick(cell("17(5) answer, 87"), "Yes")
     cell("HSN/SAC, 87").fill("8703")
     cell("HSN/SAC, 87").press("Enter")
     screen.message("Answer added")
     screen.sees("Added by hand")
-    cell("17(5) answer, 8703").select_option("Partially")
+    screen.pick(cell("17(5) answer, 8703"), "Partially")
     screen.page.reload()
     screen.button("17(5) list 1").click()
-    expect(cell("17(5) answer, 8703")).to_have_value("Partially")
+    expect(cell("17(5) answer, 8703")).to_have_text("Partially")
     screen.button("Remove 8703").click()
     screen.sees("Nothing here yet")
 
@@ -120,11 +120,11 @@ def test_the_17_5_list(screen):
 def test_earlier_claims_and_months(screen):
     screen.add_client()
     screen.button("Add earlier claim").click()
-    screen.page.get_by_label("From month").fill("2025-02")
+    screen.pick(screen.page.get_by_label("From month"), "February 2025")
     screen.sees("Pick both months")
-    screen.page.get_by_label("To month").fill("2025-01")
+    screen.pick(screen.page.get_by_label("To month"), "January 2025")
     screen.sees("From must come before To")
-    screen.page.get_by_label("From month").fill("2024-12")
+    screen.pick(screen.page.get_by_label("From month"), "December 2024")
     screen.message("Earlier claim saved")
     screen.sees("Claimed earlier")
 
@@ -138,10 +138,10 @@ def test_earlier_claims_and_months(screen):
     screen.button("March 2025 Free").click()
     screen.sees("February 2025 to March 2025")
     screen.sees("Claim by 20-03-2027")
-    screen.page.get_by_label("3B due date of February 2025").fill("2023-03-20")
+    screen.page.get_by_label("3B due date of February 2025").fill("20-03-2023")
     screen.sees("More than 2 years from the 3B due date")
     expect(screen.button("Continue")).to_be_disabled()
-    screen.page.get_by_label("3B due date of February 2025").fill("2025-03-24")
+    screen.page.get_by_label("3B due date of February 2025").fill("24-03-2025")
     screen.button("Continue").click()
     screen.sees("Upload February 2025")
     screen.sees("Upload March 2025")
@@ -240,6 +240,68 @@ def test_headings_stay(screen):
             return cell.contains(document.elementFromPoint(x + width / 2, y + height / 2));
         }"""
         assert cell.evaluate(on_top)
+
+
+def test_dropdowns(screen):
+    """They work from the keyboard, and close by themselves."""
+    screen.to_review()
+    keys, options = screen.page.keyboard, screen.page.get_by_role("option")
+    category = screen.cell("BP/1", "Category")
+    category.focus()
+    keys.press("ArrowDown")
+    expect(options).to_have_text(["Inputs", "Input Services", "Capital Goods"])
+    keys.press("ArrowDown")
+    keys.press("Escape")
+    expect(options).to_have_count(0)
+    expect(category).to_be_focused()
+    expect(category).to_have_text("Pick one")
+    keys.press("ArrowDown")
+    keys.type("cap")
+    keys.press("Enter")
+    expect(category).to_have_text("Capital Goods")
+    expect(category).to_be_focused()
+    category.click()
+    screen.page.mouse.click(700, 60)
+    expect(options).to_have_count(0)
+
+
+def test_nothing_is_square(screen):
+    """No part the browser draws itself, and every button and box has round corners."""
+    square = """() => [...document.querySelectorAll("button, input, .b, .card, .file, .pill, .pop")]
+        .filter((part) => part.checkVisibility() && !part.matches(".behind")
+            && parseFloat(getComputedStyle(part).borderRadius) < 18)
+        .map((part) => part.outerHTML.slice(0, 80))"""
+    drawn = "select, input[type=date], input[type=month], input[type=number]"
+
+    def look():
+        assert screen.page.evaluate(square) == []
+        expect(screen.page.locator(drawn)).to_have_count(0)
+
+    screen.button("Add client").click()
+    look()
+    screen.button("Cancel").click()
+    screen.to_review()
+    screen.status("BP/2").click()
+    look()
+    screen.page.keyboard.press("Escape")
+    screen.link("March 2025").click()
+    screen.title("Upload files")
+    look()
+    screen.link("Sample Footwear Exports").click()
+    screen.button("Add earlier claim").click()
+    look()
+    screen.link("New claim").click()
+    screen.title("Which months?")
+    look()
+
+
+def test_the_steps(screen):
+    screen.to_review()
+    steps = screen.page.get_by_role("list", name="Steps of the claim")
+    expect(steps.locator("[aria-current=step]")).to_have_text("3Review")
+    steps.get_by_role("link", name="Upload").click()
+    screen.title("Upload files")
+    expect(steps.locator("[aria-current=step]")).to_have_text("2Upload")
 
 
 def test_adding_rows(screen):

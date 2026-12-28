@@ -1,7 +1,7 @@
 // Screen 5: Review. The 1A inward sheet, with a Status column
 import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
-import { Cell, Down, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem } from "../../parts.js";
+import { Cell, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem } from "../../parts.js";
 import { go, places } from "../../places.js";
 import { count } from "../../write.js";
 import { pathOf, useClaim } from "../claim.js";
@@ -29,7 +29,7 @@ export function Review({ client, claim }) {
 function SheetScreen({ client, path, about, claim, columns }) {
   const sheet = useSheet(path);
   const [current, setCurrent] = useState(null); // the row clicked last, for Add row
-  const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, under }
+  const [open, setOpen] = useState(null); // whose Status list is open: { id, pill }
   const [search, setSearch] = useState("");
   const [problem, setProblem] = useState(null);
   const wanted = useRef(null); // the cell to go to, once it's drawn
@@ -97,10 +97,6 @@ function SheetScreen({ client, path, about, claim, columns }) {
     goTo: (column) => goTo(id, column),
     close: () => setOpen(null),
   });
-  const closeIfMoved = () => { // only if the status it's under has moved away from it
-    const { top, left } = open ? open.pill.getBoundingClientRect() : {};
-    if (open && (top !== open.under.top || left !== open.under.left)) setOpen(null);
-  };
   const undo = async () => {
     setOpen(null);
     tell(await sheet.change(null, () => api.post(`${sheet.path}/undo`, { change: sheet.lastChange })), "Undone");
@@ -112,26 +108,27 @@ function SheetScreen({ client, path, about, claim, columns }) {
     on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${setOpen} />`;
   return html`
     <div class="page full">
-      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.upload(client, claim.id)]]} here="Inward">
+      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.upload(client, claim.id)]]} here="Inward" step="Review" links=${{ Upload: places.upload(client, claim.id) }}
+        lead="Click any cell to change it. Click a status to see what to do.">
         <span class="soft">${errors ? `${count(errors, "row has", "rows have")} errors` : "Ready to export"}</span>
-        <button type="button" class="b" disabled=${sheet.lastChange === null} onClick=${undo}>Undo</button>
+        <button type="button" class="b" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>
         ${errors
-          ? html`<button type="button" class="b" disabled>Export</button>`
-          : html`<a class="b dark" href=${places.export(client, claim.id)}>Export</a>`}
+          ? html`<button type="button" class="b" disabled>Export<${Icon} name="next" /></button>`
+          : html`<a class="b dark" href=${places.export(client, claim.id)}>Export<${Icon} name="next" /></a>`}
       <//>
       <div class="bar">
         <${Tabs} label="Show rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
           <${Search} label="Search supplier, invoice or HSN" value=${search} onInput=${find} />
-          <button type="button" class="b" onClick=${() => addRow(current)}>Add row</button>
+          <button type="button" class="b" onClick=${() => addRow(current)}><${Icon} name="plus" />Add row</button>
         </div>
       </div>
       <main class="card long" aria-label="1A inward rows">
         <${LongTable} kind="sheet" rows=${sheet.found} row=${draw} head=${html`<${Head} columns=${columns} />`} columns=${columns.length + 2}
-          onView=${inView} control=${bringIntoView} onScroll=${closeIfMoved} />
+          onView=${inView} control=${bringIntoView} />
         ${!sheet.found && html`<div class="empty"><strong>Nothing here</strong>${sheet.search ? "No row matches your search." : sheet.only === "Errors" ? "No errors left. You can export." : "No rows with this status."}</div>`}
       </main>
-      ${opened && html`<${Pop} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} under=${open.under}
+      ${opened && html`<${Pop} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} anchor=${open.pill}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}
     </div>`;
 }
@@ -154,8 +151,8 @@ function Row({ row, columns, on, onPick, onType, onOpen }) {
     <tr class=${`${on ? "on" : ""} ${row.left_out ? "out" : ""}`} onClick=${() => onPick(id)} onFocusIn=${() => onPick(id)}>
       <td>${row.serial}</td>
       <td><button type="button" class=${`pill ${colour}`} aria-haspopup="true" aria-label=${`Status ${who}, ${status}${extra}`}
-        onClick=${(event) => onOpen({ id, pill: event.currentTarget, under: event.currentTarget.getBoundingClientRect() })}>
-        <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Down} /></button></td>
+        onClick=${(event) => onOpen({ id, pill: event.currentTarget })}>
+        <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Icon} name="down" size="14" /></button></td>
       ${columns.map(({ column, name, options }) => {
         const { heading, headingWidth, right, ...look } = LOOKS[column];
         return html`<td key=${column} class=${right ? "n" : ""}><${Cell} ...${look} id=${cellId(id, column)} label=${`${name} ${who}`} value=${cells[column]}

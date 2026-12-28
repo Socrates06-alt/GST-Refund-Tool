@@ -1,7 +1,7 @@
 // Screen 1: Clients
 import { api, Problem } from "../api.js";
 import { html, useEffect, useRef, useState } from "../lib.js";
-import { Field, NoScreen, Search, Status, Top, say, sayProblem, useLoaded } from "../parts.js";
+import { Field, Icon, NoScreen, Search, Select, Status, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
 
 const EMPTY = { name: "", gstin: "", filing: "Monthly" };
@@ -20,9 +20,9 @@ export function Clients() {
   const shown = list.value?.filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
   return html`
     <div class="page">
-      <${Top} title="Clients">
+      <${Top} title="Clients" lead="Open a client to start or continue a claim.">
         <${Search} label="Search name or GSTIN" value=${search} onInput=${setSearch} />
-        <button type="button" class="b dark" onClick=${() => setAdding(true)}>Add client</button>
+        <button type="button" class="b dark" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add client</button>
       <//>
       ${adding && html`<${AddClient} onAdded=${added} onCancel=${() => setAdding(false)} />`}
       <main class="card">
@@ -41,7 +41,7 @@ const Table = ({ clients }) => html`
       <tr key=${id}>
         <th scope="row">${name}</th><td>${gstin}</td><td>${claim?.title ?? "None"}</td>
         <td><${Status} text=${claim?.status ?? "No claim yet"} /></td>
-        <td class="right"><a class="b grey" href=${places.client(id)} aria-label=${`Open ${name}`}>Open</a></td>
+        <td class="right"><a class="b" href=${places.client(id)} aria-label=${`Open ${name}`}>Open</a></td>
       </tr>`)}</tbody>
   </table></div>`;
 
@@ -70,10 +70,11 @@ function AddClient({ onAdded, onCancel }) {
     <form class="card padded" noValidate onSubmit=${add} style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
       <${Field} id="name" label="GST name" error=${problem?.of("name")} style="flex: 1 1 260px"><input ref=${first} autocomplete="off" ...${box("name")} /><//>
       <${Field} id="gstin" label="GSTIN" error=${problem?.of("gstin")} style="flex: 1 1 220px"><input autocomplete="off" ...${box("gstin")} /><//>
-      <${Field} id="filing" label="Files returns" error=${problem?.of("filing")} style="flex: 0 1 200px"><select ...${box("filing")}><option value="Monthly">Monthly</option><option value="Quarterly">Quarterly</option></select><//>
-      <div class="group" style="padding-top: 27px">
+      <${Field} id="filing" label="Files returns" error=${problem?.of("filing")} style="flex: 0 1 200px">
+        <${Select} id="filing" bad=${problem?.of("filing")} value=${typed.filing} options=${["Monthly", "Quarterly"]} onPick=${(filing) => setTyped({ ...typed, filing })} /><//>
+      <div class="group" style="padding-top: 30px">
         <button type="submit" class="b dark" disabled=${saving}>Save</button>
-        <button type="button" class="b grey" onClick=${onCancel}>Cancel</button>
+        <button type="button" class="b" onClick=${onCancel}>Cancel</button>
       </div>
     </form>`;
 }

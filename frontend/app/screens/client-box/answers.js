@@ -1,7 +1,7 @@
 // The client's 17(5) list: whether ITC is blocked for an HSN
 import { api, Problem } from "../../api.js";
 import { html, useState } from "../../lib.js";
-import { Cell, Cross, Status, say, sayProblem } from "../../parts.js";
+import { Cell, Icon, Remove, Status, say, sayProblem } from "../../parts.js";
 
 const COLUMNS = [
   { name: "hsn", label: "HSN/SAC", placeholder: "HSN", width: "130px", inputmode: "numeric" },
@@ -14,7 +14,7 @@ export function Answers({ path, list, tabs }) {
   const rows = list.value;
   const done = async (text) => { setAdding(false); say(text); await list.again(); };
   return html`
-    <div class="bar">${tabs}<button type="button" class="b" disabled=${adding} onClick=${() => setAdding(true)}>Add row</button></div>
+    <div class="bar">${tabs}<button type="button" class="b" disabled=${adding} onClick=${() => setAdding(true)}><${Icon} name="plus" />Add row</button></div>
     <main class="card long"><div class="scroll"><table class="t" style="min-width: 1000px">
       <thead><tr><th scope="col">Status</th>${COLUMNS.map(({ label }) => html`<th scope="col">${label}</th>`)}<th scope="col">First found in</th><th scope="col"><span class="hidden">Remove</span></th></tr></thead>
       <tbody>
@@ -62,6 +62,6 @@ function Answer({ row, path, onSaved, onRemoved }) {
       ${COLUMNS.map(({ name: field, label, ...cell }) => html`<td><${Cell} ...${cell} label=${`${label}, ${name}`} value=${cells[field]}
         bad=${errors.some((error) => error.field === field)} shown=${!row} onSave=${(text) => save(field, text)} /></td>`)}
       <td class="soft">${row ? row.first_found_in || "Added by hand" : ""}</td>
-      <td class="right"><${Cross} label=${`Remove ${name}`} onClick=${remove} /></td>
+      <td class="right"><${Remove} label=${`Remove ${name}`} onClick=${remove} /></td>
     </tr>`;
 }
