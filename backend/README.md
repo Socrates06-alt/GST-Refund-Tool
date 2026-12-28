@@ -12,6 +12,7 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/storage` | Saved data: the database tables, uploaded files, and backups |
 | `app/setup` | Screens 1 to 4: clients, client box, new claim and upload |
 | `app/inward` | Fills the inward side of 1A, one file for each step. Only `claim.py` reads or saves anything |
+| `app/inward/review` | The Review screen: checking (`check_…`), what follows from an edit (`edit`), the client's actions with Undo (`actions`, `change`) and the sheet as shown (`listing`) |
 | `tests` | Tests, in the same folders as `app` |
 | `tests/samples` | Makes made-up 2B, register and master files |
 

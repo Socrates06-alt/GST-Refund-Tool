@@ -7,14 +7,11 @@ from dataclasses import asdict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.category import Category, category_fits, read_category
+from app.core.category import read_category
 from app.core.finding import Finding
-from app.core.gstin import check_gstin
-from app.core.hsn import is_service
-from app.core.problems import Problem
 from app.readers.master import MasterRow, read_master
 from app.readers.table import UnreadCell
-from app.setup.wording import hsn_finding
+from app.setup.wording import category_finding, gstin_finding, hsn_finding
 from app.storage.records import check_version, get_own
 from app.storage.tables import Client, MasterEntry
 
@@ -34,40 +31,16 @@ def check_master(rows: Sequence[MasterRow | MasterEntry], client_gstin: str) -> 
     findings = []
     for row in rows:
         # The category depends on the HSN, so it's checked only once the HSN is right
-        found = [*_check_gstin(row, client_gstin), *(_check_hsn(row) or _check_category(row))]
+        found = [
+            gstin_finding(row.gstin, client_gstin),
+            hsn_finding(row.hsn) or category_finding(row.category, row.hsn),
+        ]
+        found = [finding for finding in found if finding]
         if not found and len(categories[row.gstin, row.hsn]) > 1:
             line = "This supplier and HSN is listed twice"
             found = [Finding("Two categories", line, "category")]
         findings.append(found)
     return findings
-
-
-def _check_gstin(row: MasterRow | MasterEntry, client_gstin: str) -> list[Finding]:
-    problem = check_gstin(row.gstin)
-    if problem is Problem.MISSING:
-        return [Finding("GSTIN missing", "Type the supplier's GSTIN", "gstin")]
-    if problem:
-        return [Finding("GSTIN invalid", "Check it with the bill", "gstin")]
-    if row.gstin == client_gstin:
-        return [Finding("Client's own GSTIN", "Type the supplier's GSTIN instead", "gstin")]
-    return []
-
-
-def _check_hsn(row: MasterRow | MasterEntry) -> list[Finding]:
-    finding = hsn_finding(row.hsn)
-    return [finding] if finding else []
-
-
-def _check_category(row: MasterRow | MasterEntry) -> list[Finding]:
-    service = is_service(row.hsn)
-    category: Category | None = read_category(row.category)
-    if category is None:
-        line = "Pick Input Services" if service else "Pick Inputs or Capital Goods"
-        return [Finding("Category missing", line, "category")]
-    if not category_fits(category, row.hsn):
-        line = "SAC 99 is always Input Services" if service else "Goods can't be Input Services"
-        return [Finding("Wrong category", line, "category")]
-    return []
 
 
 def list_master(session: Session, client: Client) -> list[tuple[MasterEntry, list[Finding]]]:
@@ -76,9 +49,16 @@ def list_master(session: Session, client: Client) -> list[tuple[MasterEntry, lis
     return list(zip(entries, check_master(entries, client.gstin), strict=True))
 
 
-def usable_master(session: Session, client: Client) -> list[MasterEntry]:
-    """The rows without an error."""
-    return [entry for entry, found in list_master(session, client) if not found]
+def usable_master(
+    session: Session, client: Client, suppliers: Iterable[str] | None = None
+) -> list[MasterEntry]:
+    """The rows without an error, of every supplier or only of these GSTINs."""
+    query = select(MasterEntry).where(MasterEntry.client_id == client.id)
+    if suppliers is not None:
+        query = query.where(MasterEntry.gstin.in_(suppliers))
+    entries = list(session.scalars(query))
+    findings = check_master(entries, client.gstin)
+    return [entry for entry, found in zip(entries, findings, strict=True) if not found]
 
 
 def upload_master(session: Session, client: Client, content: bytes) -> tuple[UnreadCell, ...]:

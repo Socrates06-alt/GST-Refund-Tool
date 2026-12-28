@@ -1,0 +1,35 @@
+"""What the review shows on a row: errors, which stop the export, and notes, which don't."""
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from app.core.finding import Finding
+
+
+class Choice(StrEnum):
+    """What the client can pick below an error or a note."""
+
+    USE_2B = "Use 2B's amounts"
+    ENTERED_TWICE = "Yes, use 2B's amounts"
+    ADD_ROW = "Add row"
+    REMOVE_ROW = "Remove this row"
+    REMOVE_MATCH = "Remove the match"
+    PUT_BACK_DETAILS = "Put 2B's details back"
+    LEAVE_OUT = "Leave out"
+    BRING_BACK = "Bring back"
+
+
+ROW = "{row}"  # in a line: the Sr. No. of the other row, known only when it's shown
+
+
+@dataclass(frozen=True)
+class Mark(Finding):
+    choices: tuple[Choice, ...] = ()
+    options: tuple[str, ...] = ()  # values to pick for the cell
+    other_row: int | None = None
+
+
+@dataclass
+class RowMarks:
+    errors: list[Mark] = field(default_factory=list)
+    notes: list[Mark] = field(default_factory=list)

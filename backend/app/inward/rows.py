@@ -52,6 +52,7 @@ class Row:
     cess: Decimal | None
     total_tax: Decimal
     items: tuple[str, ...] = ()  # names in the register, to help the client
+    fixed_asset: bool = False  # the item's Stock Group in the register
     sources: dict[str, Source] = field(default_factory=dict)
 
 
@@ -65,6 +66,7 @@ class _Part:
     amounts: Amounts
     items: tuple[str, ...]
     sources: dict[str, Source]
+    fixed_asset: bool = False
 
     @property
     def key(self) -> Hashable:
@@ -98,14 +100,14 @@ def find_hsn(hsn: str, gstin: str, master: Master) -> tuple[str, Source | None]:
 
 
 def find_category(
-    hsn: str, gstin: str, master: Master, stock_group: str = ""
+    hsn: str, gstin: str, master: Master, *, fixed_asset: bool = False
 ) -> tuple[str, Source | None]:
     if not hsn:
         return "", None
     if is_service(hsn):
         return Category.INPUT_SERVICES, Source.RULE
     category = master.category(gstin, hsn)
-    if category == Category.INPUTS and stock_group.lower().startswith(FIXED_ASSET):
+    if category == Category.INPUTS and fixed_asset:
         return "", None  # the two disagree, so the client picks
     return category, Source.MASTER if category else None
 
@@ -147,11 +149,12 @@ def _read_items(
                 of = invoice.amounts if len(items) == 1 else amounts
                 rate = calculate_rate(of.value, of.tax, invoice)
         hsn, hsn_from = find_hsn(item.hsn, gstin, master)
-        category, category_from = find_category(hsn, gstin, master, item.group)
+        fixed_asset = item.group.lower().startswith(FIXED_ASSET)
+        category, category_from = find_category(hsn, gstin, master, fixed_asset=fixed_asset)
         sources = _sources(
             hsn=hsn_from, rate=rate_from if rate is not None else None, category=category_from
         )
-        parts.append(_Part(hsn, rate, category, amounts, (item.item,), sources))
+        parts.append(_Part(hsn, rate, category, amounts, (item.item,), sources, fixed_asset))
     return parts
 
 
@@ -165,6 +168,7 @@ def _join(parts: Sequence[_Part]) -> list[_Part]:
             group[0],
             amounts=total(part.amounts for part in group),
             items=tuple(dict.fromkeys(name for part in group for name in part.items if name)),
+            fixed_asset=any(part.fixed_asset for part in group),
         )
         for group in groups.values()
     ]
@@ -196,14 +200,14 @@ def _split(invoice: TwoBInvoice, parts: Sequence[_Part], comparison: Comparison)
         amounts = [Amounts(one.value, igst=tax_at(one.value, comparison.rate)) for one in amounts]
         tax_from = Source.CALCULATED
     if comparison.settled:
-        amounts = _equal_2b([_as_in_2b(one, invoice.amounts) for one in amounts], invoice.amounts)
+        amounts = equal_2b([as_in_2b(one, invoice.amounts) for one in amounts], invoice.amounts)
     return [
         _row(part, one, None, Source.REGISTER, tax_from=tax_from)
         for part, one in zip(parts, amounts, strict=True)
     ]
 
 
-def _as_in_2b(one: Amounts, two_b: Amounts) -> Amounts:
+def as_in_2b(one: Amounts, two_b: Amounts) -> Amounts:
     """The same tax, as IGST or as CGST and SGST, whichever 2B has."""
     if two_b.igst and not (two_b.cgst or two_b.sgst):
         return Amounts(one.value, igst=one.tax)
@@ -212,7 +216,7 @@ def _as_in_2b(one: Amounts, two_b: Amounts) -> Amounts:
     return one
 
 
-def _equal_2b(amounts: Sequence[Amounts], two_b: Amounts) -> list[Amounts]:
+def equal_2b(amounts: Sequence[Amounts], two_b: Amounts) -> list[Amounts]:
     """Rounds each row. What's left over goes to the largest, or the first of the largest."""
     rounded = [Amounts(*map(to_paisa, one.each)) for one in amounts]
     largest = max(range(len(rounded)), key=lambda place: rounded[place].value)
@@ -241,6 +245,7 @@ def _row(
         **taxes,
         total_tax=add_up(*taxes.values()),
         items=part.items,
+        fixed_asset=part.fixed_asset,
         sources=part.sources
         | _sources(value=amounts_from if has_value else None, total_tax=Source.CALCULATED)
         | filled,

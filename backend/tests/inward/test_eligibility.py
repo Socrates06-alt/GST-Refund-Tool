@@ -63,9 +63,9 @@ def note(declared=None, reduced=None, kind=CREDIT):
         (note(), ("No", "Yes", 1800)),
         (note(1800, True), ("No", "Yes", 1800)),
         (note(1000, kind=DEBIT), ("No", "Yes", 1800)),
-        # 2B says ITC isn't to be reduced: not decided yet, so it's left for the client
-        (note(0, False), ("No", "", None)),
-        (note(None, False), ("No", "", None)),
+        # 2B says ITC isn't to be reduced, so nothing is
+        (note(0, False), ("No", "No", 0)),
+        (note(None, False), ("No", "No", 0)),
     ],
 )
 def test_declared_reduction(two_b, expected):

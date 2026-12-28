@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 
 from app.core.document_type import DocumentType
@@ -10,7 +11,8 @@ from app.core.source import Source
 from app.inward.from_2b import TwoBInvoice
 from app.lists.blocked_credit import BlockedAnswer, items_to_ask
 
-ELIGIBLE = {BlockedAnswer.NO: "Yes", BlockedAnswer.YES: "No", BlockedAnswer.PARTIALLY: "Partially"}
+YES, NO, PARTIALLY = "Yes", "No", "Partially"
+ELIGIBLE = {BlockedAnswer.NO: YES, BlockedAnswer.YES: NO, BlockedAnswer.PARTIALLY: PARTIALLY}
 
 
 @dataclass(frozen=True)
@@ -21,17 +23,62 @@ class Eligibility:
     sources: dict[str, Source] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class Expected:
+    """What Eligible for ITC must be. If there's more than one, the client picks."""
+
+    answers: tuple[str, ...]
+    reason: str = ""
+    source: Source = Source.CALCULATED
+
+
 def answer_for(
-    hsn: str, invoice: TwoBInvoice, saved: Mapping[str, BlockedAnswer]
+    hsn: str, on: date, saved: Mapping[str, BlockedAnswer]
 ) -> tuple[BlockedAnswer | None, Source | None]:
     """The 17(5) answer. None means it's to be asked, or the HSN isn't known yet."""
     if not hsn:
         return None, None
     if hsn in saved:
         return saved[hsn], Source.SAVED_ANSWER
-    if items_to_ask(hsn, invoice.rate_date):
+    if items_to_ask(hsn, on):
         return None, None
     return BlockedAnswer.NO, Source.RULE
+
+
+def expected_eligible(invoice: TwoBInvoice, answer: BlockedAnswer | None) -> Expected:
+    available = invoice.document.itc_available
+    if available is False:  # whatever the 17(5) answer
+        return Expected((NO,), "2B says ITC isn't available", Source.TWO_B)
+    if answer is None:
+        return Expected(())
+    usual, reason = ELIGIBLE[answer], f"17(5) is {answer}"
+    if available is None:
+        return Expected(tuple(dict.fromkeys((usual, NO))), reason)
+    if answer is BlockedAnswer.NO and _not_to_be_reduced(invoice):
+        return Expected((NO,), "2B says not to reduce ITC", Source.TWO_B)
+    if answer is BlockedAnswer.NO and _smaller_reduction(invoice):
+        return Expected((PARTIALLY,), "2B shows a smaller ITC reduction", Source.TWO_B)
+    return Expected((usual,), reason)
+
+
+def eligible_amount(
+    invoice: TwoBInvoice,
+    answer: BlockedAnswer | None,
+    eligible: str,
+    total_tax: Decimal,
+    *,
+    only_row: bool,
+) -> tuple[Decimal | None, Source | None]:
+    """None means the client types it."""
+    if eligible == YES:
+        return total_tax, Source.CALCULATED
+    if eligible == NO:
+        return ZERO, expected_eligible(invoice, answer).source
+    # 2B gives one amount for the whole note, so for split rows the client types each share
+    declared = answer is BlockedAnswer.NO and _smaller_reduction(invoice)
+    if eligible == PARTIALLY and declared and only_row:
+        return invoice.document.declared_reduction, Source.TWO_B
+    return None, None
 
 
 def fill_eligibility(
@@ -42,45 +89,31 @@ def fill_eligibility(
     *,
     only_row: bool,
 ) -> Eligibility:
-    blocked = answer or ""
-    sources = {"blocked": answer_from} if answer_from else {}
-    available = invoice.document.itc_available
-    if available is False:  # whatever the 17(5) answer
-        sources |= {"eligible": Source.TWO_B, "eligible_itc": Source.TWO_B}
-        return Eligibility(blocked, "No", ZERO, sources)
-    if available is None or answer is None:
-        return Eligibility(blocked, sources=sources)
-
-    if answer is BlockedAnswer.NO and _smaller_reduction(invoice):
-        sources |= {"eligible": Source.TWO_B}
-        declared = invoice.document.declared_reduction
-        if not only_row:
-            # 2B gives one amount for the whole note, so the client types each row's share
-            return Eligibility(blocked, "Partially", None, sources)
-        return Eligibility(blocked, "Partially", declared, sources | {"eligible_itc": Source.TWO_B})
-    if answer is BlockedAnswer.NO and _reduction_unclear(invoice):
-        return Eligibility(blocked, sources=sources)
-
-    sources |= {"eligible": Source.CALCULATED}
-    if answer is BlockedAnswer.PARTIALLY:
-        return Eligibility(blocked, ELIGIBLE[answer], None, sources)
-    amount = total_tax if answer is BlockedAnswer.NO else ZERO
-    sources |= {"eligible_itc": Source.CALCULATED}
-    return Eligibility(blocked, ELIGIBLE[answer], amount, sources)
+    expected = expected_eligible(invoice, answer)
+    unclear = invoice.document.itc_available is None
+    eligible = expected.answers[0] if expected.answers and not unclear else ""
+    amount, amount_from = eligible_amount(invoice, answer, eligible, total_tax, only_row=only_row)
+    sources = {
+        "blocked": answer_from,
+        "eligible": expected.source if eligible else None,
+        "eligible_itc": amount_from,
+    }
+    sources = {name: source for name, source in sources.items() if source}
+    return Eligibility(answer or "", eligible, amount, sources)
 
 
 def _is_credit(invoice: TwoBInvoice) -> bool:
-    return invoice.document.type is DocumentType.CREDIT_NOTE
+    return invoice.type is DocumentType.CREDIT_NOTE
 
 
-def _reduction_unclear(invoice: TwoBInvoice) -> bool:
-    """2B says No under "Whether ITC to be reduced". What to do then isn't decided yet."""
+def _not_to_be_reduced(invoice: TwoBInvoice) -> bool:
+    """The client told the portal No under "Whether ITC to be reduced"."""
     return _is_credit(invoice) and invoice.document.itc_to_be_reduced is False
 
 
 def _smaller_reduction(invoice: TwoBInvoice) -> bool:
     """The client declared less ITC to be reduced than the note's full tax."""
     declared = invoice.document.declared_reduction
-    if not _is_credit(invoice) or declared is None or _reduction_unclear(invoice):
+    if not _is_credit(invoice) or declared is None or _not_to_be_reduced(invoice):
         return False
     return declared < invoice.amounts.tax + (invoice.cess or ZERO)

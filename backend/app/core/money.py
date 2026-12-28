@@ -1,7 +1,7 @@
 """Amounts, exact to the paisa."""
 
 import re
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from app.core.problems import Problem, Unreadable
 from app.core.text import clean_text
@@ -36,7 +36,23 @@ def read_number(value: object) -> Decimal | None:
 def read_amount(value: object) -> Decimal | None:
     """An amount rounded to 2 decimals. Blank gives None, not 0."""
     number = read_number(value)
-    return None if number is None else to_paisa(number)
+    try:
+        return None if number is None else to_paisa(number)
+    except InvalidOperation:  # far more digits than any amount
+        raise Unreadable(value) from None
+
+
+def write_amount(amount: Decimal) -> str:
+    """As the client reads it: 1,23,456.00."""
+    whole, paise = f"{abs(amount):.2f}".split(".")
+    front, last_three = whole[:-3], whole[-3:]
+    pairs = [front[max(end - 2, 0) : end] for end in range(len(front), 0, -2)][::-1]
+    return f"{'-' if amount < 0 else ''}{','.join([*pairs, last_three])}.{paise}"
+
+
+def write_rate(rate: Decimal) -> str:
+    """18, not 18.00."""
+    return f"{rate.normalize():f}"
 
 
 def check_amount(amount: Decimal | None) -> Problem | None:

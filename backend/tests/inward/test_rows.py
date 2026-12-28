@@ -60,12 +60,12 @@ def test_cgst_and_sgst_in_2b_but_igst_in_the_register():
     ]
 
 
-def test_entered_twice():
+def test_use_2b():
     items = item(value=40000), item(value=60000, hsn="6402")
     asked = fill(invoice(), *items)
     assert asked.totals is Totals.DOUBLE
     assert [row.value for row in rows(asked)] == [40000, 60000]
-    answered = fill(invoice(), *items, entered_twice=True)
+    answered = fill(invoice(), *items, use_2b=True)
     assert short(answered) == [("640620", 18, 20000, 3600), ("6402", 18, 30000, 5400)]
 
 

@@ -1,17 +1,21 @@
 """Short ways to make 2B invoices, register entries and a master for the tests."""
 
+from dataclasses import asdict
 from datetime import date
 from decimal import Decimal as D
 
 from app.core.dates import Month
 from app.core.document_type import DocumentType
 from app.inward.fill import Choices, fill_all, identities
-from app.inward.from_2b import TwoBInvoice
+from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice
+from app.inward.review.check_invoice import check_invoice
+from app.inward.review.context import Context
+from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.inward.rows import Master
 from app.readers.gstr_2b import Document
 from app.readers.master import MasterRow
 from app.readers.register import Item, group_items
-from tests.samples.workbooks import KESTREL, NORTHGATE
+from tests.samples.workbooks import CLIENT, KESTREL, NORTHGATE
 
 SUPPLIER, OTHER = NORTHGATE[1], KESTREL[1]
 MARCH = Month(2025, 3)
@@ -75,3 +79,33 @@ def fill(two_b, *items, using=SOLES, answers=None, **choices):
 
 def rows(filled):
     return [row for row, _ in filled.rows]
+
+
+def sheet(two_b, *items, using=SOLES, answers=None, **choices):
+    """One filled invoice, as the review works on it. Each row has an id, from 1."""
+    filled = fill(two_b, *items, using=using, answers=answers, **choices)
+    made = SheetInvoice(
+        id=1, identity=list(filled.identity), document_id=1, position=1,
+        **asdict(filled.details), sources=dict(DETAIL_SOURCES),
+        match=filled.match, register_number=filled.register_number,
+        register_value=filled.register_value, register_tax=filled.register_tax,
+        totals=filled.totals, old_rates=[rate and str(rate) for rate in filled.old_rates],
+        document=(two_b.document, two_b.month),
+    )  # fmt: skip
+    for number, (row, eligibility) in enumerate(filled.rows, start=1):
+        values = asdict(row) | asdict(eligibility)
+        values |= {"items": list(row.items), "sources": row.sources | eligibility.sources}
+        made.rows.append(SheetRow(id=number, **values))
+    return made
+
+
+def context(using=SOLES, today=date(2025, 6, 15)):
+    return Context(CLIENT, MARCH, today, using)
+
+
+def marks(invoice, *others, using=SOLES):
+    return check_invoice(invoice, others, context(using))
+
+
+def errors(invoice, *others, using=SOLES, row=0):
+    return [mark.name for mark in marks(invoice, *others, using=using)[row].errors]

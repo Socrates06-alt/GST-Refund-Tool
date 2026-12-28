@@ -278,6 +278,8 @@ Done for each row, once its HSN is filled:
 
 If 2B says ITC Availability is No, Eligible for ITC is No and the amount is 0, whatever the 17(5) answer.
 
+If 2B says No under "Whether ITC to be reduced" for a credit note, nothing is to be taken back. When 17(5) is No, Eligible for ITC is then No and the amount is 0.
+
 If 2B shows a credit note with a smaller amount of ITC to be reduced, and 17(5) is No, Eligible for ITC is Partially and the amount is the one in 2B. The tax columns don't change. For example, tax 1,800.00 with 1,000.00 to be reduced gives 1,000.00. If the note is split into rows, the client types each row's share, as 2B gives one amount for the whole note.
 
 ### 8. Check
@@ -306,7 +308,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 - Clicking it lists all of them, each with [one line explaining it](#what-the-client-reads). Clicking one goes to its cell. Any fixes are listed just below it.
 - Every wrong cell is coloured, so all of them are seen without opening the list.
 - The row stays red until its last error is cleared.
-- An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it.
+- An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it. If the rate is blank or unusual, the tax isn't checked against it yet. If the invoice isn't in 2B, nothing else is shown.
 
 **Notes can be edited.** Clicking a note shows its details and choices:
 
@@ -318,7 +320,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 If a row has an error too, the error comes first, and the note is in its list.
 
-**Other choices:** clicking the status of any row also offers **Leave out**. A row added by hand has Remove this row instead of Leave out. There's no separate column for these. Only a mixed invoice, shown as "Unusual rate, whole invoice", also has **Add row** here. For any other invoice, it's only at the top.
+**Other choices:** clicking the status of any row also offers **Leave out**. A row added by hand has Remove this row instead of Leave out. If an invoice with several rows doesn't add up to 2B, any of its rows can be removed, as the register may have an item that isn't on the bill. There's no separate column for these. Only a mixed invoice, shown as "Unusual rate, whole invoice", also has **Add row** here. For any other invoice, it's only at the top.
 
 ### Editing and adding rows
 **Editing:** every cell of all 1A columns can be edited, whether it has an error or not. Only two aren't typed: Sr. No., which the tool numbers again after each change, and Status, which comes from the rules.
@@ -332,7 +334,7 @@ If a row has an error too, the error comes first, and the note is in its list.
 
 If 2B's own amounts have an error, such as Central Tax and State/UT Tax being different, the corrected amounts are accepted even though they differ from 2B.
 
-2B's original values are always kept, for matching and for the export summary. **Undo** takes back any change.
+2B's original values are always kept, for matching and for the export summary. **Undo** takes back any change, one at a time, with what it saved and filled. Uploading another file starts it afresh.
 
 **Adding rows:** the button is **Add row**, at the top of the sheet beside the search. For a mixed invoice, it's also in the Status list, and works the same way. It's used when an invoice has more than one HSN or rate, and every invoice can have more rows.
 
@@ -393,7 +395,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | **ITC Not Available u/s 17(5)** | Not answered | HSN is on the built-in list and has no saved answer | Picks No, Yes or Partially |
 | **Eligible for ITC** | Missing | Blank | Answers 17(5) |
 | | 2B's ITC Availability unclear | Blank, or not Yes or No in 2B | Picks Yes or No |
-| | Doesn't agree with 17(5) | Not as in the table in [step 7](#7-175-and-eligibility), unless 2B says ITC isn't available, or shows a smaller ITC reduction on a credit note | Corrects either one |
+| | Doesn't agree with 17(5) | Not as in the table in [step 7](#7-175-and-eligibility), unless 2B says ITC isn't available, or shows a smaller ITC reduction, or none, on a credit note. Then it must agree with 2B | Corrects either one |
 | **Amount of Eligible ITC** | Missing or invalid | Blank or not a number, such as when 17(5) is Partially | Types it |
 | | Too high | More than Total Tax Paid, or more than 0 when Eligible for ITC is No | Corrects it |
 | **GSTR-2B Return Period** | Missing or invalid | Blank, or not mm-yyyy | Corrects it |
@@ -403,12 +405,11 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | Error | When | Client does |
 |---|---|---|
 | Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts". If not, adds rows for its other items |
-| Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, or leaves the invoice out |
+| Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, uses 2B's amounts if there's only one row, or leaves the invoice out |
 | Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, or uses 2B's amounts |
 | Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B | Corrects them, or removes the row |
 | Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. Also when it's in another claim of this client and wasn't left out there. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
-| Details differ | Rows of one invoice have a different supply type, name, date or 2B period. Shouldn't happen; checked for safety | Corrects the wrong one |
 | Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one |
 
 An error between two invoices shows on **both**, with the row it clashes with.
@@ -455,16 +456,15 @@ The name shows in Status. The line shows when it's clicked. Figures, rates and r
 | 17(5) not answered | Is this ITC blocked? Pick an answer |
 | Eligible for ITC missing | Pick Yes, No or Partially |
 | ITC availability unclear | 2B doesn't say Yes or No. Pick one |
-| Eligible for ITC is wrong | 17(5) is No, so this must be Yes |
+| Eligible for ITC is wrong | 17(5) is No, so this must be Yes. Or: 2B says ITC isn't available, so this must be No |
 | Eligible ITC missing | Type how much can be claimed |
 | Eligible ITC too high | It can't be more than 8,676.00 |
 | 2B period invalid | Type it as mm-yyyy |
 | Entered twice? | The register shows double the 2B amount |
-| Doesn't add up to 2B | Value is 200.00 less. Tax is 36.00 less |
+| Doesn't add up to 2B | Value is 200.00 less. Tax is 36.00 less. For one row with 2B's amounts: Register's value is 200.00 less |
 | Not in 2B | Check the GSTIN and number, or remove the row |
 | Same invoice twice | It's also in row 40. Leave one out. For another claim: It's in the claim for February 2025. Leave it out |
 | Same note number | Row 40 has it too. Correct one, or leave it out |
-| Details differ | This invoice's rows have different dates |
 | Duplicate row | Row 40 has the same HSN, rate and category |
 
 | Note | Line |
@@ -518,7 +518,7 @@ Saved only **after the recheck**, when the entry has no error:
 
 ### After every change
 - The rules run again on that invoice, and on any invoice it clashes with.
-- If two rows of one invoice become the same (HSN, rate and category), the tool merges them and adds their amounts.
+- If two rows of one invoice become the same (HSN, rate and category), the tool merges them and adds their amounts. If their 17(5) answers differ, it becomes Partially.
 
 ---
 

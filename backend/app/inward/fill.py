@@ -21,7 +21,7 @@ class Choices:
     """What the client chose for an invoice. Kept when the claim is filled again."""
 
     match_removed: bool = False
-    entered_twice: bool | None = None
+    use_2b: bool = False
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,8 @@ class FilledInvoice:
     rows: tuple[tuple[Row, Eligibility], ...]
     match: MatchKind | None = None
     register_number: str = ""
+    register_value: Decimal | None = None
+    register_tax: Decimal | None = None
     totals: Totals | None = None
     old_rates: tuple[Decimal | None, ...] = ()  # the register's, if 2B's rate replaced them
 
@@ -80,9 +82,7 @@ def _fill_one(
     master: Master,
     answers: Mapping[str, BlockedAnswer],
 ) -> FilledInvoice:
-    comparison = match and compare(
-        invoice, match.entry, match.amounts, entered_twice=chosen.entered_twice
-    )
+    comparison = match and compare(invoice, match.entry, match.amounts, use_2b=chosen.use_2b)
     rows = make_rows(invoice, match, comparison, master)
     with_eligibility = tuple(
         (
@@ -90,7 +90,7 @@ def _fill_one(
             fill_eligibility(
                 invoice,
                 row.total_tax,
-                *answer_for(row.hsn, invoice, answers),
+                *answer_for(row.hsn, invoice.rate_date, answers),
                 only_row=len(rows) == 1,
             ),
         )
@@ -105,6 +105,8 @@ def _fill_one(
         with_eligibility,
         match=match.kind,
         register_number=match.entry.number,
+        register_value=match.amounts.value,
+        register_tax=match.amounts.tax,
         totals=comparison.result,
         old_rates=_old_rates(match, comparison),
     )

@@ -8,13 +8,16 @@ from sqlalchemy.orm import Session
 from app.core.source import Source
 from app.inward.fill import Choices, Filled, FilledInvoice, Identity, fill_all
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, is_covered
+from app.inward.review.actions import join_added_rows
+from app.inward.review.recheck import recheck
+from app.inward.review.sheet import ADDED
 from app.inward.rows import Master
 from app.readers.register import group_items
 from app.setup.blocked_credit import list_answers
 from app.setup.claims import NotAllowed, get_draft
 from app.setup.master import usable_master
 from app.setup.upload import check_claim_files, list_documents, list_register_items
-from app.storage.tables import Claim, Client, InwardInvoice, InwardRow
+from app.storage.tables import Change, Claim, Client, InwardInvoice, InwardRow
 
 
 def fill_claim(session: Session, client: Client, claim_id: int) -> Filled:
@@ -27,13 +30,17 @@ def fill_claim(session: Session, client: Client, claim_id: int) -> Filled:
         raise NotAllowed
     before = _by_identity(session, claim)
     choices = {
-        identity: Choices(invoice.match_removed, invoice.entered_twice)
+        identity: Choices(invoice.match_removed, invoice.use_2b)
         for identity, invoice in before.items()
     }
     filled = _fill(session, client, claim, choices)
     _save(session, claim, filled, before)
     claim.needs_filling = False
     session.flush()
+    join_added_rows(session, client, claim)
+    # The files have changed, so earlier changes can't be undone one by one any more
+    session.execute(delete(Change).where(Change.claim_id == claim.id))
+    recheck(session, client, claim)
     return filled
 
 
@@ -53,7 +60,12 @@ def _fill(
 
 
 def _by_identity(session: Session, claim: Claim) -> dict[Identity, InwardInvoice]:
-    invoices = session.scalars(select(InwardInvoice).where(InwardInvoice.claim_id == claim.id))
+    """Without the ones the client added, which aren't in 2B."""
+    invoices = session.scalars(
+        select(InwardInvoice).where(
+            InwardInvoice.claim_id == claim.id, InwardInvoice.identity[0].astext != ADDED
+        )
+    )
     return {tuple(invoice.identity): invoice for invoice in invoices}
 
 
@@ -77,14 +89,23 @@ def _save(
         invoice.position = position
         invoice.match = one.match
         invoice.register_number = one.register_number
+        invoice.register_value = one.register_value
+        invoice.register_tax = one.register_tax
         invoice.totals = one.totals
         invoice.old_rates = [rate if rate is None else str(rate) for rate in one.old_rates]
         if one.identity not in changed:
             for field, value in asdict(one.details).items():
                 setattr(invoice, field, value)
-            invoice.sources = dict(DETAIL_SOURCES)
+            invoice.sources, invoice.unreadable = dict(DETAIL_SOURCES), {}
             to_fill.append((invoice, one))
         session.add(invoice)
+    session.flush()
+
+    added = select(InwardInvoice).where(
+        InwardInvoice.claim_id == claim.id, InwardInvoice.identity[0].astext == ADDED
+    )
+    for place, invoice in enumerate(session.scalars(added.order_by(InwardInvoice.position))):
+        invoice.position = len(filled.invoices) + place + 1  # they stay at the end
     session.flush()
 
     ids = [invoice.id for invoice, one in to_fill if one.identity in before]
@@ -97,6 +118,8 @@ def _save(
             "position": position,
             "sources": row.sources | eligibility.sources,
             "version": 1,
+            "added": False,
+            "unreadable": {},
         }
         for invoice, one in to_fill
         for position, (row, eligibility) in enumerate(one.rows, start=1)
@@ -108,13 +131,17 @@ def _save(
 def _changed_by_client(
     session: Session, claim: Claim, before: dict[Identity, InwardInvoice]
 ) -> set[Identity]:
-    """Invoices with anything typed, in the invoice's own details or in any of its rows."""
+    """Invoices with anything typed or a row added, in its details or in any of its rows."""
     rows = session.execute(
-        select(InwardRow.invoice_id, InwardRow.sources)
+        select(InwardRow.invoice_id, InwardRow.sources, InwardRow.added)
         .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
         .where(InwardInvoice.claim_id == claim.id)
     )
-    typed = {invoice_id for invoice_id, sources in rows if Source.TYPED in sources.values()}
+    typed = {
+        invoice_id
+        for invoice_id, sources, added in rows
+        if added or Source.TYPED in sources.values()
+    }
     return {
         identity
         for identity, invoice in before.items()

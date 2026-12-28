@@ -35,9 +35,9 @@ class Comparison:
 
 
 def compare(
-    invoice: TwoBInvoice, entry: Entry, register: Amounts, *, entered_twice: bool | None = None
+    invoice: TwoBInvoice, entry: Entry, register: Amounts, *, use_2b: bool = False
 ) -> Comparison:
-    """The client's answer to "Entered twice in the register?" is needed only if it's double."""
+    """The client's choice to use 2B's amounts matters only if the register is exactly double."""
     two_b = invoice.amounts
     if two_b.agrees_with(register):
         return Comparison(Totals.AGREE)
@@ -49,5 +49,5 @@ def compare(
         if rate is not None:
             return Comparison(Totals.RATE_FROM_2B, rate)
     if two_b.value and register.agrees_with(two_b.times(TWICE)):
-        return Comparison(Totals.DOUBLE, confirmed=entered_twice is True)
+        return Comparison(Totals.DOUBLE, confirmed=use_2b)
     return Comparison(Totals.DIFFERENT)

@@ -45,6 +45,8 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 
 **Eligible for ITC:** if 2B says No, it's No and the amount is 0, whatever the 17(5) answer. That isn't a disagreement.
 
+**Credit note where ITC isn't to be reduced:** if 2B says No under "Whether ITC to be reduced" and 17(5) is No, Eligible for ITC is No and Amount of Eligible ITC is 0, as nothing is to be taken back.
+
 **Credit note with a smaller ITC reduction:** 2B can show that the client declared less ITC to be reduced than the note's full tax. Then, if 17(5) is No, Eligible for ITC is Partially and Amount of Eligible ITC is the declared amount. The tax columns stay as in 2B. This isn't a disagreement with 17(5), and it's listed in the export summary. If 2B shows "NA" or the full tax, the note is filled as usual.
 
 **New entries:** when the client types a new HSN or category, or answers 17(5), the row is rechecked. If it passes, the supplier + HSN and category are added to the master, and the 17(5) answer to the client's 17(5) list.
@@ -64,6 +66,6 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | Edited or added amounts | The invoice must still equal 2B, within ₹1, unless 2B's own amounts had an error and were corrected. | Error |
 | Only invoices in 2B | Rows can be added only to an invoice in 2B. Nothing outside 2B goes into 1A. | Error |
 | No shared note numbers | A credit note and a debit note from the same GSTIN can't have the same number in one financial year. | Error |
-| Details must match | All rows of one document need the same supply type, supplier name, date and 2B period. | Error |
+| Details must match | All rows of one document have the same supply type, supplier name, date and 2B period. | Tool keeps them once for each document |
 | Row limit | Up to 9,991 rows in one file. Above that, the export is split into several files, keeping each invoice in one file. | Tool splits them |
 | Totals | Invoices and debit notes are added. Credit notes are subtracted. | Tool calculates |

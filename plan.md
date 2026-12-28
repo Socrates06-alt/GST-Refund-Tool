@@ -2,7 +2,7 @@
 
 The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
-**Being built, one stage at a time.** Done so far: Stages A to D.
+**Being built, one stage at a time.** Done so far: Stages A to E.
 
 | Rules used | For |
 |---|---|
@@ -86,7 +86,7 @@ Whatever inward and outward both need is written once, in shared folders. When o
 | `readers` | One reader for each kind of file | Inward now, outward later |
 | `storage` | Saved data | Everything |
 | `setup` | Clients, client box, new claim, upload | Both |
-| `inward` | Filling, checking and editing the inward side. Only `claim.py` reads or saves anything | Inward |
+| `inward` | Filling, checking and editing the inward side. Its `review` folder is the Review screen | Inward |
 | `outward` | The same for outward (later) | Outward |
 | `export` | Summary and JSON | Both |
 | `web` | Link to the screens | Everything |
@@ -97,12 +97,11 @@ Filling and checking don't read files or save anything themselves. They take row
 
 ## 3. Questions to settle
 
-The rule files don't answer these. Each has a suggestion, and isn't done until you agree.
+The rule files don't answer this. It has a suggestion, and isn't done until you agree.
 
 | # | Question | Suggestion | Needed by |
 |---|---|---|---|
 | 1 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
-| 2 | **Credit note where 2B says "No"** under "Whether ITC to be reduced": what is its Amount of Eligible ITC? | Partially, with 0. "No" means there's no ITC to take back. Until you agree, both cells stay blank for the client to fill | Step 15 |
 
 **Settled**
 - **One month's 2B in several files:** all are accepted if their invoices are different. The same invoice in two files shows "Uploaded twice". Now in [setup_rules.md](setup_rules.md#gstr-2b).
@@ -466,7 +465,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 | Amount of Eligible ITC | Eligible ITC missing. Eligible ITC too high |
 | 2B period | 2B period invalid |
 
-2. **Check each invoice:** Entered twice? Doesn't add up to 2B. Not in 2B. Details differ. Duplicate row.
+2. **Check each invoice:** Entered twice? Doesn't add up to 2B. Not in 2B. Duplicate row. Details can't differ, as they're kept once for each invoice.
 3. **Check between invoices:** Same invoice twice. Same note number. Shown on both, each naming the other's row. Also look for the same invoice in this client's other claims, and name that claim.
 4. **Add the notes:** Close match. 2B's rate used. Changed from 2B.
 5. **Hold back an error that depends on another.** With a blank HSN, category and 17(5) aren't shown yet. With a blank rate, "Tax doesn't match rate" isn't shown.
@@ -490,7 +489,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 3. **Changed HSN or rate:** look up the category and 17(5) again, but keep what the client typed.
 4. **Add row** below the clicked one, with the invoice's details copied. Blank at the end if none was clicked. It joins its invoice once the GSTIN and number are in 2B.
 5. **Work out taxes** as value × rate once an invoice has more than one row, as IGST or CGST + SGST, whichever 2B shows.
-6. **Remove a row,** only if it was added by hand.
+6. **Remove a row,** if it was added by hand, or if the invoice has other rows and doesn't add up to 2B.
 7. **Leave out** an invoice, and bring it back.
 8. **Choices:** use 2B's amounts, put 2B's details back, remove a close match, "Yes, entered twice".
 9. **Undo** any change, one at a time, back to the start.

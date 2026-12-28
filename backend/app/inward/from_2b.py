@@ -26,19 +26,23 @@ class TwoBInvoice:
     month: Month
     amounts: Amounts
     cess: Decimal | None
+    type: DocumentType | None
 
     @classmethod
-    def of(cls, document: Document, month: Month) -> "TwoBInvoice":
-        credit = document.type is DocumentType.CREDIT_NOTE
+    def of(
+        cls, document: Document, month: Month, picked: DocumentType | None = None
+    ) -> "TwoBInvoice":
+        """The type is picked by the client only if 2B doesn't say it."""
+        kind = document.type or picked
         amounts, cess = Amounts.of(document), document.cess
-        if credit:  # credit notes are always positive in 1A
+        if kind is DocumentType.CREDIT_NOTE:  # credit notes are always positive in 1A
             amounts = Amounts(*map(abs, amounts.each))
             cess = cess and abs(cess)
-        return cls(document, month, amounts, cess or None)
+        return cls(document, month, amounts, cess or None, kind)
 
     @property
     def is_note(self) -> bool:
-        return self.document.type is not DocumentType.INVOICE
+        return self.type is not DocumentType.INVOICE
 
     @property
     def year(self) -> str:
