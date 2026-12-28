@@ -5,11 +5,12 @@ description = "Statement 1A backend"
 requires-python = ">=3.12"
 dependencies = [
     "openpyxl>=3.1,<4",
+    "xlrd>=2,<3",
     "tzdata",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.8"]
+dev = ["pytest>=8", "ruff>=0.8", "xlwt>=1.3"]
 
 [build-system]
 requires = ["setuptools>=75"]

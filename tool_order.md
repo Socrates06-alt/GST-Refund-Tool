@@ -127,7 +127,7 @@ Click a month. For several months, click the first and then the last. Months tha
 
 | File | Needed |
 |---|---|
-| **GSTR-2B** | One for each month in the claim |
+| **GSTR-2B** | For each month in the claim. If the portal gives a month in several files, all of them |
 | **Purchase register** | Optional. One or more, including nearby months, expenses, and credit/debit notes |
 | **Sales register** | Later, with outward |
 | **GSTR-3B** | Later |
@@ -143,7 +143,7 @@ Each error is shown beside its file:
 | 1 | Any | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
 | 2 | Any | Sheet or columns missing | An expected sheet or column isn't there. 2B's "Read me" sheet is optional | Uploads the right file |
 | 3 | 2B | 2B missing | A month in the claim has none | Uploads it |
-| 4 | 2B | Month uploaded twice | Two files for the same month | Removes one |
+| 4 | 2B | Uploaded twice | Two files have the same invoice | Removes one |
 | 5 | 2B | Outside the claim | Its month isn't in the claim | Removes it |
 | 6 | 2B | Month can't be read | It's not in the "Read me" sheet or in the file name | Uploads the right file |
 | 7 | 2B | Another GSTIN | GSTIN isn't the client's, or isn't in the "Read me" sheet or the file name | Uploads the right file |
@@ -586,6 +586,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Upload | Uploaded twice (2B) | Remove one March 2025 file |
 | Upload | Outside the claim | This is February 2025's 2B. Upload March 2025 |
 | Upload | Can't tell the month | Upload the 2B as downloaded from the portal |
+| Upload | Can't tell the GSTIN | Upload the 2B as downloaded from the portal |
 | Upload | Another GSTIN | This 2B is for 29AAAAA0002A1Z5. Upload this client's |
 | Upload | Wrong month | It has a bill dated 05-04-2025, after March 2025 |
 | Upload | Final 2B not ticked | Tick it, or upload the final 2B |

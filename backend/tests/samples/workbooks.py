@@ -8,6 +8,7 @@ Nothing here comes from a client. To look at the files in Excel, run this from t
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
+from io import BytesIO
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -176,6 +177,29 @@ def gstr_2b(
         for document in documents:
             sheet.append(document.as_row())
     return book
+
+
+def add_amendments(book: Workbook, rows: Iterable[tuple[str, str, tuple[str, str]]]) -> None:
+    """The B2BA sheet, which has one more heading row. Rows are (number, date, supplier)."""
+    sheet = book.create_sheet("B2BA")
+    sheet["A1"], sheet["A4"] = TITLE, "Amendments to previously filed invoices by supplier"
+    sheet["A5"], sheet["C5"] = "Original Details", "Revised Details"
+    sheet.merge_cells("A5:B5")
+    sheet.merge_cells("C5:H5")
+    top = ["Invoice number", "Invoice Date", "GSTIN of supplier", "Trade/Legal name"]
+    for column, text in enumerate([*top, "Invoice Details"], start=1):
+        sheet.cell(6, column, text)
+    for column, text in enumerate(INVOICE, start=5):
+        sheet.cell(7, column, text)
+    sheet.merge_cells("E6:H6")
+    for number, date, (name, gstin) in rows:
+        sheet.append([number, date, gstin, name, f"{number}-R", "Regular", date, 100])
+
+
+def to_bytes(book: Workbook) -> bytes:
+    file = BytesIO()
+    book.save(file)
+    return file.getvalue()
 
 
 # --- Purchase register --------------------------------------------------------------------

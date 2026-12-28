@@ -51,8 +51,8 @@ These apply only to inward.
 ### GSTR-2B
 Screen: [Upload](tool_order.md#screen-4-upload)
 
-1. Every month in the claim needs one 2B.
-2. No 2B from outside the period, and no month uploaded twice.
+1. Every month in the claim needs its 2B. If the portal gives a month in several files, all of them are uploaded.
+2. No 2B from outside the period. Two files can't have the same invoice, as that means one was uploaded twice.
 3. Every 2B must have the client's GSTIN.
 4. The month and GSTIN come from the "Read me" sheet. If the 2B doesn't have one, they come from the file name, such as `032025_<GSTIN>_GSTR2B`. The file is refused only if neither has them.
 5. A 2B holding a document dated after its month is refused (the wrong month was picked).
@@ -71,7 +71,7 @@ Screen: [Upload](tool_order.md#screen-4-upload)
 ### Master
 Screen: [Client box](tool_order.md#master). Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 
-1. One master per client. It's uploaded in the client box, not with each claim, and can also start empty.
+1. One master per client. It's uploaded in the client box, not with each claim, and can also start empty. A row repeated exactly is kept once.
 2. Key = Supplier GSTIN + HSN, because the same client may buy the same HSN for different uses from different suppliers.
 3. The client or CA decides once, and it's saved and reused every month.
 4. The tool never guesses the category of goods. SAC 99 is always Input Services.

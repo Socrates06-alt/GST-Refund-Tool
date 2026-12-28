@@ -2,7 +2,7 @@
 
 The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
-**Being built, one stage at a time.** Done so far: Stage A.
+**Being built, one stage at a time.** Done so far: Stages A and B.
 
 | Rules used | For |
 |---|---|
@@ -97,14 +97,14 @@ Filling and checking don't read files or save anything themselves. They take row
 
 ## 3. Questions to settle
 
-The rule files don't answer these. Each has a suggestion. None is built until you agree.
+The rule files don't answer this. It has a suggestion, and isn't done until you agree.
 
 | # | Question | Suggestion | Needed by |
 |---|---|---|---|
-| 1 | Does the portal ever give **one month's 2B in several files**? One guide says yes for large taxpayers, but the portal's own manual couldn't be opened to confirm. The rule now says one file per month. | Handle both. Accept more files for a month if they hold different invoices. If they repeat the same invoices, show "Uploaded twice" | Step 4 |
-| 2 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
+| 1 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
 
 **Settled**
+- **One month's 2B in several files:** all are accepted if their invoices are different. The same invoice in two files shows "Uploaded twice". Now in [setup_rules.md](setup_rules.md#gstr-2b).
 - **Web app:** the tool runs in the browser. It opens at Clients, with **no sign-in for now**, so it can be shown for review. One sign-in is added later.
 - **Until there's a sign-in,** only made-up data goes online, as anyone with the link could open it.
 - **Same invoice in an earlier claim:** shown as "Same invoice twice". Now in [inward.md](inward.md).
