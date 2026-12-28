@@ -182,6 +182,17 @@ def test_the_status_list(screen):
     screen.page.keyboard.press("Escape")
     expect(screen.page.locator(".pop")).to_have_count(0)
 
+    # It closes when the sheet moves under it, but not on a late word of an earlier move
+    screen.status("BP/2").click()
+    sheet = screen.page.locator(".scroll")
+    sheet.dispatch_event("scroll")
+    screen.page.wait_for_timeout(200)
+    expect(screen.page.locator(".pop")).to_have_count(1)
+    screen.page.set_viewport_size({"width": 1440, "height": 500})
+    sheet.evaluate("box => { box.scrollTop = 60 }")
+    expect(screen.page.locator(".pop")).to_have_count(0)
+    screen.page.set_viewport_size({"width": 1440, "height": 900})
+
     screen.choose("NS/2207", "Leave out")
     screen.message("NS/2207 left out")
     expect(screen.status("NS/2207")).to_have_text("Left out")

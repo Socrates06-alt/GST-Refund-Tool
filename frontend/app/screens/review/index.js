@@ -29,7 +29,7 @@ export function Review({ client, claim }) {
 function SheetScreen({ client, path, about, claim, columns }) {
   const sheet = useSheet(path);
   const [current, setCurrent] = useState(null); // the row clicked last, for Add row
-  const [open, setOpen] = useState(null); // whose Status list is open: { id, under }
+  const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, under }
   const [search, setSearch] = useState("");
   const [problem, setProblem] = useState(null);
   const wanted = useRef(null); // the cell to go to, once it's drawn
@@ -97,6 +97,10 @@ function SheetScreen({ client, path, about, claim, columns }) {
     goTo: (column) => goTo(id, column),
     close: () => setOpen(null),
   });
+  const closeIfMoved = () => { // only if the status it's under has moved away from it
+    const { top, left } = open ? open.pill.getBoundingClientRect() : {};
+    if (open && (top !== open.under.top || left !== open.under.left)) setOpen(null);
+  };
   const undo = async () => {
     setOpen(null);
     tell(await sheet.change(null, () => api.post(`${sheet.path}/undo`, { change: sheet.lastChange })), "Undone");
@@ -124,7 +128,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
       </div>
       <main class="card long" aria-label="1A inward rows">
         <${LongTable} kind="sheet" rows=${sheet.found} row=${draw} head=${html`<${Head} columns=${columns} />`} columns=${columns.length + 2}
-          onView=${inView} control=${bringIntoView} onScroll=${() => open && setOpen(null)} />
+          onView=${inView} control=${bringIntoView} onScroll=${closeIfMoved} />
         ${!sheet.found && html`<div class="empty"><strong>Nothing here</strong>${sheet.search ? "No row matches your search." : sheet.only === "Errors" ? "No errors left. You can export." : "No rows with this status."}</div>`}
       </main>
       ${opened && html`<${Pop} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} under=${open.under}
@@ -150,7 +154,7 @@ function Row({ row, columns, on, onPick, onType, onOpen }) {
     <tr class=${`${on ? "on" : ""} ${row.left_out ? "out" : ""}`} onClick=${() => onPick(id)} onFocusIn=${() => onPick(id)}>
       <td>${row.serial}</td>
       <td><button type="button" class=${`pill ${colour}`} aria-haspopup="true" aria-label=${`Status ${who}, ${status}${extra}`}
-        onClick=${(event) => onOpen({ id, under: event.currentTarget.getBoundingClientRect() })}>
+        onClick=${(event) => onOpen({ id, pill: event.currentTarget, under: event.currentTarget.getBoundingClientRect() })}>
         <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Down} /></button></td>
       ${columns.map(({ column, name, options }) => {
         const { heading, headingWidth, right, ...look } = LOOKS[column];
