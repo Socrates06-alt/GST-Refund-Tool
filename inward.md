@@ -54,7 +54,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | Rule | What it means | Result |
 |---|---|---|
 | Same document | Rows with the same GSTIN, document type, document number and financial year are one document. | Tool groups them |
-| In the register | Each 2B invoice is looked up in the register. If it isn't found, the tool fills what it can from 2B and the master, and the client types only the blank cells in the sheet itself. If the register has the same number and amounts under another GSTIN, it's shown so the client can link it. | Error on the blank cells |
+| In the register | Each 2B invoice is looked up in the register. If it isn't found, the tool fills what it can from 2B and the master, and the client types only the blank cells in the sheet itself. The client types them from the bill. | Error on the blank cells |
 | Items add up to 2B | The items' taxable value and taxes must equal 2B, within ₹1. Small rounding differences go to the largest row. If only the tax differs and 2B's tax works out to a rate in the GST list, the tool uses 2B's rate for every item. If the register is exactly double 2B, the client is asked whether it was entered twice. | Error, if 2B's rate can't settle it |
 | One row per HSN, rate and category | Items of one document with the same HSN/SAC, tax rate and category go into one row, even after an edit. | Tool merges them |
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Error |

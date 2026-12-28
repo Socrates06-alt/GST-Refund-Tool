@@ -198,7 +198,8 @@ The tool does all of this by itself, without stopping.
 | **Close match** | Same GSTIN, amounts and date, but a different number, and only one such entry | Uses the register's items, and shows the grey note "Close match" |
 | **Not in the register** | Neither | Fills what it can from 2B and the master. The client types the rest in the sheet |
 
-- If an entry has the same number and amounts but its GSTIN is blank or different, it isn't matched. If the row then has a blank cell, its status list shows that entry, so the client can link it.
+- If an entry has the same number and amounts but its GSTIN is blank or different, it isn't matched, as it may be another supplier's.
+- The client can't match an invoice by hand. If the tool can't match it, the client types the blank cells from the bill.
 - 1A always uses 2B's invoice number and GSTIN.
 - Not being in the register isn't an error by itself. Only the cells left blank are errors.
 - If no register was uploaded, every invoice uses 2B and the master.
@@ -309,7 +310,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 If a row has an error too, the error comes first, and the note is in its list.
 
-**Other choices:** clicking the status of any row also offers **Leave out**. An invoice not in the register also has Link to the register. A row added by hand has Remove this row instead of Leave out. There's no separate column for these. Rows aren't added from here, only with **Add row** at the top.
+**Other choices:** clicking the status of any row also offers **Leave out**. A row added by hand has Remove this row instead of Leave out. There's no separate column for these. Rows aren't added from here, only with **Add row** at the top.
 
 ### Editing and adding rows
 **Editing:** every cell of all 1A columns can be edited, whether it has an error or not. Only two aren't typed: Sr. No., which the tool numbers again after each change, and Status, which comes from the rules.
@@ -422,7 +423,6 @@ Then:
 
 There's nothing to choose first. These are optional:
 - **Add another register**, if many invoices are missing.
-- **Link to the register** by hand. Only unused entries are offered, so one entry can't be linked twice. If one has the same number and amounts under another GSTIN, it's shown first.
 - **Add row**, if it has more than one HSN or rate. See [Editing and adding rows](#editing-and-adding-rows).
 - **Leave out** the invoice.
 
