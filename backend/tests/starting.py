@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 from datetime import date
+from pathlib import Path
 
 import httpx
 
@@ -24,9 +25,11 @@ from tests.speed import Person, edit, make_files, month_before_last
 MOST_SECONDS_TO_START = 600  # the first start downloads Python and the packages
 
 
-def start(command: list[str]) -> subprocess.Popen:
+def start(command: list[str] | str) -> subprocess.Popen:
     began = time.perf_counter()
     settings = {**os.environ, "GST_TOOL_NO_BROWSER": "1"}
+    if command[0].endswith(".bat"):  # exactly what Windows does on a double-click
+        command = f'cmd.exe /c ""{Path(command[0]).resolve()}" "'
     tool = subprocess.Popen(command, env=settings, stdin=subprocess.DEVNULL, start_new_session=True)
     while time.perf_counter() - began < MOST_SECONDS_TO_START:
         assert tool.poll() is None, "the tool stopped"
