@@ -3,7 +3,7 @@
 from datetime import date
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.dates import Month
@@ -28,6 +28,9 @@ class Claim(Editable, Base):
     is_earlier: Mapped[bool] = mapped_column(default=False)  # claimed before using the tool
     final_2b_ticked: Mapped[bool] = mapped_column(default=False)
     register_ticked: Mapped[bool] = mapped_column(default=False)
+
+    # The files have changed since 1A was filled
+    needs_filling: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     months: Mapped[list["ClaimMonth"]] = relationship(
         order_by="ClaimMonth.month",

@@ -41,7 +41,9 @@ class Document:
     sgst: Decimal | None
     cess: Decimal | None
     itc_available: bool | None
-    declared_reduction: Decimal | None = None  # only for notes: the ITC the client said to reduce
+    # Only for notes: whether the client said ITC is to be reduced, and by how much
+    itc_to_be_reduced: bool | None = None
+    declared_reduction: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -90,6 +92,7 @@ REDUCTION = {
     "less_cess": Heading("Cess", under=DECLARED, optional=True),
 }
 NOTE_HEADINGS = COMMON | REDUCTION | {
+    "to_be_reduced": Heading("Whether ITC to be reduced (Taxpayer's Input)", optional=True),
     "number": Heading("Note number"),
     "type": Heading("Note type"),
     "invoice_type": Heading("Note Supply type"),
@@ -158,6 +161,7 @@ def _read_document(row: TableRow, kind: DocumentType | None) -> Document:
         sgst=row.read("sgst", read_amount),
         cess=row.read("cess", read_amount),
         itc_available=row.read("itc_available", _read_yes_no),
+        itc_to_be_reduced=row.read("to_be_reduced", _read_reduced),
         declared_reduction=add_up(*reduced) if any(r is not None for r in reduced) else None,
     )
 
@@ -181,9 +185,17 @@ def _read_note_type(value: object) -> DocumentType | None:
     raise Unreadable(value)
 
 
-def _read_declared(value: object) -> Decimal | None:
+def _is_na(value: object) -> bool:
     """The portal writes NA when the client declared nothing."""
-    return None if clean_text(value).upper() == "NA" else read_amount(value)
+    return clean_text(value).upper() == "NA"
+
+
+def _read_reduced(value: object) -> bool | None:
+    return None if _is_na(value) else _read_yes_no(value)
+
+
+def _read_declared(value: object) -> Decimal | None:
+    return None if _is_na(value) else read_amount(value)
 
 
 def _month_and_gstin(read_me: list[Row], file_name: str) -> tuple[Month, str]:

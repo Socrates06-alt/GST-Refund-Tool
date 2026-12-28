@@ -76,6 +76,11 @@ def list_master(session: Session, client: Client) -> list[tuple[MasterEntry, lis
     return list(zip(entries, check_master(entries, client.gstin), strict=True))
 
 
+def usable_master(session: Session, client: Client) -> list[MasterEntry]:
+    """The rows without an error."""
+    return [entry for entry, found in list_master(session, client) if not found]
+
+
 def upload_master(session: Session, client: Client, content: bytes) -> tuple[UnreadCell, ...]:
     """Adds the file's rows to the master. Rows already there stay as they are.
 

@@ -71,7 +71,7 @@ Screen: [Upload](tool_order.md#screen-4-upload)
 ### Master
 Screen: [Client box](tool_order.md#master). Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 
-1. One master per client. It's uploaded in the client box, not with each claim, and can also start empty. A row repeated exactly is kept once.
+1. One master per client. It's uploaded in the client box, not with each claim, and can also start empty. A row repeated exactly is kept once. Uploading it again only adds the new rows; nothing already there is removed.
 2. Key = Supplier GSTIN + HSN, because the same client may buy the same HSN for different uses from different suppliers.
 3. The client or CA decides once, and it's saved and reused every month.
 4. The tool never guesses the category of goods. SAC 99 is always Input Services.
@@ -94,5 +94,5 @@ Screen: [Client box](tool_order.md#175-list)
 ## 3. Parked
 
 - **3B rules:** to be added at the end.
-- **2B's other sheets, and invoice types other than Regular** (such as SEZ and deemed export): to be decided together.
+- **2B's other sheets, and invoice types other than Regular** (such as SEZ and deemed export): to be decided together. Until then, they aren't filled into 1A.
 - **Outward setup and sales register:** to be added when outward starts.

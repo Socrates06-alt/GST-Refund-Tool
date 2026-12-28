@@ -2,7 +2,7 @@
 
 The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
-**Being built, one stage at a time.** Done so far: Stages A, B and C.
+**Being built, one stage at a time.** Done so far: Stages A to D.
 
 | Rules used | For |
 |---|---|
@@ -86,7 +86,7 @@ Whatever inward and outward both need is written once, in shared folders. When o
 | `readers` | One reader for each kind of file | Inward now, outward later |
 | `storage` | Saved data | Everything |
 | `setup` | Clients, client box, new claim, upload | Both |
-| `inward` | Filling, checking and editing the inward side | Inward |
+| `inward` | Filling, checking and editing the inward side. Only `claim.py` reads or saves anything | Inward |
 | `outward` | The same for outward (later) | Outward |
 | `export` | Summary and JSON | Both |
 | `web` | Link to the screens | Everything |
@@ -97,11 +97,12 @@ Filling and checking don't read files or save anything themselves. They take row
 
 ## 3. Questions to settle
 
-The rule files don't answer this. It has a suggestion, and isn't done until you agree.
+The rule files don't answer these. Each has a suggestion, and isn't done until you agree.
 
 | # | Question | Suggestion | Needed by |
 |---|---|---|---|
 | 1 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
+| 2 | **Credit note where 2B says "No"** under "Whether ITC to be reduced": what is its Amount of Eligible ITC? | Partially, with 0. "No" means there's no ITC to take back. Until you agree, both cells stay blank for the client to fill | Step 15 |
 
 **Settled**
 - **One month's 2B in several files:** all are accepted if their invoices are different. The same invoice in two files shows "Uploaded twice". Now in [setup_rules.md](setup_rules.md#gstr-2b).

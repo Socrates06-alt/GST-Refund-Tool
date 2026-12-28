@@ -5,7 +5,7 @@ from dataclasses import asdict
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
-from app.core.dates import financial_year
+from app.core.dates import Month, financial_year
 from app.core.file_kind import FileKind
 from app.core.finding import Finding
 from app.core.text import clean_text
@@ -36,6 +36,7 @@ def add_file(
 ) -> ClaimFile:
     """Saves a file and its rows. One that can't be read is kept too, to show its error."""
     claim = get_draft(session, client, claim_id)
+    claim.needs_filling = True
     file = ClaimFile(claim_id=claim.id, kind=kind, name=clean_text(name))
     file.stored_as = store.add(session, content)
     try:
@@ -61,6 +62,7 @@ def remove_file(
         raise NotFound
     store.remove(session, file.stored_as)
     session.delete(file)
+    claim.needs_filling = True
     session.flush()
 
 
@@ -71,6 +73,32 @@ def set_ticks(
     claim.final_2b_ticked, claim.register_ticked = final_2b, register
     session.flush()
     return claim
+
+
+def list_documents(session: Session, claim: Claim) -> list[tuple[TwoBDocument, Month]]:
+    """Every row of the claim's 2Bs with its month, in the order of 1A.
+
+    The order doesn't depend on which file was uploaded first.
+    """
+    table = TwoBDocument
+    query = (
+        select(table, ClaimFile.month)
+        .join(ClaimFile, ClaimFile.id == table.file_id)
+        .where(ClaimFile.claim_id == claim.id)
+        .order_by(ClaimFile.month, table.sheet, table.row, table.gstin, table.number)
+    )
+    return [(document, month) for document, month in session.execute(query)]
+
+
+def list_register_items(session: Session, claim: Claim) -> list[RegisterItem]:
+    """Every item of the claim's registers, in an order that doesn't depend on the uploads."""
+    query = (
+        select(RegisterItem)
+        .join(ClaimFile, ClaimFile.id == RegisterItem.file_id)
+        .where(ClaimFile.claim_id == claim.id)
+        .order_by(ClaimFile.fingerprint, RegisterItem.row)
+    )
+    return list(session.scalars(query))
 
 
 def list_files(session: Session, claim: Claim) -> list[ClaimFile]:

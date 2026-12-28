@@ -11,21 +11,20 @@ from sqlalchemy.orm import Session
 from app.core.dates import Month
 from app.core.file_kind import FileKind
 from app.core.finding import Refused
+from app.inward.claim import fill_claim
 from app.readers.master import MasterRow
 from app.setup.claims import mark_exported, remove_claim, start_claim
 from app.setup.clients import add_client
 from app.setup.master import add_to_master, change_master
-from app.setup.upload import add_file, remove_file
+from app.setup.upload import add_file, remove_file, set_ticks
 from app.storage.database import action
 from app.storage.records import Outdated, get_own
 from app.storage.tables import (
     Claim,
     Client,
     Filing,
-    InwardInvoice,
     InwardRow,
     MasterEntry,
-    TwoBDocument,
 )
 from tests.conftest import alembic_config
 from tests.samples import workbooks as samples
@@ -144,22 +143,12 @@ def test_changing_the_master_does_not_reach_an_exported_claim(saved, store):
         entry = add_to_master(session, client, SOLES)
         claim = start_claim(session, client, MARCH, MARCH, today=TODAY)
         upload(session, store, client, claim)
-        invoice = InwardInvoice(
-            claim_id=claim.id,
-            document_id=session.scalar(select(TwoBDocument.id).limit(1)),
-            supply_type="", gstin=SOLES.gstin, name=SOLES.name, document_type="",
-            number="NS/2207", port_code="", return_period=MARCH.as_period,
-        )  # fmt: skip
-        session.add(invoice)
-        session.flush()
-        row = InwardRow(
-            invoice_id=invoice.id, position=1, hsn=entry.hsn, category=entry.category,
-            blocked="", eligible="",
-        )  # fmt: skip
-        session.add(row)
+        set_ticks(session, client, claim.id, final_2b=True, register=False)
+        fill_claim(session, client, claim.id)
         mark_exported(session, client, claim.id, claim.version)
     with action(saved) as session:
         changed = MasterRow(SOLES.gstin, SOLES.name, SOLES.hsn, "Capital Goods")
         change_master(session, client, entry.id, entry.version, changed)
     with Session(saved) as session:
-        assert session.get(InwardRow, row.id).category == "Inputs"
+        query = select(InwardRow.category).where(InwardRow.hsn == SOLES.hsn)
+        assert set(session.scalars(query)) == {"Inputs"}

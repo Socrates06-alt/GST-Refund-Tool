@@ -218,6 +218,8 @@ The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are
 
 The tool then puts 2B's rate on every item and works out each item's tax from it, so the invoice equals 2B.
 
+If the tax is right but booked under the wrong head (IGST instead of CGST and SGST, or the other way round), the register's rates stay and the tax moves to 2B's head.
+
 The client does nothing. If the register shows different rates for the items, the rows get the grey note "2B's rate used", so the bill can be checked. Every changed rate is also listed in the export summary.
 
 **If the register is exactly double 2B,** the review asks "Entered twice in the register?"
@@ -276,7 +278,7 @@ Done for each row, once its HSN is filled:
 
 If 2B says ITC Availability is No, Eligible for ITC is No and the amount is 0, whatever the 17(5) answer.
 
-If 2B shows a credit note with a smaller amount of ITC to be reduced, and 17(5) is No, Eligible for ITC is Partially and the amount is the one in 2B. The tax columns don't change. For example, tax 1,800.00 with 1,000.00 to be reduced gives 1,000.00.
+If 2B shows a credit note with a smaller amount of ITC to be reduced, and 17(5) is No, Eligible for ITC is Partially and the amount is the one in 2B. The tax columns don't change. For example, tax 1,800.00 with 1,000.00 to be reduced gives 1,000.00. If the note is split into rows, the client types each row's share, as 2B gives one amount for the whole note.
 
 ### 8. Check
 The same rules run on every row, and then across rows. Everything found goes to the review.

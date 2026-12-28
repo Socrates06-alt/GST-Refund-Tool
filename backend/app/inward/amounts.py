@@ -1,0 +1,63 @@
+"""An invoice's value and taxes, whether from 2B or from the register."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Protocol
+
+from app.core.money import ZERO, add_up, agree
+
+
+class HasAmounts(Protocol):
+    value: Decimal | None
+    igst: Decimal | None
+    cgst: Decimal | None
+    sgst: Decimal | None
+
+
+@dataclass(frozen=True)
+class Amounts:
+    """Without cess, as the register doesn't have it."""
+
+    value: Decimal = ZERO
+    igst: Decimal = ZERO
+    cgst: Decimal = ZERO
+    sgst: Decimal = ZERO
+
+    @classmethod
+    def of(cls, *sources: HasAmounts) -> "Amounts":
+        """Added up. Blanks count as 0."""
+        return cls(
+            value=add_up(*(source.value for source in sources)),
+            igst=add_up(*(source.igst for source in sources)),
+            cgst=add_up(*(source.cgst for source in sources)),
+            sgst=add_up(*(source.sgst for source in sources)),
+        )
+
+    @property
+    def tax(self) -> Decimal:
+        return self.igst + self.cgst + self.sgst
+
+    @property
+    def each(self) -> tuple[Decimal, ...]:
+        return self.value, self.igst, self.cgst, self.sgst
+
+    def times(self, number: Decimal) -> "Amounts":
+        return Amounts(*(amount * number for amount in self.each))
+
+    def minus(self, other: "Amounts") -> "Amounts":
+        return self.plus(other.times(Decimal(-1)))
+
+    def plus(self, other: "Amounts") -> "Amounts":
+        return Amounts(*(a + b for a, b in zip(self.each, other.each, strict=True)))
+
+    def agrees_with(self, other: "Amounts") -> bool:
+        """The value and each tax are equal, within ₹1."""
+        return all(agree(a, b) for a, b in zip(self.each, other.each, strict=True))
+
+
+def total(amounts: Iterable[Amounts]) -> Amounts:
+    result = Amounts()
+    for one in amounts:
+        result = result.plus(one)
+    return result

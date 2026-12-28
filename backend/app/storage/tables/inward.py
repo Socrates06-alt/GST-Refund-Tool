@@ -7,7 +7,7 @@ of every value, so a later change to the master or the 17(5) list can't reach it
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, func
+from sqlalchemy import ForeignKey, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.storage.tables.base import Base, Editable
@@ -15,11 +15,15 @@ from app.storage.tables.base import Base, Editable
 
 class InwardInvoice(Editable, Base):
     __tablename__ = "inward_invoices"
+    __table_args__ = (UniqueConstraint("claim_id", "identity"),)
 
     claim_id: Mapped[int] = mapped_column(ForeignKey("claims.id", ondelete="CASCADE"), index=True)
-    document_id: Mapped[int] = mapped_column(
-        ForeignKey("two_b_documents.id", ondelete="CASCADE"), unique=True
+    # Blank only between removing a 2B and filling again, so the client's changes aren't lost
+    document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("two_b_documents.id", ondelete="SET NULL"), unique=True
     )
+    identity: Mapped[list]  # which document of 2B it is, even if its number is changed later
+    position: Mapped[int]
 
     supply_type: Mapped[str]
     gstin: Mapped[str]
@@ -30,6 +34,12 @@ class InwardInvoice(Editable, Base):
     date: Mapped[date | None]
     return_period: Mapped[str]
     sources: Mapped[dict] = mapped_column(default=dict)  # where each value came from
+
+    # How it was matched with the register. Blank if it wasn't
+    match: Mapped[str | None]
+    register_number: Mapped[str] = mapped_column(default="")
+    totals: Mapped[str | None]
+    old_rates: Mapped[list] = mapped_column(default=list)
 
     # The client's choices
     left_out: Mapped[bool] = mapped_column(default=False)
@@ -44,6 +54,7 @@ class InwardRow(Editable, Base):
         ForeignKey("inward_invoices.id", ondelete="CASCADE"), index=True
     )
     position: Mapped[int]
+    items: Mapped[list] = mapped_column(default=list)  # names in the register
 
     hsn: Mapped[str]
     rate: Mapped[Decimal | None]

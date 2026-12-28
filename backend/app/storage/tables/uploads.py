@@ -66,6 +66,7 @@ class TwoBDocument(_AsRead, Base):
     reverse_charge: Mapped[bool | None]
     cess: Mapped[Decimal | None]
     itc_available: Mapped[bool | None]
+    itc_to_be_reduced: Mapped[bool | None]
     declared_reduction: Mapped[Decimal | None]
 
 
