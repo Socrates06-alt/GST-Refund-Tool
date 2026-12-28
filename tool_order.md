@@ -27,6 +27,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A [grey note](#status-column) shows a close match, 2B's rate used, or a change from 2B.
 5. **Every error stops the client from going ahead** until it's corrected. A **note** (grey) is only information and doesn't stop anything.
 6. **Every cell can be edited, and rows can be added,** in the review, the master and the 17(5) list. Whatever is typed is checked by the same rules.
+7. **Every error is short and clear:** a name of a few words, then one plain line saying what's wrong or what to do. It gives the actual figure where that helps. This applies on every screen.
 
 ---
 
@@ -295,7 +296,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
-- Clicking it lists all of them. Clicking one goes to its cell, or shows its choices.
+- Clicking it lists all of them, each with [one line explaining it](#what-the-client-reads). Clicking one goes to its cell. Any fixes are listed just below it.
 - Every wrong cell is coloured, so all of them are seen without opening the list.
 - The row stays red until its last error is cleared.
 - An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it.
@@ -331,7 +332,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 1. The client clicks any cell of the invoice, then **Add row**. The new row comes just below it, with that invoice's supplier, number, date and other details filled in.
 2. The client types the HSN/SAC, Tax Rate, Category and Taxable Value from the bill, and corrects the value and rate on the first row.
 3. Once an invoice has more than one row, each row's taxes are calculated as value × rate, as IGST or CGST + SGST, whichever 2B shows. They can be changed.
-4. Until the rows equal 2B, the invoice shows "Doesn't add up to 2B". Clicking it shows how much value and tax is left or over.
+4. Until the rows equal 2B, the invoice shows "Doesn't add up to 2B". Clicking it shows how much the value and tax are less or more than 2B.
 
 - If no row was clicked, a blank row comes at the end. Once the GSTIN and number of an invoice in 2B are typed, it joins that invoice and takes its details.
 - The master and 17(5) list have the same **Add row** button in the [client box](#screen-2-client-box). It's checked by the same rules as an upload.
@@ -404,6 +405,66 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one |
 
 An error between two invoices shows on **both**, with the row it clashes with.
+
+### What the client reads
+The name shows in Status. The line shows when it's clicked. Figures, rates and row numbers are examples.
+
+| Name | Line |
+|---|---|
+| Supply type missing | Pick the type |
+| GSTIN missing | Type the supplier's GSTIN |
+| GSTIN invalid | Check it with the bill |
+| Client's own GSTIN | Type the supplier's GSTIN instead |
+| Name missing | Type the supplier's name |
+| Name too long | Use up to 100 characters |
+| Document type missing | Pick invoice, credit note or debit note |
+| Number missing | Type it from the bill |
+| Number too long | Use up to 16 characters |
+| Symbol in the number | Use only letters, digits, / and - |
+| Date missing, Date invalid | Type it as dd-mm-yyyy |
+| Date before GST | It can't be before 01-07-2017 |
+| Date in the future | Check it with the bill |
+| Date after the claim | Check the date, or leave the invoice out |
+| HSN missing | Type it from the bill |
+| Choose the HSN | This supplier has more than one in the master |
+| HSN invalid | Type 4, 6 or 8 digits |
+| Rate missing | Type it from the bill |
+| CGST % and SGST % differ | Type the total rate from the bill |
+| Unusual rate 14.75% | It isn't a normal GST rate. Check the bill |
+| Category missing | Pick Inputs or Capital Goods |
+| Wrong category | Goods can't be Input Services, or SAC 99 is always Input Services |
+| Inputs or Capital Goods? | Tally says Fixed Asset, the master says Inputs |
+| Value missing | Type it from the bill |
+| Tax is more than value | Check both with the bill |
+| Tax missing | Type it, or leave the invoice out |
+| IGST with CGST or SGST | Keep IGST, or CGST and SGST |
+| CGST and SGST differ | Both must be the same amount |
+| Tax doesn't match rate | 12% of the value is 5,784.00, but the tax is 8,676.00 |
+| Cess missing | 2B has 500.00. Type it on the right item's row |
+| Amount invalid, with the column's name | Type numbers only |
+| Amount too long | Use up to 15 digits |
+| Minus amount | Remove the minus sign |
+| Total tax is wrong | The taxes add up to 8,676.00 |
+| 17(5) not answered | Is this ITC blocked? Pick an answer |
+| Eligible for ITC missing | Pick Yes, No or Partially |
+| ITC availability unclear | 2B doesn't say Yes or No. Pick one |
+| Eligible for ITC is wrong | 17(5) is No, so this must be Yes |
+| Eligible ITC missing | Type how much can be claimed |
+| Eligible ITC too high | It can't be more than 8,676.00 |
+| 2B period invalid | Type it as mm-yyyy |
+| Entered twice? | The register shows double the 2B amount |
+| Doesn't add up to 2B | Value is 200.00 less. Tax is 36.00 less |
+| Not in 2B | Check the GSTIN and number, or remove the row |
+| Same invoice twice | It's also in row 40. Leave one out |
+| Same note number | Row 40 has it too. Correct one, or leave it out |
+| Details differ | This invoice's rows have different dates |
+| Duplicate row | Row 40 has the same HSN, rate and category |
+
+| Note | Line |
+|---|---|
+| Close match | Register has OF2219A, same date and amounts |
+| 2B's rate used: 18% | Register has 5% and 18%. Check the bill |
+| Changed from 2B | 2B has 04-03-2025 |
 
 ### Invoice not in the register
 The client fills it **in the sheet itself**, and only what's needed:
