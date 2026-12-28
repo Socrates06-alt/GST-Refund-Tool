@@ -2,7 +2,7 @@
 
 The tool will be a **web app**, used in the browser. The backend is the part that works behind the screens: it reads the files, fills 1A, checks it, saves the work and creates the JSON. The screens come after it.
 
-**Nothing is built yet.** Building starts once this plan is approved.
+**Being built, one stage at a time.** Done so far: Stage A.
 
 | Rules used | For |
 |---|---|
@@ -48,7 +48,7 @@ This plan says **how and in what order** to build. The rules stay in those files
 5. **2B's original values are never changed.** Edits are kept beside them.
 6. **Amounts are exact to the paisa.** Ordinary computer arithmetic can be off by a tiny amount, so exact decimal numbers are used.
 7. **The same files always give the same result,** whatever order they're uploaded in.
-8. **Client data stays private.** Only made-up files go to GitHub. Real files are used for testing outside it. In the web app, only people who sign in can reach their own office's data.
+8. **Client data stays private.** Only made-up files go to GitHub. Real files are used for testing outside it. Until there's a sign-in, only made-up data goes online.
 
 ### What it's built with
 
@@ -67,13 +67,29 @@ This plan says **how and in what order** to build. The rules stay in those files
 | **Lists** | GST rates, and 17(5) HSNs | Step 2 |
 | **Basic checks** | GSTIN, HSN, dates, amounts, invoice numbers | Step 3 |
 | **Readers** | Turn each Excel file into clean rows | Steps 4 to 6 |
-| **Saved data and sign-in** | Users, clients, claims, master, 17(5) list, rows, changes | Step 7 |
+| **Saved data** | Clients, claims, master, 17(5) list, rows, changes | Step 7 |
 | **Setup rules** | Clients, client box, new claim, upload | Steps 8 and 9 |
 | **Filling** | 2B → register → HSN, rate, category → rows → 17(5) | Steps 10 to 14 |
 | **Checking** | Every review error and note | Step 15 |
 | **Editing** | Changes, added rows, leave out, undo, saving answers | Steps 16 and 17 |
 | **Export** | Summary and JSON | Steps 18 and 19 |
 | **Link to the screens** | What each screen asks for and gets back | Step 20 |
+
+### Folders
+
+Whatever inward and outward both need is written once, in shared folders. When outward starts, it gets its own folder beside inward, and nothing in inward moves.
+
+| Folder in `backend/app` | Holds | Used by |
+|---|---|---|
+| `core` | Basic checks | Everything |
+| `lists` | GST rates and 17(5) HSNs, kept as data files | Inward. Outward uses the rates |
+| `readers` | One reader for each kind of file | Inward now, outward later |
+| `storage` | Saved data | Everything |
+| `setup` | Clients, client box, new claim, upload | Both |
+| `inward` | Filling, checking and editing the inward side | Inward |
+| `outward` | The same for outward (later) | Outward |
+| `export` | Summary and JSON | Both |
+| `web` | Link to the screens | Everything |
 
 Filling and checking don't read files or save anything themselves. They take rows in and give rows back, so every rule can be tested alone.
 
@@ -85,12 +101,12 @@ The rule files don't answer these. Each has a suggestion. None is built until yo
 
 | # | Question | Suggestion | Needed by |
 |---|---|---|---|
-| 1 | **Who signs in:** only your office, or your clients too? | Only your office first. Everyone in it sees all its clients. Clients can be given access later | Step 7 |
-| 2 | Does the portal ever give **one month's 2B in several files**? One guide says yes for large taxpayers, but the portal's own manual couldn't be opened to confirm. The rule now says one file per month. | Handle both. Accept more files for a month if they hold different invoices. If they repeat the same invoices, show "Uploaded twice" | Step 4 |
-| 3 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
+| 1 | Does the portal ever give **one month's 2B in several files**? One guide says yes for large taxpayers, but the portal's own manual couldn't be opened to confirm. The rule now says one file per month. | Handle both. Accept more files for a month if they hold different invoices. If they repeat the same invoices, show "Uploaded twice" | Step 4 |
+| 2 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
 
 **Settled**
-- **Web app:** the tool runs in the browser, with a sign-in.
+- **Web app:** the tool runs in the browser. It opens at Clients, with **no sign-in for now**, so it can be shown for review. One sign-in is added later.
+- **Until there's a sign-in,** only made-up data goes online, as anyone with the link could open it.
 - **Same invoice in an earlier claim:** shown as "Same invoice twice". Now in [inward.md](inward.md).
 - **Credit and debit notes in the register:** matched only if the amounts also agree. Now in [tool_order.md](tool_order.md#3-match-with-the-register).
 - **Exported claim with a mistake:** can be opened again. Filed stays locked. Now in [tool_order.md](tool_order.md#claims).
@@ -123,9 +139,9 @@ You see the result after each stage, before the next one starts.
 
 #### Step 1. Set up the project
 **Do**
-1. Make a `backend` folder with one folder for each part in section 2, and a `tests` folder.
+1. Make a `backend` folder in the layout of [Folders](#folders). Each folder is made when its step starts, so none is empty.
 2. Make the tests run with one command.
-3. Block Excel files, saved data, passwords and JSON output from going to GitHub, except the made-up test files.
+3. Block Excel files, saved data, passwords and JSON output from going to GitHub. The made-up test files are made when needed, so they aren't kept there either.
 4. Write a small maker of test files. It builds a 2B, register and master in the same layout as the real ones, with made-up suppliers and valid GSTINs.
 
 **Finished when**
@@ -261,14 +277,12 @@ You see the result after each stage, before the next one starts.
 
 ### Stage C. Setup
 
-#### Step 7. Saved data and sign-in
+#### Step 7. Saved data
 **Do**
 1. Make these tables:
 
 | Table | Holds |
 |---|---|
-| Offices | Name. Every client belongs to one office |
-| Users | Name, email, password (scrambled, so no one can read it), office |
 | Clients | GST name, GSTIN, how they file |
 | Master | Client, supplier GSTIN, name, HSN, category |
 | 17(5) list | Client, HSN, item, answer, first found in |
@@ -277,24 +291,20 @@ You see the result after each stage, before the next one starts.
 | 2B invoices | As read from the file. Never changed |
 | Register items | As read from the file. Never changed |
 | 1A rows | Current value of every column, and where each came from |
-| Changes | What was changed, old value, new value, who and when |
+| Changes | What was changed, old value, new value, when |
 | Invoice choices | Left out, match removed, "entered twice" answer |
 
 2. For every filled cell, save its source: 2B, register, master, calculated, saved answer, or typed. Editing, notes and the summary depend on it.
 3. Save each action fully or not at all, so a lost connection can't leave half a change.
 4. Lock exported and filed claims against changes to the master and 17(5) list, by keeping their own copy of the rows.
 5. When an exported claim is opened again, make it Draft and recheck it. A filed claim can't be opened until its filed mark is removed.
-6. **Sign-in:** sign in, sign out, reset the password, and sign out by itself after a long time unused. Block repeated wrong passwords.
-7. **Check the office on every request,** not only at sign-in.
-8. **Two people on one claim:** if someone else has changed the row meanwhile, don't overwrite it. Show the new value first.
-9. Back up every day by itself, and test that a backup can be brought back.
+6. **Two people on one claim:** if someone else has changed the row meanwhile, don't overwrite it. Show the new value first.
+7. Back up every day by itself, and test that a backup can be brought back.
 
 **Must pass**
 - Closing the tool in the middle and opening it again loses nothing.
 - Changing the master doesn't change an exported claim.
 - One client's data never appears in another's.
-- A user of one office can't open another office's client, claim or file, even with its exact link.
-- Without signing in, nothing opens except the sign-in page.
 
 #### Step 8. Clients, client box and new claim
 **Rules:** [Screen 1](tool_order.md#screen-1-clients), [Screen 2](tool_order.md#screen-2-client-box), [Screen 3](tool_order.md#screen-3-new-claim), [setup_rules.md, Common rules](setup_rules.md#1-common-rules)
@@ -553,7 +563,6 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 
 | Screen | It can ask the backend to |
 |---|---|
-| Sign-in | Sign in, sign out, reset the password |
 | Clients | List, search, add |
 | Client box | Show and change the master, 17(5) list and claims. Upload a master |
 | New claim | Show each month's state. Start a claim |
@@ -672,4 +681,4 @@ So nothing is missed. Each line is ticked off as its step finishes.
 5. The rule files and the code say the same thing.
 6. No client data is on GitHub.
 
-**After that:** the screens, putting the web app online, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.
+**After that:** the screens, the one sign-in, putting the web app online, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.

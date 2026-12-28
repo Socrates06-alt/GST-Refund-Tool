@@ -1,0 +1,23 @@
+# Client data never goes to GitHub
+*.xls
+*.xlsx
+*.xlsb
+*.xlsm
+*.csv
+!backend/app/lists/data/*.csv
+*.json
+*.zip
+*.pdf
+
+# Saved data and passwords
+*.db
+*.sqlite*
+*.dump
+.env*
+
+# Working files
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/

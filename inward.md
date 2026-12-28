@@ -22,7 +22,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | C | GSTIN of Supplier / Self GSTIN | GSTIN of supplier | Copied, in capitals | Blank, wrong format, mistyped (check digit doesn't match), or the client's own GSTIN |
 | D | Name of Supplier | Trade/Legal name | Copied, without `"` and `/` | Blank, or over 100 characters |
 | E | Type of Document | B2B: the sheet itself. B2B-CDNR: Note type | B2B → Invoice/Bill of Entry. B2B-CDNR → Credit Note or Debit Note | Note type is blank or something else |
-| F | No./B/E No. | Invoice number / Note number | Copied | Blank, just 0, over 16 characters, or has anything except letters, digits, `/` and `-` |
+| F | No./B/E No. | Invoice number / Note number | Copied | Blank, made only of 0, `/` and `-`, over 16 characters, or has anything except letters, digits, `/` and `-` |
 | G | Port Code | Not needed | Blank. The client can type it | – |
 | H | Date | Invoice Date / Note date | Written as dd-mm-yyyy | Blank, invalid, before 01-07-2017, in the future, or after the To month. Before the From month is allowed |
 | I | HSN/SAC | **Not in 2B** | Register, for each item. If it's not there, or isn't 4, 6 or 8 digits (such as "BOX"), from the master when the supplier has only one HSN. Otherwise blank | Blank, or not 4, 6 or 8 digits |
@@ -41,7 +41,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 
 **For every amount:** the tool removes commas, rounds to 2 decimals and makes credit notes positive. A minus amount on an invoice or debit note, or more than 15 digits, must be fixed.
 
-**Small differences:** up to ₹1 is ignored when amounts are compared. Taxes that don't apply stay blank, not 0.
+**Small differences:** up to ₹1 is ignored when amounts are compared, except in three checks that the utility does to the paisa: Total Tax Paid equals the taxes added up, Amount of Eligible ITC isn't more than Total Tax Paid, and tax isn't more than Taxable Value. Taxes that don't apply stay blank, not 0.
 
 **Eligible for ITC:** if 2B says No, it's No and the amount is 0, whatever the 17(5) answer. That isn't a disagreement.
 

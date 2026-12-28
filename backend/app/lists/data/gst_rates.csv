@@ -1,0 +1,16 @@
+rate,from,to,for,codes
+5,2017-07-01,,All goods and services,any
+12,2017-07-01,2025-09-21,All goods and services,any
+18,2017-07-01,,All goods and services,any
+28,2017-07-01,2025-09-21,All goods and services,any
+40,2025-09-22,,All goods and services,any
+0.1,2017-10-23,,Goods sold to a merchant exporter,any goods
+0.25,2017-07-01,,Rough diamonds and rough precious stones,7102; 7103; 7104
+1.5,2019-04-01,,Affordable housing (1% after the one-third land deduction),9954
+1.5,2019-10-01,,Job work on diamonds,9988
+1.5,2022-07-18,,"Cut and polished diamonds, and similar stones",7102; 7104
+3,2017-07-01,,"Gold, silver, platinum, jewellery, pearls",71
+6,2022-04-01,,"Bricks and roofing tiles, when the seller takes no ITC",6815; 6901; 6904; 6905
+7.5,2019-04-01,,Other housing (5% after the one-third land deduction),9954
+12,2025-09-22,,"Bricks and roofing tiles, when the seller takes ITC",6815; 6901; 6904; 6905
+28,2025-09-22,2026-01-31,Pan masala and tobacco,2106; 2401; 2402; 2403; 2404

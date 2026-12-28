@@ -358,7 +358,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | **Name of Supplier** | Missing | Blank | Types it |
 | | Too long | Over 100 characters | Shortens it |
 | **Type of Document** | Note type unclear | Blank, or not Credit Note or Debit Note | Picks it |
-| **No./B/E No.** | Missing | Blank, or just 0 | Types it |
+| **No./B/E No.** | Missing | Blank, or made only of 0, `/` and `-` | Types it |
 | | Too long | Over 16 characters | Corrects it |
 | | Symbol not allowed | Has anything except letters, digits, `/` and `-` | Corrects it |
 | **Port Code** | – | Blank, unless the client types it | – |
