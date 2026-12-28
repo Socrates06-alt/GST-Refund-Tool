@@ -9,7 +9,7 @@ What each 1A inward column needs, from A to U.
 
 The tool uses these rules twice: first to fill the rows, then to check them. Anything it finds appears in the review.
 
-Every error stops the export until it's corrected. A value that may be right is never an error; what the tool settles by its own rules is listed in the export summary.
+Every error stops the export until it's corrected. A close match, or 2B's rate used when the register shows different rates, is only a grey note and can be edited.
 
 ## 1. Main table
 
@@ -24,12 +24,12 @@ Every error stops the export until it's corrected. A value that may be right is 
 | G | Port Code | Not needed | Always blank | – |
 | H | Date | Invoice Date / Note date | Written as dd-mm-yyyy | Blank, invalid, before 01-07-2017, in the future, or after the To month. Before the From month is allowed |
 | I | HSN/SAC | **Not in 2B** | Register, for each item. If it's not there, or isn't 4, 6 or 8 digits (such as "BOX"), from the master when the supplier has only one HSN. Otherwise blank | Blank, or not 4, 6 or 8 digits |
-| J | Tax Rate | **Not in 2B** | Register: IGST %, or CGST % + SGST % when equal. If the value agrees but the tax differs from 2B, 2B's rate. If the register has no rate, calculated as tax ÷ taxable value, without cess. Written as `18`, not `18%` | Blank, not a valid number, or not in the [GST list](GST_list.md) for that date and not typed by the client (mixed or odd), or a special rate that doesn't fit the HSN |
+| J | Tax Rate | **Not in 2B** | Register: IGST %, or CGST % + SGST % when equal. If the value agrees but the tax differs from 2B, 2B's rate. If the register has no rate, calculated as tax ÷ taxable value, without cess. Written as `18`, not `18%` | Blank, not a valid number, CGST % and SGST % differ in the register (left blank), or not in the [GST list](GST_list.md) for that date and not typed by the client (mixed or odd), or a special rate that doesn't fit the HSN |
 | K | Category of Inward Supplies | **Not in 2B** | SAC 99 → Input Services. Otherwise from the master (Supplier GSTIN + HSN). If not there, or if the register's Stock Group is Fixed Asset but the master says Inputs, blank. Never guessed for goods | Blank, SAC 99 with another category, or goods marked Input Services |
 | L | Taxable Value | Taxable Value | One row: copied from 2B. Split rows: register Amount, for each row | Blank, invalid, or less than the GST amount |
 | M | Integrated Tax | Integrated Tax | One row: copied from 2B. Split rows: from the register. Blank if CGST + SGST applies | Filled along with Central or State/UT Tax, or all three are blank. Doesn't match value × rate |
-| N | Central Tax | Central Tax | Same as Integrated Tax. Blank if IGST applies | Filled without State/UT Tax. Doesn't match value × rate |
-| O | State/UT Tax | State/UT Tax | Same as Integrated Tax. Blank if IGST applies | Filled without Central Tax. Doesn't match value × rate |
+| N | Central Tax | Central Tax | Same as Integrated Tax. Blank if IGST applies | Filled without State/UT Tax, or differs from it by more than ₹1. Doesn't match value × rate |
+| O | State/UT Tax | State/UT Tax | Same as Integrated Tax. Blank if IGST applies | Filled without Central Tax, or differs from it by more than ₹1. Doesn't match value × rate |
 | P | Cess | Cess | Copied from 2B. If the invoice is split, the client picks the item | Invoice is split and has cess, but no item is picked |
 | Q | Total Tax Paid | Taxes that apply | Adds up IGST, or CGST + SGST, plus cess if any | – |
 | R | ITC Not Available u/s 17(5) | **Not in 2B** | HSN has a saved answer for this client → that answer. HSN is on the [built-in list](17%285%29_list.md) → blank, to ask. Otherwise → No | Not answered |

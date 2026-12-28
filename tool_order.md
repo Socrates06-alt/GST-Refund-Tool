@@ -24,8 +24,8 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 1. **Each error appears only on the screen where it's fixed.** File errors never reach the review.
 2. **2B is the base.** Only invoices in 2B go into 1A.
 3. **One set of rules, used twice:** first to fill the rows, then to check them.
-4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. Whatever it settles by its own rules is listed in the export summary.
-5. **Every error stops the client from going ahead** until it's corrected. A value that may be right is never an error.
+4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A close match or a rate changed to 2B's is shown there as a grey note.
+5. **Every error stops the client from going ahead** until it's corrected. A **note** (grey) is only information and doesn't stop anything.
 
 ---
 
@@ -194,7 +194,7 @@ The tool does all of this by itself, without stopping.
 | Result | When | Then |
 |---|---|---|
 | **Matched** | Same key, or the number differs only in symbols, spaces, capitals or leading zeros and the totals agree | Uses the register's items |
-| **Close match** | Same GSTIN, amounts and date, but a different number, and only one such entry | Uses the register's items, and lists it in the export summary |
+| **Close match** | Same GSTIN, amounts and date, but a different number, and only one such entry | Uses the register's items, and shows the grey note "Close match" |
 | **Not in the register** | Neither | Fills what it can from 2B and the master. The client types the rest in the sheet |
 
 - If an entry has the same number and amounts but its GSTIN is blank or different, it isn't matched. The review shows it, so the client can link it.
@@ -211,7 +211,7 @@ The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are
 
 The tool then puts 2B's rate on every item and works out each item's tax from it, so the invoice equals 2B.
 
-The client does nothing. Every changed rate is listed in the export summary, and marked if the register shows different rates for the items, so the bill can be checked.
+The client does nothing. If the register shows different rates for the items, the rows get the grey note "2B's rate used", so the bill can be checked. Every changed rate is also listed in the export summary.
 
 **If the register is exactly double 2B,** the review asks "Entered twice in the register?"
 
@@ -234,7 +234,7 @@ If the item's Stock Group is Fixed Asset in the register but the master says Inp
 | When | Figures used |
 |---|---|
 | Invoice isn't in the register | 2B total |
-| Register has no rate, or CGST % and SGST % differ | One item → 2B. Several items → each item's own tax ÷ Amount |
+| Register has no rate | One item → 2B. Several items → each item's own tax ÷ Amount |
 
 If the tax agrees with a rate in the [GST list](GST_list.md) for that date within ₹1, that rate is used. Otherwise the calculated rate is filled and shown as an error, "Unusual rate". It's written as `18`, not `18%`.
 
@@ -282,10 +282,11 @@ Each row shows one status:
 | Status | Meaning | Stops the export |
 |---|---|---|
 | **The error**, such as "HSN missing" (red) | Something is blank or wrong | Yes |
+| **The note**: "Close match" or "2B's rate used" (grey) | Information only. Nothing has to be done | No |
 | **Ready** (green) | Nothing to do | No |
 | **Left out** (grey) | The client left the invoice out | No |
 
-The sheet has three filters: **All**, **Errors** and **Ready**. Invoices left out show under All.
+The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a note show under Ready, and invoices left out under All.
 
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
@@ -294,7 +295,16 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Invoices left ou
 - The row stays red until its last error is cleared.
 - An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it.
 
-**Other choices:** clicking the status of any row also offers Leave out. For an invoice not in the register, it offers Several items and Link to the register too. For a close match, it offers Remove the match, and the invoice then counts as not in the register. There's no separate column for these.
+**Notes can be edited.** Clicking a note shows its details and choices:
+
+| Note | Shows | Client can |
+|---|---|---|
+| **Close match** | The invoice number in the register | Change the HSN/SAC, rate or category, or remove the match. The invoice then counts as not in the register |
+| **2B's rate used** | The rates in the register | Type another rate, or [enter the items](#entering-the-items) from the bill |
+
+If a row has an error too, the error comes first, and the note is in its list.
+
+**Other choices:** clicking the status of any row also offers Leave out. For an invoice not in the register, it offers Several items and Link to the register too. There's no separate column for these.
 
 ### Errors in each column
 
@@ -322,6 +332,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Invoices left ou
 | | Invalid | Not 4, 6 or 8 digits | Corrects it |
 | **Tax Rate** | Missing or invalid | Blank, or not a valid number | Types it |
 | | Unusual rate, whole invoice | Calculated from 2B's total and not in the [GST list](GST_list.md) for that date, or a special rate that doesn't fit the HSN: mixed or odd | [Enters the items](#entering-the-items), or types the rate if there's only one item |
+| | CGST % and SGST % differ | In the register. The rate is left blank | Types the rate from the bill |
 | | Unusual rate, one item | Register item's rate isn't in the [GST list](GST_list.md) for that date, or is a special rate that doesn't fit the HSN | Types the rate from the bill |
 | **Category** | Missing | Goods, and supplier + HSN isn't in the master | Picks it |
 | | Doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Corrects it |
@@ -333,6 +344,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Invoices left ou
 | | Doesn't match the rate | Isn't value × rate, by more than ₹1 | Corrects the rate, or enters the items |
 | **Central Tax, State/UT Tax** | One is missing | Only one is filled | Types the other |
 | | Doesn't match the rate | Isn't value × rate, by more than ₹1 | Corrects the rate, or enters the items |
+| | Amounts differ | Central Tax and State/UT Tax differ by more than ₹1. They should always be equal | Corrects them, or leaves the invoice out |
 | **Cess** | Item not picked | Invoice is split and has cess | Picks the item |
 | **Any amount** | Too long | Over 15 digits | Corrects it |
 | | Minus amount | On an invoice or debit note | Corrects it |
@@ -437,13 +449,8 @@ Saved only **after the recheck**, when the entry has no error:
 **Summary (only to read):**
 - Totals, with invoices and debit notes added and credit notes subtracted
 - Invoices left out by the client
-- What the tool settled by its rules:
-  - Rates changed to 2B's, with the old and new rate, marked if the register shows different rates for the items
-  - Rates calculated because CGST % and SGST % differ in the register, or it has no rate
-  - Close matches, with both invoice numbers
-  - HSNs taken from the master
-  - Invoices dated before the claim period
-  - Invoices where Central Tax and State/UT Tax aren't equal in 2B
+- Rates changed to 2B's, with the old and new rate
+- Close matches, with both invoice numbers
 - In the register but not in 2B
 - 2B dates the register doesn't cover
 - Rows in other 2B sheets, which aren't used, including any that amend a document in this claim
