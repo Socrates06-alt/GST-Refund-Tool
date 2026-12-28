@@ -1,12 +1,14 @@
 """Long work in the background: in turn, only once, and safe if a worker stops."""
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 
+from app.setup.claims import get_draft
 from app.setup.upload import add_file
 from app.storage.database import action
-from app.storage.tables import Claim, ClaimFile, Failure, Job, JobStatus
+from app.storage.tables import ClaimFile, Client, Failure, Job, JobKind, JobStatus
 from app.web import needs, worker
+from app.web.jobs import add_job
 from app.web.worker import do_next_job
 from tests.inward.review import INVOICES
 from tests.samples import workbooks as samples
@@ -131,11 +133,19 @@ def test_nothing_is_saved_if_it_breaks(browser, claim, saved, monkeypatch):
 
 
 def test_uploading_never_waits_for_other_work_on_the_claim(browser, claim, saved):
-    with action(saved) as session:
-        session.execute(select(Claim.id).with_for_update(key_share=True))  # as a job holds it
-        job = ask_upload(browser, claim)
-    browser.work()
-    assert show(browser, claim, job)["status"] == "Done"
+    with action(saved) as busy, action(saved) as uploading:
+        client = busy.scalar(select(Client))
+        held = get_draft(busy, client, int(claim.split("/")[-1]))  # as a job holds it
+        uploading.execute(text("SET LOCAL lock_timeout = '1s'"))
+        add_job(uploading, client, held.id, JobKind.FILL)
+
+
+def test_a_job_is_shown_only_for_its_own_claim(browser, claim):
+    client = claim.split("/claims")[0]
+    months = {"first": "042025", "last": "042025"}
+    other = browser.ask("POST", f"{client}/claims", 201, json=months)["id"]
+    job = ask_upload(browser, claim)
+    browser.ask("GET", f"{client}/claims/{other}/jobs/{job}", 404)
 
 
 def test_removing_a_claim_with_work_waiting(browser, claim):
