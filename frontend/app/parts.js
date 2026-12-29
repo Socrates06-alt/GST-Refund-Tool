@@ -1,8 +1,13 @@
 // The parts every screen is made of
 import { Problem } from "./api.js";
+import { Calendar } from "./calendar.js";
+import { Icon } from "./icon.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { places } from "./places.js";
-import { monthName, monthsBetween, thisMonth } from "./write.js";
+import { Pop } from "./pop.js";
+import { monthName, readDate, readMonth, today, writeDate } from "./write.js";
+
+export { Icon, Pop };
 
 // --- Message at the bottom -----------------------------------------------------------------
 
@@ -62,25 +67,6 @@ export function NoScreen({ problem }) {
       </main>
     </div>`;
 }
-
-// --- Icons ---------------------------------------------------------------------------------
-
-const ICONS = {
-  plus: "M8 3v10M3 8h10",
-  bin: "M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.7 7v3.7M9.3 7v3.7",
-  upload: "M8 10.5V3M5 5.8L8 3l3 2.8M3 10.5V13h10v-2.5",
-  download: "M8 3v7.5M5 7.7l3 2.8 3-2.8M3 10.5V13h10v-2.5",
-  undo: "M6 3L3 6l3 3M3 6h6.5a3.5 3.5 0 010 7H7",
-  next: "M3 8h10M9 4l4 4-4 4",
-  back: "M13 8H3M7 4L3 8l4 4",
-  down: "M4 6.2l4 4 4-4",
-  tick: "M3 8.5l3.3 3.3L13 5",
-  info: "M8 7.4v3.9M8 4.7v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
-  warning: "M8 4.5v4.2M8 11.3v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
-  search: "M7 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM10.4 10.4L13.5 13.5",
-};
-export const Icon = ({ name, size = 16 }) => html`<svg aria-hidden="true" width=${size} height=${size} viewBox="0 0 16 16" fill="none"
-  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d=${ICONS[name]} /></svg>`;
 
 // --- Top of a screen -----------------------------------------------------------------------
 
@@ -142,7 +128,7 @@ export function Status({ errors = [], text }) {
     (cell || button.current).focus();
   };
   return html`
-    <button type="button" ref=${button} class="pill red" aria-haspopup="true" onClick=${() => setOpen(true)}>
+    <button type="button" ref=${button} class="pill red" aria-haspopup="true" onClick=${() => setOpen(!open)}>
       <span class="dot red" aria-hidden="true" />${errors[0].name}${more}<${Icon} name="info" size="14" /></button>
     ${open && html`<${Pop} label=${errors[0].name} anchor=${button.current} onClose=${() => setOpen(false)}
       items=${errors.map((error) => ({ ...explained(error), dot: "red", go: () => goTo(error.field) }))} />`}`;
@@ -214,19 +200,34 @@ export function Select({ id, label, value, options, bad, shown, width, disabled,
   };
   return html`
     <button type="button" ref=${button} id=${id} role="combobox" aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} aria-invalid=${Boolean(bad)} disabled=${disabled}
-      class=${`f pick${bad ? " bad" : ""}${shown ? " shown" : ""}`} style=${{ width, minWidth: width }} onClick=${() => setOpen(true)} onKeyDown=${keys}>
+      class=${`f pick${bad ? " bad" : ""}${shown ? " shown" : ""}`} style=${{ width, minWidth: width }} onClick=${() => setOpen(!open)} onKeyDown=${keys}>
       <span class=${text ? "" : "none"}>${text || "Pick one"}</span><${Icon} name="down" size="14" /></button>
     ${open && html`<${Pop} anchor=${button.current} choices onClose=${() => setOpen(false)}
       items=${all.map((option) => ({ text: option.text, picked: option.value === value, go: () => pick(option.value) }))} />`}`;
 }
 
-/** Every month since GST began, the newest first. */
-const ALL_MONTHS = monthsBetween("072017", thisMonth()).reverse().map((month) => ({ value: month, text: monthName(month) }));
+/** A month, as 032025, picked from a calendar. It opens at `start` if there's none yet. */
+function MonthBox({ label, value, start, bad, disabled, onPick }) {
+  const button = useRef();
+  const [open, setOpen] = useState(false);
+  const pick = (month) => {
+    const picked = month.split("-").reverse().join("");
+    setOpen(false);
+    button.current.focus();
+    if (picked !== value) onPick(picked);
+  };
+  return html`
+    <button type="button" ref=${button} role="combobox" aria-haspopup="dialog" aria-expanded=${open} aria-label=${label} aria-invalid=${Boolean(bad)} disabled=${disabled}
+      class=${`f pick shown${bad ? " bad" : ""}`} style="width: 180px" onClick=${() => setOpen(!open)}>
+      <span class=${value ? "" : "none"}>${value ? monthName(value) : "Pick one"}</span><${Icon} name="calendar" /></button>
+    ${open && html`<${Calendar} by="month" value=${readMonth(value)} start=${readMonth(start)} last=${today()} anchor=${button.current} onPick=${pick} onClose=${() => setOpen(false)} />`}`;
+}
 
 /** `months` is { first, last }. `onPick` gets "first" or "last", and the month. */
 export function MonthRange({ months, error, disabled, onPick }) {
-  const box = (name, label) => html`<span class="month"><span aria-hidden="true">${label.split(" ")[0]}</span><${Select} label=${label} bad=${error} disabled=${disabled} shown width="170px" options=${ALL_MONTHS} value=${months[name]} onPick=${(month) => onPick(name, month)} /></span>`;
-  return html`${box("first", "From month")}${box("last", "To month")}`;
+  const box = (name, label, other) => html`<span class="month"><span aria-hidden="true">${label.split(" ")[0]}</span><${MonthBox} label=${label} bad=${error} disabled=${disabled}
+    value=${months[name]} start=${months[other]} onPick=${(month) => onPick(name, month)} /></span>`;
+  return html`${box("first", "From month", "last")}${box("last", "To month", "first")}`;
 }
 
 // --- A cell that's typed in ----------------------------------------------------------------
@@ -234,10 +235,14 @@ export function MonthRange({ months, error, disabled, onPick }) {
 /**
  * What's typed stays until it's saved, even if the rest of the screen is drawn again meanwhile.
  * `onSave` is called when the client leaves the cell or presses Enter. It must give a promise.
+ * With `calendar`, "day" or "month", it can be picked too. That opens at `start` if the cell has none,
+ * and stops at `last`.
  */
-export function Cell({ id, label, value, bad, options, placeholder = "", inputmode = "text", width, shown, onSave }) {
+export function Cell({ id, label, value, bad, options, calendar, start, last, placeholder = "", inputmode = "text", width, shown, disabled, onSave }) {
   const [typed, setTyped] = useState(null);
   const saving = useRef(0);
+  const button = useRef();
+  const [open, setOpen] = useState(false);
   const save = async (text) => {
     const mine = ++saving.current;
     setTyped(text);
@@ -248,8 +253,8 @@ export function Cell({ id, label, value, bad, options, placeholder = "", inputmo
     }
   };
   const same = {
-    id, "aria-label": label, "aria-invalid": Boolean(bad), value: typed ?? value,
-    class: `f${bad ? " bad" : ""}${shown ? " shown" : ""}`, style: { width, minWidth: width },
+    id, disabled, "aria-label": label, "aria-invalid": Boolean(bad), value: typed ?? value,
+    class: `f${bad ? " bad" : ""}${shown ? " shown" : ""}`, style: calendar ? null : { width, minWidth: width },
   };
   if (options) return html`<${Select} ...${{ id, label, bad, shown, width, options }} value=${typed ?? value} onPick=${save} />`;
   const keys = (event) => {
@@ -264,8 +269,20 @@ export function Cell({ id, label, value, bad, options, placeholder = "", inputmo
     if (typed === value && !bad) setTyped(null); // typing an unusual rate again confirms it
     else save(typed);
   };
-  return html`<input ...${same} placeholder=${placeholder} inputmode=${inputmode} autocomplete="off" spellcheck=${false}
-    onInput=${(event) => { saving.current++; setTyped(event.target.value); }} onBlur=${left} onKeyDown=${keys} />`;
+  const input = html`<input ...${same} placeholder=${placeholder} inputmode=${inputmode} autocomplete="off" spellcheck=${false}
+    onInput=${(event) => { saving.current++; setTyped(event.target.value); }} onFocus=${() => setOpen(false)} onBlur=${left} onKeyDown=${keys} />`;
+  if (!calendar) return input;
+  const read = calendar === "day" ? readDate : readMonth;
+  const pick = (picked) => {
+    setOpen(false);
+    button.current.focus();
+    if (picked !== read(typed ?? value)) save(writeDate(picked));
+  };
+  return html`
+    <span class="dated" style=${{ width, minWidth: width }}>${input}
+      <button type="button" ref=${button} class="round" aria-label=${`Calendar, ${label}`} aria-haspopup="dialog" aria-expanded=${open} disabled=${disabled} onClick=${() => setOpen(!open)}><${Icon} name="calendar" /></button>
+      ${open && html`<${Calendar} by=${calendar} value=${read(typed ?? value)} start=${start} last=${last} anchor=${button.current.parentElement} onPick=${pick} onClose=${() => setOpen(false)} />`}
+    </span>`;
 }
 
 // --- A table that can be very long ---------------------------------------------------------
@@ -314,68 +331,5 @@ export function LongTable({ kind = "", rows, row, head, columns, onView, control
           ${gap("below", (rows - last) * ROW)}
         </tbody>
       </table>
-    </div>`;
-}
-
-// --- A list that opens under a button ------------------------------------------------------
-
-/**
- * Opens under `anchor`. Each item: { text, sub, dot, picked, go }. With `choices` it's the list of a dropdown.
- * Escape, a click elsewhere, or the anchor moving away closes it.
- */
-export function Pop({ title, label = title, anchor, items, choices, onClose }) {
-  const list = useRef();
-  const letters = useRef({ typed: "", at: 0 });
-  const [under] = useState(() => anchor.getBoundingClientRect());
-  useLayoutEffect(() => {
-    const box = list.current;
-    box.style.left = `${Math.max(12, Math.min(under.left, innerWidth - box.offsetWidth - 12))}px`;
-    const first = box.querySelector("[aria-selected=true]") ?? box.querySelector("button");
-    first?.focus({ preventScroll: true });
-    if (first) box.scrollTop = first.offsetTop - box.clientHeight / 2;
-  }, []);
-  useEffect(() => {
-    const moved = () => {
-      const { top, left } = anchor.getBoundingClientRect();
-      if (top !== under.top || left !== under.left) onClose();
-    };
-    addEventListener("scroll", moved, true);
-    addEventListener("resize", moved);
-    return () => { removeEventListener("scroll", moved, true); removeEventListener("resize", moved); };
-  });
-  const below = innerHeight - under.bottom - 18;
-  const place = below >= 260 || below >= under.top
-    ? { top: `${under.bottom + 4}px`, maxHeight: `${Math.min(400, below)}px` }
-    : { bottom: `${innerHeight - under.top + 4}px`, maxHeight: `${Math.min(400, under.top - 18)}px` };
-  const keys = (event) => {
-    const all = [...list.current.querySelectorAll("button")];
-    const at = all.indexOf(document.activeElement);
-    const { key } = event;
-    let next;
-    if (key === "Escape" || key === "Tab") { onClose(); anchor.focus(); }
-    else if (key === "ArrowDown") next = all[(at + 1) % all.length];
-    else if (key === "ArrowUp") next = all[(at - 1 + all.length) % all.length];
-    else if (key === "Home") next = all[0];
-    else if (key === "End") next = all.at(-1);
-    else if (choices && key.length === 1 && key !== " ") {
-      const recent = event.timeStamp - letters.current.at < 800 ? letters.current.typed : "";
-      letters.current = { typed: recent + key.toLowerCase(), at: event.timeStamp };
-      next = all.find((one) => one.textContent.trim().toLowerCase().startsWith(letters.current.typed));
-      if (!next) return;
-    } else return;
-    event.preventDefault();
-    event.stopPropagation();
-    next?.focus();
-  };
-  return html`
-    <button type="button" class="behind" aria-label="Close the list" tabindex="-1" onClick=${onClose} />
-    <div class=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} aria-label=${label} ref=${list} onKeyDown=${keys}
-      style=${{ minWidth: choices ? `${under.width}px` : null, ...place }}>
-      ${title && html`<div>${title}</div>`}
-      ${items.map(({ text, sub, then, dot, picked, go }) => html`
-        <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
-          ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
-          ${choices ? html`${text}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
-        </button>`)}
     </div>`;
 }

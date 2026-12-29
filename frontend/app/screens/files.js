@@ -1,9 +1,9 @@
 // Screen 3: New claim. Its months, and a place to upload each file
 import { api, Problem } from "../api.js";
 import { html, useEffect, useRef, useState } from "../lib.js";
-import { ErrorLine, FileButton, Icon, MonthRange, NoScreen, Remove, Top, sayProblem, useDropped, useLoaded } from "../parts.js";
+import { Cell, ErrorLine, FileButton, Icon, MonthRange, NoScreen, Remove, Top, sayProblem, useDropped, useLoaded } from "../parts.js";
 import { go, places } from "../places.js";
-import { monthName, monthsBetween, readDate, writeDate } from "../write.js";
+import { monthName, monthsBetween, readDate, readMonth, writeDate } from "../write.js";
 import { pathOf } from "./claim.js";
 
 const TWO_B = "GSTR-2B";
@@ -215,8 +215,8 @@ function ClaimBy({ months, disabled, onChange }) {
       ${opened && months.map(({ month, due_date: due, error }) => html`
         <div key=${month} class="due">
           <label for=${`due-${month}`}>3B due date of ${monthName(month)}</label>
-          <input id=${`due-${month}`} key=${due} class=${`f${error ? " bad" : ""}`} inputmode="numeric" autocomplete="off" placeholder="dd-mm-yyyy"
-            disabled=${disabled} defaultValue=${writeDate(due)} onChange=${(event) => onChange(month, readDate(event.target.value))} />
+          <${Cell} id=${`due-${month}`} label=${`3B due date of ${monthName(month)}`} calendar="day" start=${readMonth(month)} value=${writeDate(due)} bad=${error} placeholder="dd-mm-yyyy"
+            disabled=${disabled} onSave=${(typed) => onChange(month, readDate(typed))} />
           <${ErrorLine} error=${error} />
         </div>`)}
     </section>`;

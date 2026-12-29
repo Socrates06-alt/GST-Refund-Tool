@@ -1,0 +1,108 @@
+// What opens under a button: a list here, and the calendar in calendar.js
+import { Icon } from "./icon.js";
+import { html, useLayoutEffect, useRef } from "./lib.js";
+
+const MOST = 400; // its greatest height
+
+/**
+ * Opens under `anchor`, or above it if there's more room, and moves with it while the page or its
+ * sheet is scrolled. Escape, a click elsewhere, or the anchor leaving the view closes it.
+ */
+export function Float({ box, kind, role, label, anchor, minWidth, onKeys, onClose, children }) {
+  const place = () => {
+    const { top, bottom, left } = anchor.getBoundingClientRect();
+    const { style, scrollHeight, offsetWidth } = box.current;
+    const below = innerHeight - bottom - 18;
+    const above = top - 18;
+    const under = below >= Math.min(MOST, scrollHeight + 2) || below >= above;
+    style.top = under ? `${bottom + 4}px` : "auto";
+    style.bottom = under ? "auto" : `${innerHeight - top + 4}px`;
+    style.maxHeight = `${Math.min(MOST, under ? below : above)}px`;
+    style.left = `${Math.max(12, Math.min(left, innerWidth - offsetWidth - 12))}px`;
+  };
+  useLayoutEffect(place);
+  useLayoutEffect(() => { // at once, as the next click can come before the screen is drawn
+    const moved = (event) => {
+      if (box.current.contains(event.target)) return;
+      if (inView(anchor)) place();
+      else onClose();
+    };
+    // A click, and not a press, so dragging a scrollbar or a finger only scrolls
+    const clicked = ({ target }) => { if (!box.current.contains(target) && !anchor.contains(target)) onClose(); };
+    addEventListener("scroll", moved, true);
+    addEventListener("resize", place);
+    addEventListener("click", clicked, true);
+    return () => {
+      removeEventListener("scroll", moved, true);
+      removeEventListener("resize", place);
+      removeEventListener("click", clicked, true);
+    };
+  });
+  /** With the mouse over it, the wheel still moves the sheet, unless it has more of its own to show. */
+  const wheel = (event) => {
+    const sheet = anchor.closest(".scroll");
+    const { scrollHeight, clientHeight } = box.current;
+    if (!sheet || sheet.scrollHeight <= sheet.clientHeight || scrollHeight > clientHeight || event.ctrlKey) return;
+    event.preventDefault();
+    const size = event.deltaMode === 1 ? 16 : 1; // some browsers count in lines
+    sheet.scrollBy(event.deltaX * size, event.deltaY * size);
+  };
+  const keys = (event) => {
+    if (event.key === "Escape") { onClose(); (anchor.querySelector("button") ?? anchor).focus(); } else if (!onKeys(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  return html`<div class=${`float ${kind}`} role=${role} aria-label=${label} ref=${box} tabindex="-1" style=${{ minWidth }} onKeyDown=${keys} onWheel=${wheel}>${children}</div>`;
+}
+
+/** If any of it is on the screen, and not scrolled out of its sheet or under the headings. */
+function inView(anchor) {
+  if (!anchor.isConnected) return false;
+  const at = anchor.getBoundingClientRect();
+  const sheet = anchor.closest(".scroll");
+  const { top, right, bottom, left } = sheet?.getBoundingClientRect() ?? { top: 0, right: innerWidth, bottom: innerHeight, left: 0 };
+  const headings = sheet?.querySelector("thead")?.offsetHeight ?? 0;
+  return at.bottom > Math.max(0, top + headings) && at.top < Math.min(innerHeight, bottom) && at.right > left && at.left < right;
+}
+
+/** A list. Each item: { text, sub, then, dot, picked, go }. With `choices` it's the list of a dropdown. */
+export function Pop({ title, label = title, anchor, items, choices, onClose }) {
+  const list = useRef();
+  const letters = useRef({ typed: "", at: 0 });
+  useLayoutEffect(() => {
+    const box = list.current;
+    box.focus({ preventScroll: true }); // and not its first item, so none looks picked
+    const picked = box.querySelector("[aria-selected=true]");
+    if (picked) box.scrollTop = picked.offsetTop - box.clientHeight / 2;
+  }, []);
+  /** Gives true if the key was for the list. */
+  const keys = ({ key, timeStamp }) => {
+    const all = [...list.current.querySelectorAll("button")];
+    const on = all.indexOf(document.activeElement);
+    const at = on < 0 ? all.findIndex((one) => one.ariaSelected === "true") : on;
+    let next;
+    if (key === "Tab") { onClose(); anchor.focus(); }
+    else if (key === "ArrowDown") next = all[(at + 1) % all.length];
+    else if (key === "ArrowUp") next = all.at(Math.max(at, 0) - 1);
+    else if (key === "Home") next = all[0];
+    else if (key === "End") next = all.at(-1);
+    else if (choices && key.length === 1 && key !== " ") {
+      const recent = timeStamp - letters.current.at < 800 ? letters.current.typed : "";
+      letters.current = { typed: recent + key.toLowerCase(), at: timeStamp };
+      next = all.find((one) => one.textContent.trim().toLowerCase().startsWith(letters.current.typed));
+      if (!next) return false;
+    } else return false;
+    next?.focus();
+    return true;
+  };
+  return html`
+    <${Float} box=${list} kind=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
+      minWidth=${choices ? `${anchor.offsetWidth}px` : null} onKeys=${keys} onClose=${onClose}>
+      ${title && html`<div>${title}</div>`}
+      ${items.map(({ text, sub, then, dot, picked, go }) => html`
+        <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
+          ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
+          ${choices ? html`${text}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
+        </button>`)}
+    <//>`;
+}

@@ -1,5 +1,5 @@
 // How months, dates and amounts are written on the screens
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** 032025 gives March 2025. */
 export const monthName = (month) => `${MONTHS[month.slice(0, 2) - 1]} ${month.slice(2)}`;
@@ -13,13 +13,19 @@ export function monthsBetween(first, last) {
   });
 }
 
-/** This month, as 122026. */
-export function thisMonth() {
-  const today = new Date();
-  return String(today.getMonth() + 1).padStart(2, "0") + today.getFullYear();
+/** Today, as 2026-12-29. */
+export function today() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
 }
 
-/** 2025-03-04 gives 04-03-2025. */
+/** 032025 or 03-2025 gives 2025-03, and anything that isn't a month gives null. */
+export function readMonth(text) {
+  const [, month, year] = /^\s*(0[1-9]|1[0-2])-?(\d{4})\s*$/.exec(text ?? "") ?? [];
+  return month ? `${year}-${month}` : null;
+}
+
+/** 2025-03-04 gives 04-03-2025, and 2025-03 gives 03-2025. */
 export const writeDate = (date) => (date ? date.split("-").reverse().join("-") : "");
 
 /** 04-03-2025 gives 2025-03-04, and anything that isn't a date gives null. */

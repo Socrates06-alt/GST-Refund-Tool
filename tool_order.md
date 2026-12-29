@@ -118,6 +118,7 @@ The client picks the months, From and To, and uploads each file in its own place
 | **GSTR-3B** | Later |
 
 **The months:**
+- From and To are picked from a calendar of months, and a 3B due date from a calendar or by typing. Months before July 2017 and future months can't be picked.
 - From and To start with the next month to claim, if there's an earlier claim. If one passes the other, both become that month. They can cross financial years.
 - Months the client picked stay, whatever is uploaded.
 - If the client picks none and uses **Upload files**, the months run from the first 2B to the last, and change as files are added or removed.
@@ -506,7 +507,7 @@ There's nothing to choose first. These are optional:
 - **Leave out** the invoice.
 
 ### How correcting works
-- **In the cell:** type, or pick from the dropdown.
+- **In the cell:** type, or pick from the dropdown. Date and GSTR-2B Return Period can also be picked from a calendar.
 - **Typed rate:** a rate the client types is accepted if value × rate equals the tax within ₹1, even if it isn't in the GST list.
 - **Any cell:** see [Editing and adding rows](#editing-and-adding-rows).
 - **Leave out:** any invoice can be left out, and brought back later.

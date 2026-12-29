@@ -3,7 +3,7 @@ import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
 import { Cell, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem } from "../../parts.js";
 import { go, places } from "../../places.js";
-import { count } from "../../write.js";
+import { count, readMonth, today } from "../../write.js";
 import { pathOf, useClaim } from "../claim.js";
 import { itemsOf } from "./choices.js";
 import { LOOKS } from "./columns.js";
@@ -102,10 +102,11 @@ function SheetScreen({ client, path, about, claim, columns }) {
     tell(await sheet.change(null, () => api.post(`${sheet.path}/undo`, { change: sheet.lastChange })), "Undone");
   };
 
+  const openList = (next) => setOpen(open?.pill === next.pill ? null : next); // a second click closes it
   const errors = sheet.counts.Errors;
   const opened = open && sheet.row(open.id);
   const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} columns=${columns}
-    on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${setOpen} />`;
+    on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${openList} start=${readMonth(claim.last)} />`;
   return html`
     <div class="page full">
       <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}>
@@ -126,7 +127,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
           onView=${inView} control=${bringIntoView} />
         ${!sheet.found && html`<div class="empty"><strong>${sheet.search ? "No match" : sheet.only === "Errors" ? "No errors" : "No rows"}</strong></div>`}
       </main>
-      ${opened && html`<${Pop} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} anchor=${open.pill}
+      ${opened && html`<${Pop} key=${open.id} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} anchor=${open.pill}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}
     </div>`;
 }
@@ -138,7 +139,8 @@ const Head = ({ columns }) => html`
       return html`<th scope="col" class=${right ? "n" : ""}><div style=${{ width: headingWidth }}>${heading}</div></th>`;
     })}</tr>`;
 
-function Row({ row, columns, on, onPick, onType, onOpen }) {
+/** `start` is the month a calendar opens at, if its cell is blank. */
+function Row({ row, columns, on, start, onPick, onType, onOpen }) {
   if (!row) return html`<tr><td /><td><span class="line">Loading…</span></td><td colspan=${columns.length} /></tr>`;
   const { id, cells, errors, notes, status, more } = row;
   const explains = !row.left_out && errors.length + notes.length > 0; // otherwise it only offers choices
@@ -155,7 +157,7 @@ function Row({ row, columns, on, onPick, onType, onOpen }) {
       ${columns.map(({ column, name, options }) => {
         const { heading, headingWidth, right, ...look } = LOOKS[column];
         return html`<td key=${column} class=${right ? "n" : ""}><${Cell} ...${look} id=${cellId(id, column)} label=${`${name} ${who}`} value=${cells[column]}
-          bad=${wrong.includes(column)} options=${options.length ? options : null} onSave=${(typed) => onType(id, column, typed)} /></td>`;
+          bad=${wrong.includes(column)} options=${options.length ? options : null} start=${start} last=${today()} onSave=${(typed) => onType(id, column, typed)} /></td>`;
       })}
     </tr>`;
 }

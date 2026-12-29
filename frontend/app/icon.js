@@ -1,0 +1,22 @@
+// The icons, all drawn in the same line
+import { html } from "./lib.js";
+
+const ICONS = {
+  plus: "M8 3v10M3 8h10",
+  bin: "M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.7 7v3.7M9.3 7v3.7",
+  upload: "M8 10.5V3M5 5.8L8 3l3 2.8M3 10.5V13h10v-2.5",
+  download: "M8 3v7.5M5 7.7l3 2.8 3-2.8M3 10.5V13h10v-2.5",
+  undo: "M6 3L3 6l3 3M3 6h6.5a3.5 3.5 0 010 7H7",
+  next: "M3 8h10M9 4l4 4-4 4",
+  back: "M13 8H3M7 4L3 8l4 4",
+  down: "M4 6.2l4 4 4-4",
+  calendar: "M3 4.5h10v8.7H3zM3 7.4h10M5.7 2.8v2.6M10.3 2.8v2.6",
+  left: "M10 4L6 8l4 4",
+  right: "M6 4l4 4-4 4",
+  tick: "M3 8.5l3.3 3.3L13 5",
+  info: "M8 7.4v3.9M8 4.7v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
+  warning: "M8 4.5v4.2M8 11.3v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
+  search: "M7 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM10.4 10.4L13.5 13.5",
+};
+export const Icon = ({ name, size = 16 }) => html`<svg aria-hidden="true" width=${size} height=${size} viewBox="0 0 16 16" fill="none"
+  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d=${ICONS[name]} /></svg>`;

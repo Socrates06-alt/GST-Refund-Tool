@@ -9,7 +9,7 @@ export const LOOKS = {
   document_type: text(186),
   number: text(150, { placeholder: "Number" }),
   port_code: text(84),
-  date: text(116, { heading: "Date (dd-mm-yyyy)", headingWidth: "90px", placeholder: "dd-mm-yyyy" }),
+  date: text(142, { calendar: "day", heading: "Date (dd-mm-yyyy)", headingWidth: "90px", placeholder: "dd-mm-yyyy" }),
   hsn: text(112, { placeholder: "Type HSN", inputmode: "numeric" }),
   rate: amount(68),
   category: text(148, { heading: "Category of Inward Supplies", headingWidth: "130px" }),
@@ -22,5 +22,5 @@ export const LOOKS = {
   blocked: text(118, { headingWidth: "118px" }),
   eligible: text(118),
   eligible_itc: amount(128),
-  return_period: text(100, { headingWidth: "120px", placeholder: "mm-yyyy" }),
+  return_period: text(124, { calendar: "month", headingWidth: "120px", placeholder: "mm-yyyy" }),
 };

@@ -50,7 +50,7 @@ function OneClaim({ claim, client, path, send, setRemoving }) {
       <td><${Status} text=${claim.status} /></td>
       <td><div class="group" style="justify-content: flex-end; flex-wrap: nowrap">
         ${claim.status === "Draft" && html`${open("Continue")}<${Remove} label=${`Remove ${claim.title}`}
-          onClick=${(event) => setRemoving({ claim, go: remove, anchor: event.currentTarget })} />`}
+          onClick=${({ currentTarget: anchor }) => setRemoving((now) => (now?.anchor === anchor ? null : { claim, go: remove, anchor }))} />`}
         ${claim.status === "Exported" && html`${open("Open")}${button("Correct it", () => move("open-again", "Opened again as a draft"))}${button("Mark as filed", () => move("filed", "Marked as filed"))}`}
         ${claim.status === "Filed" && html`${open("Open")}${button("Undo filed", () => move("not-filed", "Marked as exported"))}`}
       </div></td>

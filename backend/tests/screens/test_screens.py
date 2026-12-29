@@ -127,13 +127,13 @@ def test_the_17_5_list(screen):
 def test_earlier_claims_and_months(screen):
     screen.add_client()
     screen.button("Add earlier claim").click()
-    screen.pick(screen.page.get_by_label("From month"), "February 2025")
-    screen.pick(screen.page.get_by_label("To month"), "January 2025")
+    screen.pick_month(screen.page.get_by_label("From month"), "February 2025")
+    screen.pick_month(screen.page.get_by_label("To month"), "January 2025")
     expect(screen.page.locator("td .line")).to_have_count(0)
     screen.button("Months are reversed").click()
     screen.sees("The first month must come before the last")
     screen.page.keyboard.press("Escape")
-    screen.pick(screen.page.get_by_label("From month"), "December 2024")
+    screen.pick_month(screen.page.get_by_label("From month"), "December 2024")
     screen.message("Earlier claim saved")
     screen.sees("Claimed earlier")
 
@@ -155,7 +155,7 @@ def test_earlier_claims_and_months(screen):
 
     screen.sees("Claim by 20-03-2027")
     screen.button("Change due date").click()
-    due = screen.page.get_by_label("3B due date of February 2025")
+    due = screen.page.get_by_label("3B due date of February 2025", exact=True)
     for typed, error in (
         ("20-03-2023", "It's more than 2 years since the 3B due date"),
         ("soon", "Type the 3B due date"),
@@ -167,8 +167,11 @@ def test_earlier_claims_and_months(screen):
     due.fill("24-03-2025")
     due.press("Tab")
     screen.sees("Claim by 24-03-2027")
+    screen.page.get_by_label("Calendar, 3B due date of February 2025").click()
+    screen.page.get_by_label("25 March 2025", exact=True).click()
+    screen.sees("Claim by 25-03-2027")
     screen.page.reload()  # the address is the claim's own by now
-    screen.sees("Claim by 24-03-2027")
+    screen.sees("Claim by 25-03-2027")
 
     screen.link("Sample Footwear Exports").click()
     screen.sees("Next to claim: May 2025")
@@ -207,30 +210,30 @@ def test_the_files(screen):
 def test_picking_the_months(screen):
     screen.add_client()
     screen.button("Add earlier claim").click()
-    screen.pick(screen.page.get_by_label("From month"), "January 2025")
-    screen.pick(screen.page.get_by_label("To month"), "January 2025")
+    screen.pick_month(screen.page.get_by_label("From month"), "January 2025")
+    screen.pick_month(screen.page.get_by_label("To month"), "January 2025")
     screen.message("Earlier claim saved")
     screen.start_claim()
     first, last = screen.page.get_by_label("From month"), screen.page.get_by_label("To month")
     expect(first).to_have_text("February 2025")  # the next one to claim
-    screen.pick(first, "January 2025")
+    screen.pick_month(first, "January 2025")
     screen.sees("Pick other months, or check the January 2025 claim")
     screen.link("Sample Footwear Exports").click()
     expect(screen.link("Continue New claim")).to_have_count(0)  # refused, so nothing was made
 
     screen.start_claim()
-    screen.pick(last, "March 2025")
+    screen.pick_month(last, "March 2025")
     screen.title("February 2025 to March 2025")
     expect(screen.page.get_by_text("2B missing")).to_have_count(0)  # nothing uploaded yet
     screen.pick_file("Upload the 2B of March 2025", "mar.xlsx", TWO_B)
     screen.sees("Upload the 2B of February 2025")
     screen.pick_file("Upload the register", "register.xlsx", REGISTER)
     screen.sees("Another register")
-    screen.pick(first, "April 2025")
+    screen.pick_month(first, "April 2025")
     screen.title("April 2025")
     expect(last).to_have_text("April 2025")
     screen.sees("Change From or To, or remove this 2B")
-    screen.pick(last, "March 2025")
+    screen.pick_month(last, "March 2025")
     screen.title("March 2025")
     screen.page.get_by_label("This is the final 2B").check()
     screen.page.get_by_label("This register is for").check()
@@ -244,8 +247,8 @@ def test_a_place_for_the_suggested_month(screen):
     """Uploading there picks that month, so another month's 2B doesn't change it."""
     screen.add_client()
     screen.button("Add earlier claim").click()
-    screen.pick(screen.page.get_by_label("From month"), "January 2025")
-    screen.pick(screen.page.get_by_label("To month"), "January 2025")
+    screen.pick_month(screen.page.get_by_label("From month"), "January 2025")
+    screen.pick_month(screen.page.get_by_label("To month"), "January 2025")
     screen.message("Earlier claim saved")
     screen.start_claim()
     screen.pick_file("Upload the 2B of February 2025", "mar.xlsx", TWO_B)
@@ -293,17 +296,103 @@ def test_the_status_list(screen):
     screen.page.keyboard.press("Escape")
     expect(screen.page.locator(".pop")).to_have_count(0)
 
-    # It closes when the sheet moves under it, but not on a late word of an earlier move
+    # Grey only under the mouse, or with the arrow keys
+    screen.page.mouse.move(700, 60)
     screen.status("BP/2").click()
-    sheet = screen.page.locator(".scroll")
-    sheet.dispatch_event("scroll")
-    screen.page.wait_for_timeout(200)
-    expect(screen.page.locator(".pop")).to_have_count(1)
-    screen.page.set_viewport_size({"width": 1440, "height": 500})
-    sheet.evaluate("box => { box.scrollTop = 60 }")
-    expect(screen.page.locator(".pop")).to_have_count(0)
-    screen.page.set_viewport_size({"width": 1440, "height": 900})
+    pop, items = screen.page.locator(".pop"), screen.page.locator(".pop button")
+    clear, grey = "rgba(0, 0, 0, 0)", "rgb(242, 242, 242)"
+    for n in range(items.count()):
+        expect(items.nth(n)).to_have_css("background-color", clear)
+    items.nth(1).hover()
+    expect(items.nth(1)).to_have_css("background-color", grey)
+    expect(items.nth(0)).to_have_css("background-color", clear)
+    screen.status("BP/2").click()  # a second click closes it
+    expect(pop).to_have_count(0)
 
+
+def test_scrolling_with_a_list_open(screen):
+    screen.to_review()
+    screen.page.set_viewport_size({"width": 1440, "height": 560})
+    pop, sheet = screen.page.locator(".pop"), screen.page.locator(".scroll")
+    top = "box => box.scrollTop"
+
+    def apart():
+        """How far the list is from its Status, whichever side it's on."""
+        status, box = screen.status("BP/2").bounding_box(), pop.bounding_box()
+        if box["y"] > status["y"]:
+            return round(box["y"] - status["y"] - status["height"])
+        return round(status["y"] - box["y"] - box["height"])
+
+    sheet.evaluate("box => { box.scrollTop = 120 }")
+    screen.status("BP/2").click()
+    assert apart() == 4
+    pop.hover()  # the wheel works with the mouse on the list itself
+    screen.page.mouse.wheel(0, 40)
+    screen.page.wait_for_timeout(200)
+    assert sheet.evaluate(top) == 160
+    assert apart() == 4
+    screen.page.mouse.move(1200, 400)  # and on the sheet
+    screen.page.mouse.wheel(0, -60)
+    screen.page.wait_for_timeout(200)
+    assert sheet.evaluate(top) == 100
+    assert apart() == 4
+
+    screen.status("NS/2207").click()  # another opens at once, without closing the first
+    expect(pop).to_have_count(1)
+    expect(pop).to_contain_text("NS/2207")
+    sheet.evaluate("box => { box.scrollTop = box.scrollHeight }")  # until its row is gone
+    expect(pop).to_have_count(0)
+
+
+def test_the_calendars(screen):
+    screen.to_review()
+    calendar = screen.page.get_by_role("dialog", name="Calendar")
+    keys = screen.page.keyboard
+    date = screen.cell("NS/2207", "Date")
+    was = date.input_value()
+    opener = screen.row("NS/2207").get_by_label("Calendar, Date")
+    opener.click()
+    expect(calendar.locator("[aria-pressed=true]")).to_have_text(str(int(was[:2])))
+    calendar.get_by_label("Earlier month").click()
+    calendar.locator(".name").click()
+    calendar.get_by_label("January 2025", exact=True).click()
+    calendar.get_by_label("31 January 2025", exact=True).click()
+    expect(calendar).to_have_count(0)
+    expect(date).to_have_value("31-01-2025")
+    screen.button("Undo").click()
+    expect(date).to_have_value(was)
+
+    # From the keyboard, over the end of a month
+    screen.type("NS/2207", "Date", "31-01-2025")
+    opener.focus()
+    keys.press("Enter")
+    keys.press("PageDown")
+    expect(calendar.get_by_label("28 February 2025", exact=True)).to_be_focused()
+    keys.press("ArrowRight")
+    expect(calendar.get_by_label("1 March 2025", exact=True)).to_be_focused()
+    for _ in range(4):
+        keys.press("Tab")  # stays in the calendar
+    expect(calendar.get_by_label("1 March 2025", exact=True)).to_be_focused()
+    keys.press("Escape")
+    expect(calendar).to_have_count(0)
+    expect(opener).to_be_focused()
+    expect(date).to_have_value("31-01-2025")
+
+    period = screen.row("NS/2207").get_by_label("Calendar, GSTR-2B Return Period")
+    screen.pick_month(period, "February 2025")
+    expect(screen.cell("NS/2207", "GSTR-2B Return Period")).to_have_value("02-2025")
+
+    # Nothing before GST
+    period.click()
+    for _ in range(8):
+        calendar.get_by_label("Earlier year").click()
+    expect(calendar.get_by_label("Earlier year")).to_be_disabled()
+    expect(calendar.get_by_label("June 2017", exact=True)).to_be_disabled()
+    expect(calendar.get_by_label("July 2017", exact=True)).to_be_enabled()
+
+
+def test_leaving_out_and_undoing(screen):
+    screen.to_review()
     screen.choose("NS/2207", "Leave out")
     screen.message("NS/2207 left out")
     expect(screen.status("NS/2207")).to_have_text("Left out")
@@ -362,6 +451,7 @@ def test_dropdowns(screen):
     keys.press("ArrowDown")
     expect(options).to_have_text(["Inputs", "Input Services", "Capital Goods"])
     keys.press("ArrowDown")
+    expect(options.nth(0)).to_be_focused()
     keys.press("Escape")
     expect(options).to_have_count(0)
     expect(category).to_be_focused()
@@ -378,8 +468,9 @@ def test_dropdowns(screen):
 
 def test_nothing_is_square(screen):
     """No part the browser draws itself, and every button and box has round corners."""
-    square = """() => [...document.querySelectorAll("button, input, .b, .card, .file, .pill, .pop")]
-        .filter((part) => part.checkVisibility() && !part.matches(".behind")
+    square = """() => [...document.querySelectorAll(
+        "button, input, .b, .card, .file, .pill, .float")]
+        .filter((part) => part.checkVisibility()
             && parseFloat(getComputedStyle(part).borderRadius) < 18)
         .map((part) => part.outerHTML.slice(0, 80))"""
     drawn = "select, input[type=date], input[type=month], input[type=number]"
