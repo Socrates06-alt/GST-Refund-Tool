@@ -1,6 +1,6 @@
 """Claims: starting one, entering earlier ones, and moving between Draft, Exported and Filed."""
 
-from collections.abc import Mapping
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 
 from sqlalchemy import select
@@ -8,10 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.core.dates import Month, months_between, today_in_india
 from app.core.finding import refuse_if
-from app.setup.claim_period import Period, check_earlier_claim, check_new_claim, usual_due_date
+from app.setup.claim_period import Period, check_earlier_claim, usual_due_date
 from app.storage.file_store import FileStore
 from app.storage.records import NotFound, check_version, get_own
 from app.storage.tables import Claim, ClaimFile, ClaimMonth, ClaimStatus, Client, ExportedFile, Job
+
+_NOT_KNOWN = Month(9999, 12)  # puts a claim without months first
 
 
 class NotAllowed(Exception):
@@ -19,38 +21,57 @@ class NotAllowed(Exception):
 
 
 def list_claims(session: Session, client: Client) -> list[Claim]:
-    """The latest months first."""
+    """The latest months first, after any that have none yet."""
     claims = session.scalars(select(Claim).where(Claim.client_id == client.id))
-    return sorted(claims, key=lambda claim: claim.last, reverse=True)
+    return sorted(claims, key=lambda claim: claim.last or _NOT_KNOWN, reverse=True)
 
 
 def periods(session: Session, client: Client, *, without: Claim | None = None) -> list[Period]:
     return [
         Period(claim.first, claim.last, claim.status is ClaimStatus.FILED)
         for claim in list_claims(session, client)
-        if claim is not without
+        if claim is not without and claim.months
     ]
 
 
-def start_claim(
-    session: Session,
-    client: Client,
-    first: Month | None,
-    last: Month | None,
-    due_dates: Mapping[Month, date | None] | None = None,
-    *,
-    today: date | None = None,
-) -> Claim:
-    one_at_a_time(session, client)
-    due_dates = due_dates or {}
-    today = today or today_in_india()
-    refuse_if(check_new_claim(first, last, periods(session, client), due_dates, today))
-    claim = Claim(client_id=client.id, status=ClaimStatus.DRAFT)
-    claim.months = [
-        ClaimMonth(client_id=client.id, month=m, due_date=due_dates.get(m) or usual_due_date(m))
-        for m in months_between(first, last)
-    ]
+def next_month(session: Session, client: Client, *, today: date | None = None) -> Month | None:
+    """The month after the latest one claimed, once it has come."""
+    claimed = periods(session, client)
+    if not claimed:
+        return None
+    month = max(claim.last for claim in claimed).next
+    return month if month <= Month.of(today or today_in_india()) else None
+
+
+def start_claim(session: Session, client: Client) -> Claim:
+    """It has no months yet. They come from its 2Bs."""
+    claim = Claim(client_id=client.id, status=ClaimStatus.DRAFT, months=[])
     session.add(claim)
+    session.flush()
+    return claim
+
+
+def set_months(session: Session, claim: Claim, months: Sequence[Month]) -> None:
+    """Months that stay keep their due dates. Hold off the client's other claims before this."""
+    before = {month.month: month for month in claim.months}
+    if list(before) == list(months):
+        return
+    claim.months = [
+        before.get(month)
+        or ClaimMonth(client_id=claim.client_id, month=month, due_date=usual_due_date(month))
+        for month in months
+    ]
+    session.flush()
+
+
+def set_due_date(
+    session: Session, client: Client, claim_id: int, month: Month, due_date: date | None
+) -> Claim:
+    claim = get_draft(session, client, claim_id)
+    found = next((one for one in claim.months if one.month == month), None)
+    if found is None:
+        raise NotFound
+    found.due_date = due_date
     session.flush()
     return claim
 

@@ -107,17 +107,14 @@ class Screen:
 
     def start_claim(self):
         self.link("New claim").click()
-        self.button("Earlier year").click()
-        self.button("March 2025 Free").click()
-        self.button("Continue").click()
-        self.title("Upload files")
+        self.title("New claim")
 
     def fill(self, two_b: bytes = TWO_B, register: bytes | None = REGISTER):
-        self.pick_file("Choose file", "2b.xlsx", two_b)
-        self.sees("2b.xlsx")
+        self.pick_file("Choose files", "2b.xlsx", two_b)
+        self.title("March 2025")
         self.page.get_by_label("This is the final 2B").check()
         if register:
-            self.pick_file("Add register", "register.xlsx", register)
+            self.pick_file("Choose files", "register.xlsx", register)
             self.page.get_by_label("This register is for").check()
         self.sees("Everything is ready")
         self.button("Continue to review").click()

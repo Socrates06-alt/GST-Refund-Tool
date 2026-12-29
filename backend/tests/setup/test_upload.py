@@ -6,9 +6,21 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import DBAPIError
 
 from app.core.dates import Month
-from app.core.file_kind import FileKind
-from app.setup.claims import NotAllowed, mark_exported, remove_claim, start_claim
-from app.setup.upload import add_file, check_claim_files, list_files, remove_file, set_ticks
+from app.setup.claims import (
+    NotAllowed,
+    mark_exported,
+    remove_claim,
+    save_earlier_claim,
+    start_claim,
+)
+from app.setup.upload import (
+    add_file,
+    check_claim_files,
+    list_files,
+    open_files,
+    remove_file,
+    set_ticks,
+)
 from app.storage.records import NotFound
 from app.storage.tables import RegisterItem, TwoBDocument
 from tests.samples import workbooks as samples
@@ -20,14 +32,14 @@ NAME = f"032025_{samples.CLIENT}_GSTR2B.xlsx"
 
 @pytest.fixture
 def claim(session, client):
-    return start_claim(session, client, Month(2025, 3), Month(2025, 3), today=TODAY)
+    return start_claim(session, client)
 
 
 @pytest.fixture
 def add(session, store, client, claim):
-    def add(kind, book, name=NAME):
+    def add(book, name=NAME):
         content = book if isinstance(book, bytes) else samples.to_bytes(book)
-        return add_file(session, store, client, claim.id, kind, name, content)
+        return add_file(session, store, client, claim.id, name, content, today=TODAY)
 
     return add
 
@@ -41,8 +53,8 @@ def total(session, table):
 
 
 def test_a_full_upload(session, client, claim, add):
-    file = add(FileKind.TWO_B, two_b())
-    add(FileKind.REGISTER, samples.register(MARCH.items), "register.xlsx")
+    file = add(two_b())
+    add(samples.register(MARCH.items), "register.xlsx")
     assert (file.month, file.gstin) == (Month(2025, 3), samples.CLIENT)
     assert total(session, TwoBDocument) == D("92700.00")
     assert total(session, RegisterItem) == D("83200.00")
@@ -57,54 +69,96 @@ def test_a_full_upload(session, client, claim, add):
 
 
 def names(session, client, claim):
-    return [finding.name for finding in check_claim_files(session, client, claim).files.values()]
+    check = check_claim_files(session, client, claim, today=TODAY)
+    return [finding.name for finding in check.files.values()]
 
 
 def test_an_unreadable_file_is_kept_with_its_error(session, client, claim, add):
-    file = add(FileKind.TWO_B, b"not excel")
-    add(FileKind.REGISTER, samples.register(MARCH.items))
+    file = add(b"not excel")
+    add(samples.register(MARCH.items))
     assert check_claim_files(session, client, claim).files[file.id].name == "Can't read the file"
 
 
-def test_a_file_in_the_wrong_box(session, client, claim, add):
-    add(FileKind.TWO_B, samples.register(MARCH.items))
-    add(FileKind.REGISTER, two_b())
-    assert names(session, client, claim) == ["Sheet missing", "Columns missing"]
+def month_2b(name, year="2024-25", **more):
+    number = f"{name[:3].upper()}/1"
+    first = replace(MARCH.invoices[0], number=number, date="01/12/2024")
+    return two_b([first], [], period=(name, year), **more)
+
+
+def test_the_months_follow_the_files(session, store, client, claim, add):
+    april = add(month_2b("April", "2025-26"))
+    assert claim.title == "April 2025"
+    add(month_2b("February"))
+    assert claim.title == "February 2025 to April 2025"
+    check = check_claim_files(session, client, claim, today=TODAY)
+    assert [finding.line for finding in check.missing.values()] == ["Upload March 2025"]
+    remove_file(session, store, client, claim.id, april.id, today=TODAY)
+    assert claim.title == "February 2025"
+    add(month_2b("April", "2025-26", gstin=samples.OTHER_CLIENT))
+    add(month_2b("July", "2025-26"))
+    assert claim.title == "February 2025"
+    assert names(session, client, claim) == ["Another GSTIN", "Future month"]
+
+
+def test_a_month_let_go_by_another_claim_is_taken_in(session, store, client, claim, add):
+    earlier = save_earlier_claim(session, client, Month(2025, 2), Month(2025, 3), today=TODAY)
+    add(two_b())
+    add(month_2b("January"))
+    assert claim.months == []
+    assert names(session, client, claim) == ["Already claimed", "Too early"]
+    remove_claim(session, store, client, earlier.id, earlier.version)
+    claim.needs_filling = False
+    open_files(session, client, claim.id, today=TODAY)
+    assert (claim.title, claim.needs_filling) == ("January 2025 to March 2025", True)
+
+
+def test_a_month_stays_in_its_claim(session, client, claim, add):
+    """Filing a later month first doesn't take this one away."""
+    add(two_b())
+    save_earlier_claim(session, client, Month(2025, 4), Month(2025, 4), today=TODAY)
+    assert names(session, client, claim) == []
+    add(month_2b("February"))
+    assert (claim.title, names(session, client, claim)) == ("March 2025", ["Too early"])
+
+
+def test_neither_a_2b_nor_a_register(session, client, claim, add):
+    assert add(samples.master(MARCH.master_rows)).kind is None
+    assert names(session, client, claim) == ["Not a 2B or a register"]
 
 
 def test_a_february_invoice_in_march_is_fine_but_april_is_not(session, client, claim, add):
-    add(FileKind.TWO_B, two_b())  # the freight invoice is dated 20 February
+    add(two_b())  # the freight invoice is dated 20 February
     assert names(session, client, claim) == []
     late = replace(MARCH.invoices[0], number="NS/9", date="05/04/2025")
-    add(FileKind.TWO_B, two_b([late], []))
+    add(two_b([late], []))
     assert names(session, client, claim) == ["Wrong month"]
 
 
 def test_the_same_files_again(session, client, claim, add):
     for _ in range(2):
-        add(FileKind.TWO_B, two_b())
-        add(FileKind.REGISTER, samples.register(MARCH.items), "another name.xlsx")
+        add(two_b())
+        add(samples.register(MARCH.items), "another name.xlsx")
     assert names(session, client, claim) == ["Uploaded twice", "Uploaded twice"]
 
 
 def test_removing_a_file_removes_its_rows(session, store, client, claim, add):
-    file = add(FileKind.TWO_B, two_b())
+    file = add(two_b())
     remove_file(session, store, client, claim.id, file.id)
     assert list_files(session, claim) == []
     assert total(session, TwoBDocument) is None
 
 
 def test_removing_a_claim_removes_everything_in_it(session, store, client, claim, add):
-    add(FileKind.TWO_B, two_b())
+    add(two_b())
     remove_claim(session, store, client, claim.id, claim.version)
     assert total(session, TwoBDocument) is None
 
 
 def test_an_exported_claim_is_locked(session, store, client, claim, add):
-    file = add(FileKind.TWO_B, two_b())
+    file = add(two_b())
     mark_exported(session, client, claim.id, claim.version)
     with pytest.raises(NotAllowed):
-        add(FileKind.TWO_B, two_b())
+        add(two_b())
     with pytest.raises(NotAllowed):
         remove_file(session, store, client, claim.id, file.id)
     with pytest.raises(NotAllowed):
@@ -112,16 +166,16 @@ def test_an_exported_claim_is_locked(session, store, client, claim, add):
 
 
 def test_a_file_of_another_claim_cannot_be_removed(session, store, client, other_client, add):
-    file = add(FileKind.TWO_B, two_b())
-    theirs = start_claim(session, other_client, Month(2025, 3), Month(2025, 3), today=TODAY)
+    file = add(two_b())
+    theirs = start_claim(session, other_client)
     with pytest.raises(NotFound):
         remove_file(session, store, other_client, theirs.id, file.id)
 
 
 @pytest.mark.parametrize("table", [TwoBDocument, RegisterItem])
 def test_rows_as_read_can_never_be_changed(session, add, table):
-    add(FileKind.TWO_B, two_b())
-    add(FileKind.REGISTER, samples.register(MARCH.items))
+    add(two_b())
+    add(samples.register(MARCH.items))
     with pytest.raises(DBAPIError, match="never changed"):
         session.execute(update(table).values(number="changed"))
 
@@ -130,7 +184,7 @@ def test_what_was_not_used_is_kept_for_the_summary(add):
     book = two_b()
     book["B2B"]["J8"] = "abc"
     samples.add_amendments(book, [("NS/2100", "05/02/2025", samples.NORTHGATE)])
-    file = add(FileKind.TWO_B, book)
+    file = add(book)
     assert file.other_sheets == {"B2BA": 1}
     assert file.amendments[0]["date"] == "2025-02-05"
     assert file.unread[0]["text"] == "abc"

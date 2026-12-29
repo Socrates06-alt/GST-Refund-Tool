@@ -46,7 +46,7 @@ def test_what_isnt_there(browser):
 def test_a_request_the_screens_never_send(browser, months):
     client, _ = start(browser)
     refresh = [("Something went wrong", "Refresh the page and try again")]
-    assert browser.errors("POST", f"{client}/claims", 400, json=months) == refresh
+    assert browser.errors("POST", f"{client}/claims/earlier", 400, json=months) == refresh
 
 
 def test_when_the_tool_breaks(browser, saved, monkeypatch):
@@ -83,6 +83,7 @@ def test_nothing_of_another_client(browser, claim):
     bodies = {
         "ticks": {"final_2b": True, "register_is_for_client": True},
         "undo": {"change": 1},
+        "due-date": {"month": "032025"},
         "left-out": {"seen": 1, "out": True},
         "choice": {"seen": 1, "choice": "Use 2B's amounts"},
         "{claim_id}": {"seen": 1, "first": "012025", "last": "012025"},
@@ -100,13 +101,13 @@ def test_nothing_of_another_client(browser, claim):
             if method in ("post", "put", "patch"):
                 sent = {"json": bodies.get(end, {"seen": 1})}
             if method == "post" and path.endswith("{claim_id}/files"):
-                sent = {"data": {"kind": "GSTR-2B"}, "files": {"file": ("a.xlsx", b"x")}}
+                sent = {"files": {"file": ("a.xlsx", b"x")}}
             answer = browser.http.request(
                 method, re.sub(r"{(\w+)}", lambda m: str(ids[m[1]]), path), **sent
             )
             assert answer.status_code == 404, (method, path, answer.text)
             tried += 1
-    assert tried == 23
+    assert tried == 24
     assert rows(browser, claim)[0] == row
     assert len(list(browser.store.folder.iterdir())) == 2
 
@@ -179,16 +180,11 @@ def test_earlier_claims_and_statuses(browser):
     path = f"{claims}/earlier/{earlier['id']}"
     changed = browser.ask("PUT", path, json={"first": "012025", "last": "012025", "seen": 1})
     assert changed["title"] == "January 2025"
-    assert browser.errors("POST", claims, json=months)[0] == (
+    assert browser.errors("POST", f"{claims}/earlier", json=months)[0] == (
         "Already claimed",
-        "January 2025 is in the claim for January 2025",
+        "In the claim for January 2025",
     )
-    assert browser.errors("POST", claims, json={})[0][0] == "Month missing"
-    no_date = {"first": "022025", "last": "022025", "due_dates": {"022025": None}}
-    found = browser.ask("POST", claims, 422, json=no_date)["errors"]
-    assert found == [
-        {"name": "Due date missing", "line": "Pick the 3B due date", "field": "022025"}
-    ]
+    assert browser.errors("POST", f"{claims}/earlier", json={})[0][0] == "Month missing"
     version = {"seen": browser.ask("GET", claims)[0]["version"]}
     for wrong in ("open-again", "filed", "not-filed"):
         assert browser.errors("POST", f"{claim}/{wrong}", 409, json=version)
@@ -197,16 +193,20 @@ def test_earlier_claims_and_statuses(browser):
 
 
 def test_the_last_day_to_claim(browser):
-    client, _ = start(browser)
+    _, claim = start(browser)
+    book = samples.to_bytes(samples.gstr_2b(period=("April", "2023-24")))
+    browser.upload(claim, "2b.xlsx", book)
+    [month] = browser.ask("GET", f"{claim}/files")["months"]
+    assert (month["last_day"], month["error"]["name"]) == ("2025-05-20", "Time limit over")
 
-    def limit(**picked):
-        return browser.ask("POST", f"{client}/claims/time-limit", json=picked)
+    def change(due_date):
+        new = {"month": "042023", "due_date": due_date}
+        [month] = browser.ask("PUT", f"{claim}/due-date", json=new)["months"]
+        return month["last_day"], month["error"] and month["error"]["name"]
 
-    found = limit(month="042023", due_date="2023-05-20")
-    assert (found["last_day"], found["error"]["name"]) == ("2025-05-20", "Time limit over")
-    assert limit(month="042023", due_date="2023-07-20") == {"last_day": "2025-07-20", "error": None}
-    blank = limit(month="042023")
-    assert (blank["last_day"], blank["error"]["name"]) == (None, "Due date missing")
+    assert change("2023-07-20") == ("2025-07-20", None)
+    assert change(None) == (None, "Due date missing")
+    browser.ask("PUT", f"{claim}/due-date", 404, json={"month": "052023", "due_date": None})
 
 
 def test_the_screens_are_served(browser):

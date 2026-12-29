@@ -21,7 +21,7 @@ def claim(browser):
 
 
 def ask_upload(browser, claim, name="2b.xlsx", content=TWO_B):
-    sent = {"data": {"kind": "GSTR-2B"}, "files": {"file": (name, content)}}
+    sent = {"files": {"file": (name, content)}}
     return browser.ask("POST", f"{claim}/files", 202, **sent)["id"]
 
 
@@ -36,13 +36,13 @@ def names(browser, claim):
 def test_progress_is_seen_meanwhile(browser, claim, monkeypatch):
     seen = []
 
-    def watched(session, store, client, claim_id, kind, name, content, tell):
+    def watched(session, store, client, claim_id, name, content, tell):
         def tell_and_look(*step):
             tell(*step)
             shown = show(browser, claim, job)
             seen.append((shown["status"], shown["step"], shown["number"], shown["of"]))
 
-        return add_file(session, store, client, claim_id, kind, name, content, tell_and_look)
+        return add_file(session, store, client, claim_id, name, content, tell_and_look)
 
     monkeypatch.setattr(worker, "add_file", watched)
     job = ask_upload(browser, claim)
@@ -53,21 +53,21 @@ def test_progress_is_seen_meanwhile(browser, claim, monkeypatch):
 
 
 def test_a_file_that_cant_be_read_is_shown_with_its_error(browser, claim):
-    assert browser.upload(claim, "GSTR-2B", "2b.xlsx", b"nothing")["status"] == "Done"
+    assert browser.upload(claim, "2b.xlsx", b"nothing")["status"] == "Done"
     [file] = browser.ask("GET", f"{claim}/files")["files"]
     assert file["error"]["name"] == "Can't read the file"
-    browser.upload(claim, "GSTR-2B", "right.xlsx", TWO_B, instead_of=file["id"])
+    browser.upload(claim, "right.xlsx", TWO_B, instead_of=file["id"])
     [file] = browser.ask("GET", f"{claim}/files")["files"]
     assert (file["name"], file["error"]) == ("right.xlsx", None)
     assert len(list(browser.store.folder.iterdir())) == 1  # no copy left behind
     screen = browser.ask("DELETE", f"{claim}/files/{file['id']}")
-    assert (screen["files"], len(screen["missing"])) == ([], 1)
+    assert (screen["files"], screen["months"]) == ([], [])
     assert list(browser.store.folder.iterdir()) == []
 
 
 def test_a_file_too_big(browser, claim, monkeypatch):
     monkeypatch.setattr(needs, "LARGEST_MB", 0)
-    sent = {"data": {"kind": "GSTR-2B"}, "files": {"file": ("a.xlsx", TWO_B)}}
+    sent = {"files": {"file": ("a.xlsx", TWO_B)}}
     assert browser.errors("POST", f"{claim}/files", **sent)[0][0] == "File too big"
     assert list(browser.store.folder.iterdir()) == []
 
@@ -79,8 +79,7 @@ def test_filling_before_the_files_are_ready(browser, claim):
 
 def test_one_claims_jobs_go_in_order_and_anothers_neednt_wait(browser, claim, saved):
     client = claim.split("/claims")[0]
-    months = {"first": "042025", "last": "042025"}
-    other = browser.ask("POST", f"{client}/claims", 201, json=months)["id"]
+    other = browser.ask("POST", f"{client}/claims", 201)["id"]
     first, second = ask_upload(browser, claim, "a"), ask_upload(browser, claim, "b")
     third = ask_upload(browser, f"{client}/claims/{other}", "c")
     with saved.connect() as one, saved.connect() as two, saved.connect() as three:
@@ -142,8 +141,7 @@ def test_uploading_never_waits_for_other_work_on_the_claim(browser, claim, saved
 
 def test_a_job_is_shown_only_for_its_own_claim(browser, claim):
     client = claim.split("/claims")[0]
-    months = {"first": "042025", "last": "042025"}
-    other = browser.ask("POST", f"{client}/claims", 201, json=months)["id"]
+    other = browser.ask("POST", f"{client}/claims", 201)["id"]
     job = ask_upload(browser, claim)
     browser.ask("GET", f"{client}/claims/{other}/jobs/{job}", 404)
 
@@ -160,7 +158,7 @@ def test_new_files_keep_the_clients_changes(browser, claim):
     two_b = browser.ask("GET", f"{claim}/files")["files"][0]
     new = samples.Invoice(samples.KESTREL, "KA/9", "09/03/2025", 100, igst=18)
     more = samples.to_bytes(samples.gstr_2b([*INVOICES, new]))
-    browser.upload(claim, "GSTR-2B", "2b.xlsx", more, instead_of=two_b["id"])
+    browser.upload(claim, "2b.xlsx", more, instead_of=two_b["id"])
     assert browser.ask("GET", f"{claim}/files")["claim"]["needs_filling"]
     assert browser.job(claim, "POST", "/fill")["status"] == "Done"
     found = browser.ask("GET", f"{claim}/inward/rows", params={"search": "KA/9"})

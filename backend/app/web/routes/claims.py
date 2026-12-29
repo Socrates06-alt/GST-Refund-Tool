@@ -1,31 +1,20 @@
-"""Claims in the client box, and Screen 3, New claim."""
-
-from datetime import date
+"""Claims in the client box."""
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app.core.dates import Month, months_between, today_in_india
-from app.setup.claim_period import (
-    FIRST_MONTH,
-    check_time_limit,
-    last_day_to_claim,
-    usual_due_date,
-    why_closed,
-)
 from app.setup.claims import (
     list_claims,
     mark_filed,
+    next_month,
     open_again,
-    periods,
     remove_claim,
     remove_filed_mark,
     save_earlier_claim,
     start_claim,
 )
-from app.web.answers import Error
 from app.web.needs import Box, Store
-from app.web.shapes import ClaimShape, MonthText, Seen, as_error, claim_shape
+from app.web.shapes import ClaimShape, MonthText, Seen, claim_shape
 
 router = APIRouter()
 
@@ -39,25 +28,8 @@ class ChangedMonths(Months, Seen):
     pass
 
 
-class NewClaim(Months):
-    due_dates: dict[MonthText, date | None] = {}  # only the ones the client changed
-
-
-class CalendarMonth(BaseModel):
-    month: MonthText
-    name: str
-    closed: Error | None  # why it can't be picked
-    due_date: date  # of 3B, if it wasn't extended
-
-
-class DueDate(BaseModel):
-    month: MonthText
-    due_date: date | None = None
-
-
-class TimeLimit(BaseModel):
-    last_day: date | None  # to claim. None if the due date is blank
-    error: Error | None
+class NextMonth(BaseModel):
+    month: MonthText | None
 
 
 @router.get("")
@@ -66,46 +38,18 @@ def list_all(box: Box) -> list[ClaimShape]:
         return [claim_shape(claim) for claim in list_claims(session, client)]
 
 
-@router.get("/calendar")
-def calendar(box: Box) -> list[CalendarMonth]:
-    """Every month of every financial year, from the one GST began in to this one."""
-    today = today_in_india()
+@router.get("/next")
+def show_next(box: Box) -> NextMonth:
+    """The month after the latest one claimed."""
     with box() as (session, client):
-        claimed = periods(session, client)
-    return [
-        CalendarMonth(
-            month=month,
-            name=str(month),
-            closed=as_error(why_closed(month, claimed, today)),
-            due_date=usual_due_date(month),
-        )
-        for month in months_between(_year_start(FIRST_MONTH), _year_end(Month.of(today)))
-    ]
-
-
-def _year_start(month: Month) -> Month:
-    return Month(month.year if month.month >= 4 else month.year - 1, 4)
-
-
-def _year_end(month: Month) -> Month:
-    return Month(_year_start(month).year + 1, 3)
-
-
-@router.post("/time-limit")
-def time_limit(box: Box, picked: DueDate) -> TimeLimit:
-    """While the client picks: the last day to claim a month, with this 3B due date."""
-    month, due_date = picked.month, picked.due_date
-    with box():
-        return TimeLimit(
-            last_day=due_date and last_day_to_claim(due_date),
-            error=as_error(check_time_limit(month, {month: due_date}, today_in_india())),
-        )
+        return NextMonth(month=next_month(session, client))
 
 
 @router.post("", status_code=201)
-def start(box: Box, new: NewClaim) -> ClaimShape:
+def start(box: Box) -> ClaimShape:
+    """Without months. They come from the 2Bs uploaded to it."""
     with box() as (session, client):
-        return claim_shape(start_claim(session, client, new.first, new.last, new.due_dates))
+        return claim_shape(start_claim(session, client))
 
 
 @router.post("/earlier", status_code=201)

@@ -26,7 +26,7 @@ from app.storage.file_store import finish_files, undo_files
 from app.storage.records import NotFound, Outdated
 from app.storage.tables import ClaimStatus, ExportedFile
 from tests.export import utility
-from tests.inward.review import INVOICES, MARCH, SAMPLE, Review, random_change
+from tests.inward.review import INVOICES, SAMPLE, Review, random_change
 from tests.samples import workbooks as samples
 from tests.setup.common import TODAY
 
@@ -145,9 +145,9 @@ def test_nothing_to_export(review):
 def test_an_empty_2b(session, store, client):
     review = object.__new__(Review)
     review.session, review.store, review.client = session, store, client
-    review.claim = start_claim(session, client, MARCH, MARCH, today=TODAY)
+    review.claim = start_claim(session, client)
     book = samples.to_bytes(samples.gstr_2b())
-    add_file(session, store, client, review.claim.id, FileKind.TWO_B, "2b.xlsx", book)
+    add_file(session, store, client, review.claim.id, "2b.xlsx", book)
     set_ticks(session, client, review.claim.id, final_2b=True, register=False)
     fill_claim(session, client, review.claim.id)
     assert refusal(summary, review) == [("Nothing to export", "The 2B has no invoices")]
@@ -212,12 +212,9 @@ def lists(session, store, client):
     register.active["O9"] = "a lot"  # the amount of K/10
     review = object.__new__(Review)
     review.session, review.store, review.client = session, store, client
-    review.claim = start_claim(session, client, MARCH, MARCH, today=TODAY)
-    for kind, name, file in (
-        (FileKind.TWO_B, "2b.xlsx", book),
-        (FileKind.REGISTER, "register.xlsx", register),
-    ):
-        add_file(session, store, client, review.claim.id, kind, name, samples.to_bytes(file))
+    review.claim = start_claim(session, client)
+    for name, file in (("2b.xlsx", book), ("register.xlsx", register)):
+        add_file(session, store, client, review.claim.id, name, samples.to_bytes(file))
     set_ticks(session, client, review.claim.id, final_2b=True, register=True)
     fill_claim(session, client, review.claim.id)
     assert review.page(only=Filter.ERRORS).rows == []

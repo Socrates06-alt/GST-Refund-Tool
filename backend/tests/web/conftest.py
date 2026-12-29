@@ -35,8 +35,8 @@ class Browser:
         self.work()
         return self.ask("GET", f"{claim}/jobs/{job['id']}")
 
-    def upload(self, claim, kind, name, content, instead_of=None):
-        data = {"kind": kind} | ({"instead_of": str(instead_of)} if instead_of else {})
+    def upload(self, claim, name, content, instead_of=None):
+        data = {"instead_of": str(instead_of)} if instead_of else {}
         return self.job(claim, "POST", "/files", data=data, files={"file": (name, content)})
 
 

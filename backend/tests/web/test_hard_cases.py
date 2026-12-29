@@ -41,7 +41,7 @@ def hard(browser, monkeypatch):
         ("October", OCTOBER, [OLD_RATE]),
     ):
         book = samples.gstr_2b(invoices, notes, period=(name, "2025-26"))
-        browser.upload(claim, "GSTR-2B", f"{name}.xlsx", samples.to_bytes(book))
+        browser.upload(claim, f"{name}.xlsx", samples.to_bytes(book))
     return Hard(browser, client, claim)
 
 
@@ -52,7 +52,7 @@ class Hard:
     def fill(self, *items):
         if items:
             book = samples.to_bytes(samples.register(items))
-            self.browser.upload(self.claim, "Purchase register", "r.xlsx", book)
+            self.browser.upload(self.claim, "r.xlsx", book)
         ticks = {"final_2b": True, "register_is_for_client": bool(items)}
         assert self.browser.ask("PUT", f"{self.claim}/ticks", json=ticks)["ready"]
         assert self.browser.job(self.claim, "POST", "/fill")["status"] == "Done"

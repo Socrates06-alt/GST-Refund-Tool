@@ -8,6 +8,7 @@ from app.core.dates import Month
 from app.core.document_type import DocumentType
 from app.core.money import add_up
 from app.readers.errors import FileError
+from app.readers.excel import open_sheets
 from app.readers.gstr_2b import read_gstr_2b
 from tests.samples import workbooks as samples
 
@@ -16,7 +17,7 @@ NAME = f"032025_{samples.CLIENT}_GSTR2B_15122026_1.xlsx"
 
 
 def read(book, name=NAME):
-    return read_gstr_2b(samples.to_bytes(book), name)
+    return read_gstr_2b(open_sheets(samples.to_bytes(book)), name)
 
 
 def whole():

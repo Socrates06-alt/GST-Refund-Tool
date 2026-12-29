@@ -13,7 +13,7 @@ from app.core.gstin import clean_gstin
 from app.core.hsn import clean_hsn
 from app.core.money import add_up, read_amount, read_number
 from app.core.text import clean_text
-from app.readers.excel import open_sheets
+from app.readers.excel import Sheets
 from app.readers.table import Heading, TableRow, UnreadCell, find_table
 
 # Kerala flood cess (KFC) isn't here on purpose: it isn't GST, and isn't in 2B
@@ -103,8 +103,8 @@ class Entry:
         return add_up(*(item.sgst for item in self.items))
 
 
-def read_register(content: bytes) -> Register:
-    table = find_table(open_sheets(content), HEADINGS)
+def read_register(sheets: Sheets) -> Register:
+    table = find_table(sheets, HEADINGS)
     items, grand_total = [], None
     for row in table:
         if _is_grand_total(row):

@@ -1,14 +1,16 @@
-"""Every error of Screen 4, Upload. Only rules here: nothing is read or saved."""
+"""Every error of the files of Screen 3, New claim. Only rules here: nothing is read or saved."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
-from app.core.dates import Month, write_date
+from app.core.dates import Month, months_between, write_date
 from app.core.file_kind import FileKind
 from app.core.finding import Finding
+from app.setup.claim_period import check_time_limit
 
 FINAL_2B_FROM = Month(2024, 10)  # when IMS began
+WhyClosed = Callable[[Month], Finding | None]  # why a month can't be in this claim
 
 
 @dataclass(frozen=True)
@@ -16,7 +18,7 @@ class UploadedFile:
     """What the rules need to know of a file."""
 
     id: int
-    kind: FileKind
+    kind: FileKind | None  # None if it's neither
     error: Finding | None = None  # why it couldn't be read
     month: Month | None = None
     gstin: str = ""
@@ -29,33 +31,68 @@ class UploadedFile:
 class UploadCheck:
     files: dict[int, Finding] = field(default_factory=dict)  # by file
     missing: dict[Month, Finding] = field(default_factory=dict)  # by month
+    due_dates: dict[Month, Finding] = field(default_factory=dict)
     ticks: dict[FileKind, Finding] = field(default_factory=dict)
+    has_months: bool = True
+
+    @property
+    def findings(self) -> list[Finding]:
+        parts = (self.files, self.missing, self.due_dates, self.ticks)
+        return [finding for part in parts for finding in part.values()]
 
     @property
     def ready(self) -> bool:
-        return not (self.files or self.missing or self.ticks)
+        return self.has_months and not self.findings
 
 
 def needs_final_tick(months: Sequence[Month]) -> bool:
     return any(month >= FINAL_2B_FROM for month in months)
 
 
+def months_of(
+    files: Sequence[UploadedFile],
+    client_gstin: str,
+    before: Sequence[Month],
+    why_closed: WhyClosed,
+) -> list[Month]:
+    """The claim's months: from its first 2B to its last, with any in between.
+
+    A month that can't be claimed isn't in it, and nothing can be claimed across one. If that
+    parts the 2Bs, the claim stays with the months it had before.
+    """
+    found = {file.month for file in files if file.month and file.gstin == client_gstin}
+    groups: list[list[Month]] = []
+    for month in sorted(month for month in found if not why_closed(month)):
+        between = months_between(groups[-1][-1].next, month) if groups else []
+        if between and not any(map(why_closed, between)):
+            groups[-1] += between
+        else:
+            groups.append([month])
+    return max(groups, key=lambda group: len({*group} & {*before}), default=[])
+
+
 def check_upload(
     files: Sequence[UploadedFile],
-    months: Sequence[Month],
+    due_dates: Mapping[Month, date | None],
     client_gstin: str,
+    why_closed: WhyClosed,
+    today: date,
     *,
     final_2b_ticked: bool,
     register_ticked: bool,
 ) -> UploadCheck:
-    """The files are in the order they were uploaded. Each error is for its own file."""
+    """The files are in the order they were uploaded. Each error is for its own file.
+
+    The due dates are of the claim's months, in order.
+    """
+    months = list(due_dates)
     two_bs = [file for file in files if file.kind is FileKind.TWO_B]
     registers = [file for file in files if file.kind is FileKind.REGISTER]
     absent = [month for month in months if month not in {file.month for file in two_bs}]
 
     found: dict[int, Finding] = {file.id: file.error for file in files if file.error}
     for file in two_bs:
-        if file.id not in found and (finding := _check_2b(file, months, absent, client_gstin)):
+        if file.id not in found and (finding := _check_2b(file, months, client_gstin, why_closed)):
             found[file.id] = finding
     _find_repeats(two_bs, registers, found)
 
@@ -67,18 +104,24 @@ def check_upload(
         line = "Tick it, or remove the register"
         ticks[FileKind.REGISTER] = Finding("Client not ticked", line)
     missing = {month: Finding("2B missing", f"Upload {month}") for month in absent}
-    return UploadCheck(found, missing, ticks)
+    late = {
+        month: finding
+        for month, due_date in due_dates.items()
+        if (finding := check_time_limit(month, due_date, today))
+    }
+    return UploadCheck(found, missing, late, ticks, has_months=bool(months))
 
 
 def _check_2b(
-    file: UploadedFile, months: Sequence[Month], absent: Sequence[Month], client_gstin: str
+    file: UploadedFile, months: Sequence[Month], client_gstin: str, why_closed: WhyClosed
 ) -> Finding | None:
     if file.gstin != client_gstin:
         line = f"This 2B is for {file.gstin}. Upload this client's"
         return Finding("Another GSTIN", line)
+    if finding := why_closed(file.month):
+        return finding
     if file.month not in months:
-        instead = f"Upload {' and '.join(map(str, absent))}" if absent else "Remove it"
-        return Finding("Outside the claim", f"This is {file.month}'s 2B. {instead}")
+        return Finding("Months not together", f"Claim {file.month} separately. Remove this 2B")
     if file.latest_date and file.latest_date > file.month.last_day:
         line = f"It has a bill dated {write_date(file.latest_date)}, after {file.month}"
         return Finding("Wrong month", line)

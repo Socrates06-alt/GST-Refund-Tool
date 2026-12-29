@@ -68,7 +68,7 @@ This plan says **how and in what order** to build. The rules stay in those files
 | **Basic checks** | GSTIN, HSN, dates, amounts, invoice numbers | Step 3 |
 | **Readers** | Turn each Excel file into clean rows | Steps 4 to 6 |
 | **Saved data** | Clients, claims, master, 17(5) list, rows, changes | Step 7 |
-| **Setup rules** | Clients, client box, new claim, upload | Steps 8 and 9 |
+| **Setup rules** | Clients, client box, new claim | Steps 8 and 9 |
 | **Filling** | 2B → register → HSN, rate, category → rows → 17(5) | Steps 10 to 14 |
 | **Checking** | Every review error and note | Step 15 |
 | **Editing** | Changes, added rows, leave out, undo, saving answers | Steps 16 and 17 |
@@ -85,7 +85,7 @@ Whatever inward and outward both need is written once, in shared folders. When o
 | `lists` | GST rates and 17(5) HSNs, kept as data files | Inward. Outward uses the rates |
 | `readers` | One reader for each kind of file | Inward now, outward later |
 | `storage` | Saved data | Everything |
-| `setup` | Clients, client box, new claim, upload | Both |
+| `setup` | Clients, client box, new claim | Both |
 | `inward` | Filling, checking and editing the inward side. Its `review` folder is the Review screen | Inward |
 | `outward` | The same for outward (later) | Outward |
 | `export` | Summary and JSON | Both |
@@ -314,7 +314,7 @@ You see the result after each stage, before the next one starts.
 2. **Master:** add, change and remove rows, with the same checks as an upload.
 3. **17(5) list:** add, change and remove rows, with its 3 errors.
 4. **Claims:** list with status, mark as filed or undo it, and add earlier claims, with their 2 errors.
-5. **New claim:** for each month, say if it's free, claimed or closed, and why.
+5. **New claim:** for each 2B's month, say if it can be claimed, and if not, why.
 6. Check the time limit for **each** month of the claim: 2 years from its 3B due date, which can be changed.
 7. Take "today" from India's time, for every future-date check.
 
@@ -324,10 +324,10 @@ You see the result after each stage, before the next one starts.
 - With January 2025 filed, December 2024 is refused, and March 2025 is allowed.
 
 #### Step 9. Upload
-**Rules:** [Screen 4](tool_order.md#screen-4-upload), [setup_rules.md, Every file](setup_rules.md#every-file)
+**Rules:** [Screen 3](tool_order.md#screen-3-new-claim), [setup_rules.md, Every file](setup_rules.md#every-file)
 
 **Do**
-1. Take in each file, work out its kind and month, and check every error of Screen 4.
+1. Take in each file, work out its kind and month, and check every error of Screen 3. The 2Bs give the claim its months.
 2. Give each error to its own file. An error in one file doesn't stop the others from being checked.
 3. Ask for the final 2B tick only from Oct 2024.
 4. Ask for the register tick only if a register is uploaded.
@@ -335,7 +335,7 @@ You see the result after each stage, before the next one starts.
 6. Allow replacing or removing a file. If filling was already done, do it again, and keep the client's own changes on invoices that are still there. *(This part is built with the filling, in Stage D.)*
 
 **Must pass**
-- February's 2B in a March claim gives "Outside the claim".
+- 2Bs of February and April give a claim of three months, with "2B missing" for March.
 - An invoice dated in February inside March's 2B gives no error.
 - A March 2B holding an April invoice gives "Wrong month".
 - No register at all is allowed.
@@ -437,7 +437,7 @@ Then:
 ### Stage E. Review
 
 #### Step 15. Check everything
-**Rules:** [Screen 5](tool_order.md#screen-5-review), [What the client reads](tool_order.md#what-the-client-reads), [inward.md, Rules across rows](inward.md#2-rules-across-rows)
+**Rules:** [Screen 4](tool_order.md#screen-4-review), [What the client reads](tool_order.md#what-the-client-reads), [inward.md, Rules across rows](inward.md#2-rules-across-rows)
 
 Each error carries its name, its line with real figures, its cell, its row, and any choices, such as "Use 2B's amounts".
 
@@ -525,7 +525,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 ### Stage F. Export
 
 #### Step 18. Summary
-**Rules:** [Screen 6](tool_order.md#screen-6-export)
+**Rules:** [Screen 5](tool_order.md#screen-5-export)
 
 **Do**
 1. Run every rule once more on the whole claim. If anything is found, go back to Review.
@@ -565,8 +565,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 |---|---|
 | Clients | List, search, add |
 | Client box | Show and change the master, 17(5) list and claims. Upload a master |
-| New claim | Show each month's state. Start a claim |
-| Upload | Add, replace, remove and tick files. Say what's left. Fill 1A |
+| New claim | Start a claim. Add, replace, remove and tick files. Show its months, and change a due date. Say what's left. Fill 1A |
 | Review | Show rows by filter and search. Change, add, remove, leave out, choose, undo. Give counts |
 | Export | Show the summary. Create the JSON |
 
@@ -659,13 +658,12 @@ So nothing is missed. Every line is done.
 | | Taxable Value, taxes, cess, total | 10, 12, 13, 15 | ✓ |
 | | 17(5), Eligible for ITC, its amount | 14, 15 | ✓ |
 | | Rules across rows | 11, 12, 13, 15, 19 | ✓ |
-| tool_order.md | Screens 1, 2 and 3 | 8 | ✓ |
-| | Screen 4 | 9 | ✓ |
+| tool_order.md | Screens 1, 2 and 3 | 8, 9 | ✓ |
 | | The tool's work, 1 to 8 | 4, 5, 10 to 15 | ✓ |
-| | Screen 5: status, errors and wording | 15 | ✓ |
-| | Screen 5: editing, adding rows, correcting | 16 | ✓ |
-| | Screen 5: what is saved | 17 | ✓ |
-| | Screen 6 | 18, 19 | ✓ |
+| | Screen 4: status, errors and wording | 15 | ✓ |
+| | Screen 4: editing, adding rows, correcting | 16 | ✓ |
+| | Screen 4: what is saved | 17 | ✓ |
+| | Screen 5 | 18, 19 | ✓ |
 | | Wording on the other screens | 8, 9, 18 | ✓ |
 | GST_list.md | All | 2, 12, 13, 15 | ✓ |
 | 17(5)_list.md | Matching and answers | 2, 14, 17 | ✓ |

@@ -40,16 +40,17 @@ class Claim(Editable, Base):
     )
 
     @property
-    def first(self) -> Month:
-        return self.months[0].month
+    def first(self) -> Month | None:
+        """None until a 2B gives the claim its months."""
+        return self.months[0].month if self.months else None
 
     @property
-    def last(self) -> Month:
-        return self.months[-1].month
+    def last(self) -> Month | None:
+        return self.months[-1].month if self.months else None
 
     @property
     def title(self) -> str:
-        return write_months(self.first, self.last)
+        return write_months(self.first, self.last) if self.months else "New claim"
 
 
 class ClaimMonth(Base):

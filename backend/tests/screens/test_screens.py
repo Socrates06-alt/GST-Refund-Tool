@@ -7,9 +7,9 @@ from datetime import date
 from playwright.sync_api import expect
 
 from tests.export import utility
-from tests.inward.review import INVOICES, SAMPLE
+from tests.inward.review import SAMPLE
 from tests.samples import workbooks as samples
-from tests.web.test_full_claim import MASTER, TWO_B
+from tests.web.test_full_claim import MASTER, REGISTER, TWO_B
 
 
 def test_a_full_claim(screen):
@@ -128,50 +128,101 @@ def test_earlier_claims_and_months(screen):
     screen.message("Earlier claim saved")
     screen.sees("Claimed earlier")
 
-    screen.link("New claim").click()
-    screen.button("Earlier year").click()
-    screen.button("January 2025 Claimed").click()
+    screen.sees("Next to claim: February 2025")
+    screen.start_claim()
+    screen.sees("Left: add a 2B")
+    screen.pick_file("Choose files", "jan.xlsx", month_2b("January"))
     screen.sees("January 2025 is in the claim for December 2024 to January 2025")
-    screen.button("November 2024 Closed").click()
+    screen.pick_file("Replace", "nov.xlsx", month_2b("November"))
     screen.sees("A later month is already filed")
-    screen.button("February 2025 Free").click()
-    screen.button("March 2025 Free").click()
-    screen.sees("February 2025 to March 2025")
-    screen.sees("Claim by 20-03-2027")
-    screen.page.get_by_label("3B due date of February 2025").fill("20-03-2023")
-    screen.sees("More than 2 years from the 3B due date")
-    expect(screen.button("Continue")).to_be_disabled()
-    screen.page.get_by_label("3B due date of February 2025").fill("24-03-2025")
-    screen.button("Continue").click()
-    screen.sees("Upload February 2025")
+    screen.title("New claim")
+    screen.pick_file("Replace", "feb.xlsx", month_2b("February"))
+    screen.title("February 2025")
+    screen.pick_file("Choose files", "apr.xlsx", month_2b("April", "2025-26"))
+    screen.title("February 2025 to April 2025")
     screen.sees("Upload March 2025")
+    screen.pick_file("Choose file", "mar.xlsx", month_2b("March"))
+    expect(screen.page.get_by_text("2B missing")).to_have_count(0)
+
+    screen.sees("Claim by 20-03-2027")
+    screen.button("Change due date").click()
+    due = screen.page.get_by_label("3B due date of February 2025")
+    for typed, error in (
+        ("20-03-2023", "More than 2 years from the 3B due date"),
+        ("soon", "Type the 3B due date"),
+    ):
+        due.fill(typed)
+        due.press("Tab")
+        screen.sees(error)
+        expect(screen.button("Continue to review")).to_be_disabled()
+    due.fill("24-03-2025")
+    due.press("Tab")
+    screen.sees("Claim by 24-03-2027")
+    screen.page.reload()  # the address is the claim's own by now
+    screen.sees("Claim by 24-03-2027")
 
     screen.link("Sample Footwear Exports").click()
-    screen.button("Remove February 2025 to March 2025").click()
+    screen.sees("Next to claim: May 2025")
+    screen.button("Remove February 2025 to April 2025").click()
     screen.page.locator(".pop button").click()
     screen.message("Draft removed")
+    screen.sees("Next to claim: February 2025")
 
 
-def test_upload(screen):
+def month_2b(month, year="2024-25"):
+    return samples.to_bytes(samples.gstr_2b(period=(month, year)))
+
+
+def test_the_files(screen):
     screen.add_client()
     screen.start_claim()
-    screen.pick_file("Choose file", "wrong.xlsx", b"not Excel")
+    screen.pick_file("Choose files", "wrong.xlsx", b"not Excel")
     screen.sees("Upload an Excel file that isn't locked")
-    february = samples.to_bytes(samples.gstr_2b(INVOICES[:1], period=("February", "2024-25")))
-    screen.pick_file("Replace", "feb.xlsx", february)
-    screen.sees("This is February 2025's 2B. Upload March 2025")
+    screen.pick_file("Replace", "master.xlsx", MASTER)
+    screen.sees("Upload the 2B or the purchase register")
     screen.pick_file("Replace", "march.xlsx", TWO_B)
-    screen.sees("march.xlsx")
+    screen.title("March 2025")
     expect(screen.page.locator(".file")).to_have_count(1)
     screen.sees("Left: tick that the 2B is final")
     screen.page.get_by_label("This is the final 2B").check()
     screen.sees("Everything is ready")
     register = samples.to_bytes(samples.register(SAMPLE.items))
     for _ in range(2):
-        screen.pick_file("Add register", "r.xlsx", register)
+        screen.pick_file("Choose files", "r.xlsx", register)
     screen.sees("Remove one, or its items will double")
     screen.button("Remove r.xlsx").last.click()
     expect(screen.page.get_by_text("Uploaded twice")).to_have_count(0)
+
+
+def test_dropping_all_the_files_at_once(screen):
+    screen.add_client()
+    screen.link("New claim").click()
+    screen.title("New claim")
+    files = {"2b.xlsx": list(TWO_B), "register.xlsx": list(REGISTER)}
+    screen.page.evaluate(
+        """files => {
+          const dataTransfer = new DataTransfer();
+          for (const [name, bytes] of Object.entries(files))
+            dataTransfer.items.add(new File([new Uint8Array(bytes)], name));
+          for (const name of ["dragover", "drop"])
+            document.querySelector("main").dispatchEvent(
+              new DragEvent(name, { dataTransfer, bubbles: true, cancelable: true }));
+        }""",
+        files,
+    )
+    screen.title("March 2025")
+    screen.page.get_by_label("This register is for").check()
+    screen.page.get_by_label("This is the final 2B").check()
+    screen.sees("Everything is ready")
+    screen.link("Sample Footwear Exports").click()
+    expect(screen.link("Continue March 2025")).to_have_count(1)  # one claim, not one for each file
+
+
+def test_opening_the_screen_makes_no_claim(screen):
+    screen.add_client()
+    screen.start_claim()
+    screen.link("Sample Footwear Exports").click()
+    screen.sees("No claims yet")
 
 
 def test_the_status_list(screen):
@@ -285,23 +336,23 @@ def test_nothing_is_square(screen):
     look()
     screen.page.keyboard.press("Escape")
     screen.link("March 2025").click()
-    screen.title("Upload files")
+    screen.title("March 2025")
     look()
     screen.link("Sample Footwear Exports").click()
     screen.button("Add earlier claim").click()
     look()
     screen.link("New claim").click()
-    screen.title("Which months?")
+    screen.title("New claim")
     look()
 
 
 def test_the_steps(screen):
     screen.to_review()
     steps = screen.page.get_by_role("list", name="Steps of the claim")
-    expect(steps.locator("[aria-current=step]")).to_have_text("3Review")
-    steps.get_by_role("link", name="Upload").click()
-    screen.title("Upload files")
-    expect(steps.locator("[aria-current=step]")).to_have_text("2Upload")
+    expect(steps.locator("[aria-current=step]")).to_have_text("2Review")
+    steps.get_by_role("link", name="Files").click()
+    screen.title("March 2025")
+    expect(steps.locator("[aria-current=step]")).to_have_text("1Files")
 
 
 def test_adding_rows(screen):

@@ -56,10 +56,9 @@ def do_a_claim(person: Person) -> str:
     new = {"name": "Sample Footwear Exports", "gstin": samples.CLIENT}
     client = f"/clients/{person.ask('POST', '/clients', json=new)['id']}"
     person.ask("POST", f"{client}/master/file", files={"file": ("m.xlsx", master)})
-    months = {"first": month.as_claim, "last": month.as_claim}
-    claim = f"{client}/claims/{person.ask('POST', f'{client}/claims', json=months)['id']}"
+    claim = f"{client}/claims/{person.ask('POST', f'{client}/claims')['id']}"
     for kind, content in (("GSTR-2B", two_b), ("Purchase register", register)):
-        sent = {"data": {"kind": kind}, "files": {"file": (f"{kind}.xlsx", content)}}
+        sent = {"files": {"file": (f"{kind}.xlsx", content)}}
         person.job(claim, "/files", **sent)
     person.ask("PUT", f"{claim}/ticks", json={"final_2b": True, "register_is_for_client": True})
     person.job(claim, "/fill")

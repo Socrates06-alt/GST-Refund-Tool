@@ -6,7 +6,6 @@ from decimal import Decimal as D
 import pytest
 from sqlalchemy import func, select
 
-from app.core.dates import Month
 from app.core.file_kind import FileKind
 from app.core.source import Source
 from app.inward.claim import fill_claim
@@ -15,7 +14,6 @@ from app.setup.master import upload_master
 from app.setup.upload import add_file, list_files, remove_file, set_ticks
 from app.storage.tables import InwardInvoice, InwardRow
 from tests.samples import workbooks as samples
-from tests.setup.common import TODAY
 
 MARCH = samples.march()
 FULL_2B = samples.to_bytes(samples.gstr_2b(MARCH.invoices, MARCH.notes))
@@ -25,22 +23,22 @@ REGISTER = samples.to_bytes(samples.register(MARCH.items))
 @pytest.fixture
 def claim(session, client):
     upload_master(session, client, samples.to_bytes(samples.master(MARCH.master_rows)))
-    claim = start_claim(session, client, Month(2025, 3), Month(2025, 3), today=TODAY)
+    claim = start_claim(session, client)
     return set_ticks(session, client, claim.id, final_2b=True, register=True)
 
 
 @pytest.fixture
 def add(session, store, client, claim):
-    def add(kind, content):
-        return add_file(session, store, client, claim.id, kind, "file.xlsx", content)
+    def add(content):
+        return add_file(session, store, client, claim.id, "file.xlsx", content)
 
     return add
 
 
 @pytest.fixture
 def fill(session, client, claim, add):
-    add(FileKind.TWO_B, FULL_2B)
-    add(FileKind.REGISTER, REGISTER)
+    add(FULL_2B)
+    add(REGISTER)
     return lambda: fill_claim(session, client, claim.id)
 
 
@@ -95,18 +93,17 @@ def test_an_exported_claim_is_not_filled_again(session, client, claim, fill):
 
 def test_uploading_in_another_order_gives_the_same(session, store, client, claim, add):
     halves = [
-        (FileKind.REGISTER, samples.to_bytes(samples.register(items)))
-        for items in (MARCH.items[2:], MARCH.items[:2])
+        samples.to_bytes(samples.register(items)) for items in (MARCH.items[2:], MARCH.items[:2])
     ]
     results = []
     for files in (
-        [(FileKind.TWO_B, FULL_2B), *halves],
-        [*reversed(halves), (FileKind.TWO_B, FULL_2B)],
+        [FULL_2B, *halves],
+        [*reversed(halves), FULL_2B],
     ):
         for file in list_files(session, claim):
             remove_file(session, store, client, claim.id, file.id)
-        for kind, content in files:
-            add(kind, content)
+        for content in files:
+            add(content)
         fill_claim(session, client, claim.id)
         results.append(shown(session))
     assert results[0] == results[1]
@@ -115,7 +112,7 @@ def test_uploading_in_another_order_gives_the_same(session, store, client, claim
 
 def test_types_other_than_regular_are_not_filled(session, client, claim, add):
     sez = replace(MARCH.invoices[0], number="SEZ/1", invoice_type="SEZ supplies with payment")
-    add(FileKind.TWO_B, samples.to_bytes(samples.gstr_2b([MARCH.invoices[0], sez])))
+    add(samples.to_bytes(samples.gstr_2b([MARCH.invoices[0], sez])))
     fill_claim(session, client, claim.id)
     assert [row[0] for row in shown(session)] == ["NS/2207"]
 
@@ -123,7 +120,7 @@ def test_types_other_than_regular_are_not_filled(session, client, claim, add):
 def replace_2b(session, store, client, claim, add, invoices):
     old = next(f for f in list_files(session, claim) if f.kind is FileKind.TWO_B)
     remove_file(session, store, client, claim.id, old.id)
-    add(FileKind.TWO_B, samples.to_bytes(samples.gstr_2b(invoices, MARCH.notes)))
+    add(samples.to_bytes(samples.gstr_2b(invoices, MARCH.notes)))
     assert claim.needs_filling is True
 
 
@@ -158,7 +155,7 @@ def test_choices_are_used_when_filling_again(session, fill):
 
 def test_the_same_invoice_twice_in_2b_is_two_invoices(session, client, claim, add):
     twice = [MARCH.invoices[0]] * 2
-    add(FileKind.TWO_B, samples.to_bytes(samples.gstr_2b(twice)))
+    add(samples.to_bytes(samples.gstr_2b(twice)))
     fill_claim(session, client, claim.id)
     assert session.scalar(select(func.count()).select_from(InwardInvoice)) == 2
     assert session.scalar(select(func.sum(InwardRow.value))) == D(96400)

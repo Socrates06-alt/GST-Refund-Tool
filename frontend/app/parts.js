@@ -72,8 +72,6 @@ const ICONS = {
   undo: "M6 3L3 6l3 3M3 6h6.5a3.5 3.5 0 010 7H7",
   next: "M3 8h10M9 4l4 4-4 4",
   back: "M13 8H3M7 4L3 8l4 4",
-  left: "M10 3.5L5.5 8l4.5 4.5",
-  right: "M6 3.5L10.5 8 6 12.5",
   down: "M4 6.2l4 4 4-4",
   tick: "M3 8.5l3.3 3.3L13 5",
   warning: "M8 4.5v4.2M8 11.3v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
@@ -84,7 +82,7 @@ export const Icon = ({ name, size = 16 }) => html`<svg aria-hidden="true" width=
 
 // --- Top of a screen -----------------------------------------------------------------------
 
-const STEPS = ["Months", "Upload", "Review", "Export"];
+const STEPS = ["Files", "Review", "Export"];
 
 /** How far the claim is. `links` has the address of each step that can be gone back to. */
 const Steps = ({ now, links = {} }) => html`
@@ -151,7 +149,7 @@ export const Tabs = ({ label, tabs, picked, onPick }) => html`
   </div>`;
 
 /** A button that opens the computer's own file picker. */
-export function FileButton({ many = false, onFiles, disabled, children }) {
+export function FileButton({ many = false, dark = false, onFiles, disabled, children }) {
   const input = useRef();
   const picked = () => {
     const files = [...input.current.files];
@@ -160,7 +158,27 @@ export function FileButton({ many = false, onFiles, disabled, children }) {
   };
   return html`
     <input ref=${input} type="file" accept=".xlsx,.xls,.xlsm" multiple=${many} hidden onChange=${picked} />
-    <button type="button" class="b" disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
+    <button type="button" class=${`b${dark ? " dark" : ""}`} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
+}
+
+/** A place to drop files. One that lands beside it is taken too, as the browser would open it instead. */
+export function DropBox({ title, sub, dark, onFiles, disabled }) {
+  const [over, setOver] = useState(false);
+  const take = useRef();
+  take.current = (files) => { if (files.length && !disabled) onFiles(files); };
+  useEffect(() => {
+    const moved = (event) => { event.preventDefault(); setOver(true); };
+    const left = (event) => { if (!event.relatedTarget) setOver(false); };
+    const dropped = (event) => { event.preventDefault(); setOver(false); take.current([...event.dataTransfer.files]); };
+    const all = { dragover: moved, dragleave: left, drop: dropped };
+    for (const [name, act] of Object.entries(all)) addEventListener(name, act);
+    return () => { for (const [name, act] of Object.entries(all)) removeEventListener(name, act); };
+  }, []);
+  return html`
+    <section class=${`drop${over && !disabled ? " over" : ""}`} aria-label=${title}>
+      <div><h2>${title}</h2><div class="soft">${sub}</div></div>
+      <${FileButton} many dark=${dark} disabled=${disabled} onFiles=${onFiles}>Choose files<//>
+    </section>`;
 }
 
 // --- A dropdown ----------------------------------------------------------------------------

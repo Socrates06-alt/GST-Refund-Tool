@@ -1,6 +1,6 @@
 """Which months can be claimed. Only rules here: nothing is read or saved."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -40,7 +40,7 @@ def last_day_to_claim(due_date: date) -> date:
 
 
 def why_closed(month: Month, claims: Sequence[Period], today: date) -> Finding | None:
-    """Why this month can't be picked. None if it can. The calendar greys it out by this."""
+    """Why this month can't be claimed. None if it can."""
     if finding := _outside_gst(month, today):
         return finding
     for claim in claims:
@@ -49,24 +49,6 @@ def why_closed(month: Month, claims: Sequence[Period], today: date) -> Finding |
     if any(claim.filed and month < claim.last for claim in claims):
         return Finding("Too early", "A later month is already filed")
     return None
-
-
-def check_new_claim(
-    first: Month | None,
-    last: Month | None,
-    claims: Sequence[Period],
-    due_dates: Mapping[Month, date | None],
-    today: date,
-) -> list[Finding]:
-    """The due dates are only the ones the client changed. A blank one was cleared."""
-    if finding := _wrong_range(first, last):
-        return [finding]
-    months = months_between(first, last)
-    closed = next(filter(None, (why_closed(month, claims, today) for month in months)), None)
-    if closed:
-        return [closed]
-    findings = (check_time_limit(month, due_dates, today) for month in months)
-    return [finding for finding in findings if finding]
 
 
 def check_earlier_claim(
@@ -100,13 +82,10 @@ def _outside_gst(month: Month, today: date) -> Finding | None:
     return None
 
 
-def check_time_limit(
-    month: Month, due_dates: Mapping[Month, date | None], today: date
-) -> Finding | None:
+def check_time_limit(month: Month, due_date: date | None, today: date) -> Finding | None:
     """The finding's field is the month, as each month has its own due date."""
-    due_date = due_dates.get(month, usual_due_date(month))
     if due_date is None:
-        return Finding("Due date missing", "Pick the 3B due date", month.as_claim)
+        return Finding("Due date missing", "Type the 3B due date", month.as_claim)
     if today > last_day_to_claim(due_date):
         line = "More than 2 years from the 3B due date"
         return Finding("Time limit over", line, month.as_claim)

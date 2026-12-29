@@ -29,9 +29,9 @@ Screen: [Clients](tool_order.md#screen-1-clients)
 ### Claim period
 Screen: [New claim](tool_order.md#screen-3-new-claim)
 
-1. You pick a From and a To month. For one month, both are the same. 1A shows them as mmyyyy.
-2. From must be on or before To, not before July 2017. Neither can be a future month.
-3. The months must be continuous. A claim can cross financial years.
+1. The 2Bs give the claim its months, from the first to the last. 1A shows them as mmyyyy.
+2. No month can be before July 2017 or in the future.
+3. The months must be continuous, so a month in between needs its 2B too. If that month can't be claimed, the months on either side need separate claims. A claim can cross financial years.
 4. A month can be in only one claim.
 5. Once a period is filed, no claim is allowed for an earlier period. *(To be confirmed on the GST portal.)*
 6. You can skip months, but a skipped month can't be claimed once a later one is filed. *(To be confirmed on the GST portal.)*
@@ -40,7 +40,7 @@ Screen: [New claim](tool_order.md#screen-3-new-claim)
 Rules 4, 5 and 6 need each client's past claims. The tool saves its own claims as Draft, Exported or Filed. Months claimed before using the tool are entered in the [client box](tool_order.md#claims).
 
 ### Every file
-1. Every file must be readable and have the expected sheets and columns.
+1. Every file must be readable and have the expected sheets and columns. The tool tells a 2B from a register by these.
 2. A file with a problem isn't used until it's replaced or removed.
 3. Unreadable cells count as blank and are listed in the export summary. They're never skipped silently. If the field is required, the blank also appears in the review.
 
@@ -49,18 +49,18 @@ Rules 4, 5 and 6 need each client's past claims. The tool saves its own claims a
 These apply only to inward.
 
 ### GSTR-2B
-Screen: [Upload](tool_order.md#screen-4-upload)
+Screen: [New claim](tool_order.md#screen-3-new-claim)
 
 1. Every month in the claim needs its 2B. If the portal gives a month in several files, all of them are uploaded.
-2. No 2B from outside the period. Two files can't have the same invoice, as that means one was uploaded twice.
+2. Two files can't have the same invoice, as that means one was uploaded twice.
 3. Every 2B must have the client's GSTIN.
 4. The month and GSTIN come from the "Read me" sheet. If the 2B doesn't have one, they come from the file name, such as `032025_<GSTIN>_GSTR2B`. The file is refused only if neither has them.
-5. A 2B holding a document dated after its month is refused (the wrong month was picked).
+5. A 2B holding a document dated after its month is refused, as it's the wrong month's.
 6. From Oct 2024, you tick that the 2B is the final one, made after the IMS actions, not the draft.
 7. Only the B2B and B2B-CDNR sheets are used. Rows in the other sheets are left out and listed in the export summary, including any that amend a document in this claim.
 
 ### Purchase register
-Screen: [Upload](tool_order.md#screen-4-upload)
+Screen: [New claim](tool_order.md#screen-3-new-claim)
 
 1. It's optional. Without one, every invoice uses 2B and the master, and you type only what's blank, in the review sheet.
 2. Several registers can be uploaded, including nearby months, because an invoice can be booked in a different month from its 2B.

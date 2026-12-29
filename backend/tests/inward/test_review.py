@@ -13,7 +13,7 @@ from app.inward.review.listing import Filter, open_review
 from app.inward.review.marks import Choice
 from app.lists.blocked_credit import BlockedAnswer
 from app.setup.blocked_credit import list_answers, save_answer
-from app.setup.claims import NotAllowed, mark_exported, start_claim
+from app.setup.claims import NotAllowed, mark_exported
 from app.setup.master import upload_master
 from app.storage.records import NotFound, Outdated
 from app.storage.tables import Change, InwardInvoice
@@ -30,7 +30,7 @@ from tests.inward.review import (
     random_change,
 )
 from tests.samples import workbooks as samples
-from tests.setup.common import TODAY
+from tests.setup.common import claim_for
 
 
 @pytest.fixture
@@ -360,7 +360,7 @@ def test_another_clients_claim_is_not_found(review, other_client):
         actions.change_cell(
             review.session, other_client, review.claim.id, shown.row.id, 1, "hsn", "1"
         )
-    other = start_claim(review.session, other_client, Month(2025, 3), Month(2025, 3), today=TODAY)
+    other = claim_for(review.session, other_client, Month(2025, 3))
     other.needs_filling = False
     review.session.flush()
     args = (review.session, other_client, other.id)
@@ -409,7 +409,7 @@ def test_undo_brings_the_error_back_on_both(review):
 
 def test_the_same_invoice_of_another_client_is_no_error(review, session, client, other_client):
     """Two clients can't really have it, but one must never see anything of the other."""
-    theirs = start_claim(session, other_client, MARCH, MARCH, today=TODAY)
+    theirs = claim_for(session, other_client, MARCH)
     invoice = session.get(InwardInvoice, review.row("BP/1").invoice.id)
     copied = {c.name: getattr(invoice, c.name) for c in InwardInvoice.__table__.columns}
     del copied["id"]

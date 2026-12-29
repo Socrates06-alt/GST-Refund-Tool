@@ -51,8 +51,8 @@ class ClaimShape(Shape):
     id: int
     version: int
     title: str
-    first: MonthText
-    last: MonthText
+    first: MonthText | None
+    last: MonthText | None
     status: ClaimStatus
     is_earlier: bool
     needs_filling: bool

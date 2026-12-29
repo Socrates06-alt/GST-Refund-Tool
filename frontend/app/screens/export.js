@@ -1,4 +1,4 @@
-// Screen 6: Export
+// Screen 5: Export
 import { api, Problem } from "../api.js";
 import { html, useState } from "../lib.js";
 import { ErrorLine, Icon, NoScreen, Top, say, sayProblem, useLoaded } from "../parts.js";
@@ -57,7 +57,7 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
   return html`
     <div class="page narrow">
       <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export"
-        links=${done ? {} : { Upload: places.upload(client, claim.id), Review: places.review(client, claim.id) }}
+        links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }}
         lead=${!done && summary ? "Check the totals, fill the reversals, then create the JSON." : ""} />
       <main class="stack">
         ${problem && html`<section class="card empty"><strong>${problem.errors[0].name}</strong>${problem.errors[0].line}</section>`}

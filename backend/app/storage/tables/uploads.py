@@ -19,7 +19,7 @@ class ClaimFile(Base):
     __tablename__ = "claim_files"
 
     claim_id: Mapped[int] = mapped_column(ForeignKey("claims.id", ondelete="CASCADE"), index=True)
-    kind: Mapped[FileKind] = mapped_column(choice(FileKind))
+    kind: Mapped[FileKind | None] = mapped_column(choice(FileKind))  # None if it's neither
     name: Mapped[str]
     stored_as: Mapped[str] = mapped_column(unique=True)
     uploaded_at: Mapped[datetime] = mapped_column(server_default=func.now())

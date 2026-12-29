@@ -30,7 +30,6 @@
   /* Type: size/line height */
   --title: 500 36px/1.11 Nunito, system-ui, sans-serif;
   --heading: 600 24px/1.33 Nunito, system-ui, sans-serif;
-  --strong-18: 500 18px/1.56 Inter, system-ui, sans-serif;
   --text: 400 16px/1.5 Inter, system-ui, sans-serif;
   --small: 400 14px/1.43 Inter, system-ui, sans-serif;
   --small-strong: 500 14px/1.43 Inter, system-ui, sans-serif;
@@ -66,7 +65,7 @@ h2 { margin: 0; font: var(--heading); }
 .top .lead { margin: 8px 0 0; color: var(--body); }
 @media (max-width: 640px) { .top h1 { font-size: 28px; line-height: 1.15; } }
 
-/* Months, Upload, Review, Export */
+/* Files, Review, Export */
 .steps { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; font: var(--small); color: var(--body); }
 .steps li { display: flex; align-items: center; gap: 8px; }
 .steps li + li::before { content: ""; width: 16px; height: 1px; background: var(--line-strong); }
@@ -198,21 +197,14 @@ button.pill { height: 32px; }
 
 /* --- New claim --- */
 
-.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.month { min-height: 60px; padding: 8px 20px; border: 1px solid var(--line-strong); border-radius: var(--full); background: var(--canvas); text-align: left; white-space: nowrap; }
-.month strong { display: block; font: var(--small-strong); }
-.month small { display: block; font: var(--caption); color: var(--green); }
-.month:hover { border-color: var(--ink); }
-.month.closed { border-color: transparent; background: var(--soft); color: var(--body); }
-.month.closed small { color: inherit; }
-.month.on { border-color: var(--ink); background: var(--ink); color: #fff; }
-.month.on small { color: rgba(255, 255, 255, .7); }
-
-/* --- Upload --- */
-
+.drop { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 32px 16px; border: 1px dashed var(--mute); border-radius: var(--card); background: var(--soft); text-align: center; }
+.drop.over { border-color: var(--ink); background: var(--line); }
+.ticks:not(:empty) { margin-top: 16px; }
+.due { display: grid; grid-template-columns: 1fr 160px; align-items: center; gap: 0 12px; margin-top: 16px; }
+.due .error { grid-column: 1 / -1; }
 .file { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--card); background: var(--soft); }
 .file + .file { margin-top: 8px; }
-.file.good { background: var(--canvas); }
+.file.good { flex-wrap: nowrap; background: var(--canvas); }
 .file.good > svg { color: var(--green); }
 .file.bad { border-color: var(--red-line); background: var(--red-back); }
 .file.bad > svg { color: var(--red); }

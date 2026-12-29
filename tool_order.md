@@ -13,11 +13,10 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 |---|---|---|---|
 | 1 | [Clients](#screen-1-clients) | Add clients | Client details |
 | 2 | [Client box](#screen-2-client-box) | Master, 17(5) list and claims of one client | Master and 17(5) entries |
-| 3 | [New claim](#screen-3-new-claim) | Pick the months | Claim period |
-| 4 | [Upload](#screen-4-upload) | Upload the claim's files | Files |
+| 3 | [New claim](#screen-3-new-claim) | Add the files. The months come from the 2Bs | Files and claim period |
 | – | [Tool's work](#the-tools-work) | Read, match, fill and check. No screen, no questions | – |
-| 5 | [Review](#screen-5-review) | Check, and correct if needed | Invoices and rows |
-| 6 | [Export](#screen-6-export) | Create the JSON | Export |
+| 4 | [Review](#screen-4-review) | Check, and correct if needed | Invoices and rows |
+| 5 | [Export](#screen-5-export) | Create the JSON | Export |
 
 ## Main rules
 
@@ -109,21 +108,7 @@ Months claimed before using this tool can be entered here, so the tool can catch
 
 ## Screen 3: New claim
 
-Click a month. For several months, click the first and then the last. Months that can't be claimed are greyed out, and clicking one shows why. A claim can cover several months and cross financial years.
-
-| # | Error | When | Client does |
-|---|---|---|---|
-| 1 | Month missing | From or To is blank | Picks it |
-| 2 | From is after To | – | Corrects it |
-| 3 | Before GST | A month is before July 2017 | Corrects it |
-| 4 | Future month | A month hasn't come yet | Corrects it |
-| 5 | Month already claimed | It's in another claim | Picks other months |
-| 6 | Earlier than a filed claim | A later period is already filed (to be confirmed on the GST portal) | Picks other months |
-| 7 | Time limit over | More than 2 years from the month's 3B due date. The due date is the 20th of the next month, and can be changed | Removes the month, or corrects the due date |
-
----
-
-## Screen 4: Upload
+The client drops all the files in one place. The tool tells which is a 2B and which is a register, and the 2Bs give the claim its months.
 
 | File | Needed |
 |---|---|
@@ -131,6 +116,15 @@ Click a month. For several months, click the first and then the last. Months tha
 | **Purchase register** | Optional. One or more, including nearby months, expenses, and credit/debit notes |
 | **Sales register** | Later, with outward |
 | **GSTR-3B** | Later |
+
+**The months:**
+- They run from the first 2B to the last, and can cross financial years. They change as files are added or removed.
+- A month in between with no 2B is shown as "2B missing".
+- A 2B with an error in its month or GSTIN adds no month.
+- The claim is saved with its first file. Until a 2B is read, it's called "New claim".
+- The Claims list shows the next month to claim.
+
+**The time limit:** the screen shows the last day to claim, 2 years from the 3B due date. The due date is the 20th of the next month, and each month's can be changed if it was extended.
 
 The client also ticks:
 - "This is the final 2B, made after the IMS actions" (from Oct 2024)
@@ -142,15 +136,27 @@ Each error is shown beside its file:
 |---|---|---|---|---|
 | 1 | Any | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
 | 2 | Any | Sheet or columns missing | An expected sheet or column isn't there. 2B's "Read me" sheet is optional | Uploads the right file |
-| 3 | 2B | 2B missing | A month in the claim has none | Uploads it |
-| 4 | 2B | Uploaded twice | Two files have the same invoice | Removes one |
-| 5 | 2B | Outside the claim | Its month isn't in the claim | Removes it |
+| 3 | Any | Neither a 2B nor a register | It has the sheets or columns of neither | Uploads the right file |
+| 4 | 2B | 2B missing | A month between the first and the last has none | Uploads it |
+| 5 | 2B | Uploaded twice | Two files have the same invoice | Removes one |
 | 6 | 2B | Month can't be read | It's not in the "Read me" sheet or in the file name | Uploads the right file |
 | 7 | 2B | Another GSTIN | GSTIN isn't the client's, or isn't in the "Read me" sheet or the file name | Uploads the right file |
-| 8 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |
-| 9 | 2B | Final 2B not ticked | From Oct 2024 | Ticks it, or uploads the final one |
-| 10 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
-| 11 | Register | Right client not ticked | – | Ticks it, or removes the file |
+| 8 | 2B | Before GST | Its month is before July 2017 | Removes it |
+| 9 | 2B | Future month | Its month hasn't come yet | Removes it |
+| 10 | 2B | Month already claimed | It's in another claim | Removes it |
+| 11 | 2B | Earlier than a filed claim | A later period is already filed (to be confirmed on the GST portal) | Removes it |
+| 12 | 2B | Months not together | A month in between can't be claimed, so one claim can't have both | Removes it, and claims it separately |
+| 13 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |
+| 14 | 2B | Final 2B not ticked | From Oct 2024 | Ticks it, or uploads the final one |
+| 15 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
+| 16 | Register | Right client not ticked | – | Ticks it, or removes the file |
+
+Shown beside the month's 3B due date:
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 17 | Due date missing | Blank, or not a date | Types it |
+| 18 | Time limit over | More than 2 years from the due date | Corrects the due date, or removes the month's 2B |
 
 The client continues once they're cleared.
 
@@ -287,7 +293,7 @@ The same rules run on every row, and then across rows. Everything found goes to 
 
 ---
 
-## Screen 5: Review
+## Screen 4: Review
 
 One sheet, the same as the 1A inward sheet: all 21 columns, with the same names and in the same order, and filters. The only extra column is **Status**, after Sr. No. Both stay in view while scrolling, and Status isn't exported. Everything to **check, and correct if needed** is in the sheet itself, each with its reason. There's no side panel. [Every cell can be edited, and rows can be added](#editing-and-adding-rows).
 
@@ -522,7 +528,7 @@ Saved only **after the recheck**, when the entry has no error:
 
 ---
 
-## Screen 6: Export
+## Screen 5: Export
 
 1. All the rules run once more.
 2. The summary is shown.
@@ -582,26 +588,25 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Earlier claims | Before GST | It can't be before July 2017 |
 | Earlier claims | Future month | This month hasn't come yet |
 | Earlier claims | Already claimed | In the claim for February 2025 |
-| New claim | Month missing | Pick both months |
-| New claim | Months are reversed | From must come before To |
 | New claim | Before GST | It can't be before July 2017 |
 | New claim | Future month | This month hasn't come yet |
 | New claim | Already claimed | January 2025 is in the claim for November 2024 to January 2025 |
 | New claim | Too early | A later month is already filed |
-| New claim | Due date missing | Pick the 3B due date |
+| New claim | Months not together | Claim April 2025 separately. Remove this 2B |
+| New claim | Due date missing | Type the 3B due date |
 | New claim | Time limit over | More than 2 years from the 3B due date |
-| Upload | Can't read the file | Upload an Excel file that isn't locked |
-| Upload | Sheet missing, Columns missing | B2B sheet is missing. Upload the full file |
-| Upload | 2B missing | Upload March 2025 |
-| Upload | Uploaded twice (2B) | Remove one March 2025 file |
-| Upload | Outside the claim | This is February 2025's 2B. Upload March 2025. If no month is missing: Remove it |
-| Upload | Can't tell the month | Upload the 2B as downloaded from the portal |
-| Upload | Can't tell the GSTIN | Upload the 2B as downloaded from the portal |
-| Upload | Another GSTIN | This 2B is for 29AAAAA0002A1Z5. Upload this client's |
-| Upload | Wrong month | It has a bill dated 05-04-2025, after March 2025 |
-| Upload | Final 2B not ticked | Tick it, or upload the final 2B |
-| Upload | Uploaded twice (register) | Remove one, or its items will double |
-| Upload | Client not ticked | Tick it, or remove the register |
+| New claim | Can't read the file | Upload an Excel file that isn't locked |
+| New claim | Not a 2B or a register | Upload the 2B or the purchase register |
+| New claim | Sheet missing, Columns missing | B2B sheet is missing. Upload the full file |
+| New claim | 2B missing | Upload March 2025 |
+| New claim | Uploaded twice (2B) | Remove one March 2025 file |
+| New claim | Can't tell the month | Upload the 2B as downloaded from the portal |
+| New claim | Can't tell the GSTIN | Upload the 2B as downloaded from the portal |
+| New claim | Another GSTIN | This 2B is for 29AAAAA0002A1Z5. Upload this client's |
+| New claim | Wrong month | It has a bill dated 05-04-2025, after March 2025 |
+| New claim | Final 2B not ticked | Tick it, or upload the final 2B |
+| New claim | Uploaded twice (register) | Remove one, or its items will double |
+| New claim | Client not ticked | Tick it, or remove the register |
 | Export | Errors still open | Go back to Review and correct 3 rows |
 | Export | Nothing to export | Every invoice was left out. If there were none: The 2B has no invoices |
 | Export | Reversals missing | Type them as in GSTR-3B, or 0 if there are none |

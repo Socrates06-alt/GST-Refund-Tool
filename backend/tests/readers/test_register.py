@@ -6,6 +6,7 @@ import pytest
 
 from app.core.money import add_up
 from app.readers.errors import FileError
+from app.readers.excel import open_sheets
 from app.readers.register import group_items, read_register
 from tests.samples import workbooks as samples
 
@@ -13,7 +14,7 @@ ITEMS = samples.march().items
 
 
 def read(book):
-    return read_register(samples.to_bytes(book))
+    return read_register(open_sheets(samples.to_bytes(book)))
 
 
 def test_items_add_up_to_the_grand_total():

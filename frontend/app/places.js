@@ -5,14 +5,14 @@ export const places = {
   clients: () => "#/clients",
   client: (client) => `#/clients/${client}`,
   newClaim: (client) => `#/clients/${client}/new-claim`,
-  upload: (client, claim) => `#/clients/${client}/claims/${claim}/upload`,
+  files: (client, claim) => `#/clients/${client}/claims/${claim}/files`,
   review: (client, claim) => `#/clients/${client}/claims/${claim}/review`,
   export: (client, claim) => `#/clients/${client}/claims/${claim}/export`,
 
   /** Where work on a claim goes on. */
   claim(client, claim) {
     if (claim.status !== "Draft") return places.export(client, claim.id);
-    return claim.needs_filling ? places.upload(client, claim.id) : places.review(client, claim.id);
+    return claim.needs_filling ? places.files(client, claim.id) : places.review(client, claim.id);
   },
 };
 

@@ -5,10 +5,12 @@ import pytest
 from app.core.dates import Month
 from app.core.file_kind import FileKind
 from app.core.finding import Finding
-from app.setup.upload_rules import UploadedFile, check_upload
+from app.setup.claim_period import usual_due_date
+from app.setup.upload_rules import UploadedFile, check_upload, months_of
 from tests.samples.workbooks import CLIENT, OTHER_CLIENT
+from tests.setup.common import TODAY
 
-FEB, MAR, APR = Month(2025, 2), Month(2025, 3), Month(2025, 4)
+JAN, FEB, MAR, APR = (Month(2025, number) for number in range(1, 5))
 A, B = ("Invoice", "S1", "1", "2024-25"), ("Invoice", "S1", "2", "2024-25")
 
 
@@ -20,12 +22,66 @@ def register(id=5, fingerprint="one"):
     return UploadedFile(id, FileKind.REGISTER, fingerprint=fingerprint)
 
 
-def check(*files, months=(MAR,), final=True, own=True):
-    result = check_upload(files, months, CLIENT, final_2b_ticked=final, register_ticked=own)
+def check(*files, months=(MAR,), final=True, own=True, closed=(), due_dates=None):
+    due_dates = {month: usual_due_date(month) for month in months} | (due_dates or {})
+    ticks = {"final_2b_ticked": final, "register_ticked": own}
+    result = check_upload(files, due_dates, CLIENT, why(closed), TODAY, **ticks)
+    assert result.ready == (not result.findings)
     return [
         (where, finding.name, finding.line)
-        for part in (result.files, result.missing, result.ticks)
+        for part in (result.files, result.missing, result.due_dates, result.ticks)
         for where, finding in part.items()
+    ]
+
+
+def why(closed):
+    return lambda month: Finding("Already claimed", f"{month}") if month in closed else None
+
+
+def months(*files, before=(), closed=()):
+    return months_of(files, CLIENT, before, why(closed))
+
+
+def test_the_2bs_give_the_months():
+    assert months() == months(register()) == []
+    assert months(two_b(month=MAR), two_b(2, month=FEB), two_b(3, month=FEB)) == [FEB, MAR]
+    assert months(two_b(month=FEB), two_b(2, month=APR)) == [FEB, MAR, APR]
+    assert months(two_b(month=FEB), two_b(2, month=APR, gstin=OTHER_CLIENT)) == [FEB]
+    broken = UploadedFile(1, None, Finding("Can't read the file", "Upload"))
+    assert months(broken) == []
+
+
+def test_months_across_two_years():
+    december, january = two_b(month=Month(2024, 12)), two_b(2, month=JAN)
+    assert months(december, january) == [Month(2024, 12), JAN]
+
+
+def test_a_month_that_cannot_be_claimed():
+    february, march, april = two_b(month=FEB, latest=None), two_b(2), two_b(3, month=APR)
+    assert months(february, march, closed=[MAR]) == [FEB]
+    assert check(february, march, months=(FEB,), closed=[MAR]) == [
+        (2, "Already claimed", "March 2025")
+    ]
+    # Nothing can be claimed across it. The claim stays with the months it had
+    assert months(february, april, closed=[MAR]) == [FEB]
+    assert months(february, april, before=[APR], closed=[MAR]) == [APR]
+    line = "Claim April 2025 separately. Remove this 2B"
+    assert check(february, april, months=(FEB,), closed=[MAR]) == [(3, "Months not together", line)]
+
+
+def test_without_a_2b_it_is_never_ready():
+    result = check_upload(
+        [register()], {}, CLIENT, why(()), TODAY, final_2b_ticked=True, register_ticked=True
+    )
+    assert (result.findings, result.ready) == ([], False)
+
+
+def test_each_month_has_its_own_time_limit():
+    files = two_b(), two_b(2, month=APR)
+    late = {MAR: date(2023, 5, 20), APR: None}
+    assert check(*files, months=(MAR, APR), due_dates=late) == [
+        (MAR, "Time limit over", "More than 2 years from the 3B due date"),
+        (APR, "Due date missing", "Type the 3B due date"),
     ]
 
 
@@ -36,13 +92,6 @@ def test_ready_with_or_without_a_register():
 def test_2b_missing():
     assert check() == [(MAR, "2B missing", "Upload March 2025")]
     assert check(two_b(), months=(MAR, APR)) == [(APR, "2B missing", "Upload April 2025")]
-
-
-def test_outside_the_claim():
-    line = "This is February 2025's 2B. Upload March 2025"
-    assert (1, "Outside the claim", line) in check(two_b(month=FEB))
-    line = "This is February 2025's 2B. Remove it"
-    assert check(two_b(), two_b(2, month=FEB)) == [(2, "Outside the claim", line)]
 
 
 def test_another_gstin():

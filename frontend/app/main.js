@@ -5,18 +5,17 @@ import { usePlace } from "./places.js";
 import { ClientBox } from "./screens/client-box/index.js";
 import { Clients } from "./screens/clients.js";
 import { Export } from "./screens/export.js";
-import { NewClaim } from "./screens/new-claim.js";
+import { Files } from "./screens/files.js";
 import { Review } from "./screens/review/index.js";
-import { Upload } from "./screens/upload.js";
 
-const CLAIM_SCREENS = { upload: Upload, review: Review, export: Export };
+const CLAIM_SCREENS = { files: Files, review: Review, export: Export };
 
 function Screen() {
   const [, client, part, claim, screen] = usePlace();
   const key = `${client}/${claim}/${screen ?? part}`; // so nothing of one claim is left on another's screen
   const ClaimScreen = CLAIM_SCREENS[screen];
   if (part === "claims" && ClaimScreen) return html`<${ClaimScreen} key=${key} client=${client} claim=${claim} />`;
-  if (part === "new-claim") return html`<${NewClaim} key=${key} client=${client} />`;
+  if (part === "new-claim") return html`<${Files} key=${key} client=${client} />`;
   if (client) return html`<${ClientBox} key=${key} client=${client} />`;
   return html`<${Clients} />`;
 }

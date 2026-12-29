@@ -10,7 +10,7 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/lists` | GST rates and 17(5) HSNs. The lists themselves are in `app/lists/data` |
 | `app/readers` | Reads the 2B, register and master files. Never fixes or fills |
 | `app/storage` | Saved data: the database tables, uploaded files, and backups |
-| `app/setup` | Screens 1 to 4: clients, client box, new claim and upload |
+| `app/setup` | Screens 1 to 3: clients, client box and new claim |
 | `app/inward` | Fills the inward side of 1A, one file for each step. Only `claim.py` reads or saves anything |
 | `app/inward/review` | The Review screen: checking (`check_…`), what follows from an edit (`edit`), the client's actions with Undo (`actions`, `change`) and the sheet as shown (`listing`) |
 | `app/export` | The Export screen: the last check, the summary and the JSON (`json_file` is for both sides) |

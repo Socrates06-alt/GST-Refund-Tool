@@ -17,6 +17,10 @@ def cannot_read() -> FileError:
     return FileError("Can't read the file", "Upload an Excel file that isn't locked")
 
 
+def unknown_file() -> FileError:
+    return FileError("Not a 2B or a register", "Upload the 2B or the purchase register")
+
+
 def sheet_missing(sheet: str) -> FileError:
     return FileError("Sheet missing", f"{sheet} sheet is missing. Upload the full file")
 

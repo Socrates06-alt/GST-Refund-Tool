@@ -127,9 +127,18 @@ class TableRow:
         return self.read(field, reader, blank="") or ""
 
 
-def find_table(sheets: Sheets, headings: Mapping[str, Heading], *, heading_rows: int = 1) -> Table:
-    """The table that has these headings, in whichever sheet has most of them."""
-    best: tuple[int, str, int, dict[str, int]] = (-1, "", 0, {})
+@dataclass(frozen=True)
+class Places:
+    """Where the headings are: the sheet, the row they start in, and the column of each."""
+
+    sheet: str
+    start: int
+    places: Mapping[str, int]
+
+
+def find_places(sheets: Sheets, headings: Mapping[str, Heading], heading_rows: int = 1) -> Places:
+    """In whichever sheet has most of them."""
+    best = Places("", 0, {})
     for sheet, rows in sheets.items():
         for start in range(min(len(rows), SEARCH_ROWS)):
             columns = _columns(rows[start : start + heading_rows])
@@ -141,12 +150,19 @@ def find_table(sheets: Sheets, headings: Mapping[str, Heading], *, heading_rows:
             }
             # If the rows begin above the headings, the last heading row would be taken as data.
             # So when the next row down finds just as many, the lower one is right.
-            lower = sheet == best[1] and best[2] < start < best[2] + heading_rows
-            if len(places) > best[0] or (lower and len(places) == best[0]):
-                best = (len(places), sheet, start, places)
+            lower = sheet == best.sheet and best.start < start < best.start + heading_rows
+            if len(places) > len(best.places) or (lower and len(places) == len(best.places)):
+                best = Places(sheet, start, places)
+    return best
 
-    _, sheet, start, places = best
-    missing = [h.text for field, h in headings.items() if field not in places and not h.optional]
+
+def find_table(sheets: Sheets, headings: Mapping[str, Heading], *, heading_rows: int = 1) -> Table:
+    """The table that has these headings."""
+    found = find_places(sheets, headings, heading_rows)
+    missing = [
+        h.text for field, h in headings.items() if field not in found.places and not h.optional
+    ]
     if missing:
         raise columns_missing(missing)
-    return Table(sheet, sheets[sheet], start + heading_rows, places, headings)
+    first = found.start + heading_rows
+    return Table(found.sheet, sheets[found.sheet], first, found.places, headings)

@@ -15,7 +15,6 @@ from app.export.reversals import Reversals
 from app.inward.review.listing import Filter, count_rows
 from app.inward.review.recheck import recheck
 from app.inward.review.store import load_sheet
-from app.setup.claim_period import check_time_limit
 from app.setup.claims import NotAllowed, get_draft, mark_exported, one_at_a_time
 from app.setup.upload import check_claim_files
 from app.storage.file_store import FileStore
@@ -102,10 +101,7 @@ def _check_once_more(session: Session, client: Client, claim: Claim, today: date
     """Every rule again, on the whole claim. Nothing goes on if any of them finds something."""
     if claim.needs_filling:
         raise NotAllowed
-    files = check_claim_files(session, client, claim)
-    refuse_if([*files.files.values(), *files.missing.values(), *files.ticks.values()])
-    due_dates = {month.month: month.due_date for month in claim.months}
-    refuse_if([f for month in due_dates if (f := check_time_limit(month, due_dates, today))])
+    refuse_if(check_claim_files(session, client, claim, today=today).findings)
 
     recheck(session, client, claim, today=today)
     counts = count_rows(session, claim)

@@ -1,25 +1,37 @@
-"""Screen 4, Upload: taking in a claim's files, reading them, and saving what they hold."""
+"""Screen 3, New claim: taking in a claim's files, reading them, and saving what they hold."""
 
+from collections.abc import Sequence
 from dataclasses import asdict
+from datetime import date
 
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
-from app.core.dates import Month, financial_year
+from app.core.dates import Month, financial_year, today_in_india
 from app.core.file_kind import FileKind
 from app.core.finding import Finding
 from app.core.progress import Tell, tell_no_one
 from app.core.text import clean_text
 from app.readers.errors import FileError
+from app.readers.excel import Sheets, open_sheets
 from app.readers.gstr_2b import read_gstr_2b
+from app.readers.kind import tell_kind
 from app.readers.register import read_register
-from app.setup.claims import get_draft
-from app.setup.upload_rules import UploadCheck, UploadedFile, check_upload
+from app.setup.claim_period import why_closed
+from app.setup.claims import get_draft, one_at_a_time, periods, set_months
+from app.setup.upload_rules import (
+    UploadCheck,
+    UploadedFile,
+    WhyClosed,
+    check_upload,
+    months_of,
+)
 from app.storage.file_store import FileStore
-from app.storage.records import NotFound
+from app.storage.records import NotFound, get_own
 from app.storage.tables import (
     Claim,
     ClaimFile,
+    ClaimStatus,
     Client,
     RegisterItem,
     TwoBDocument,
@@ -31,43 +43,95 @@ def add_file(
     store: FileStore,
     client: Client,
     claim_id: int,
-    kind: FileKind,
     name: str,
     content: bytes,
     tell: Tell = tell_no_one,
+    *,
+    today: date | None = None,
 ) -> ClaimFile:
     """Saves a file and its rows. One that can't be read is kept too, to show its error."""
-    claim = get_draft(session, client, claim_id)
-    claim.needs_filling = True
-    file = ClaimFile(claim_id=claim.id, kind=kind, name=clean_text(name))
-    file.stored_as = store.add(session, content)
+    file = ClaimFile(name=clean_text(name))
     tell("Reading the file", 1, 2)
     try:
-        rows = _READERS[kind](file, content)
+        sheets = open_sheets(content)
+        file.kind = tell_kind(sheets)
+        rows = _READERS[file.kind](file, sheets)
     except FileError as error:
         file.error_name, file.error_line = error.finding.name, error.finding.line
         rows = []
     tell("Saving the rows", 2, 2)
+    claim = _hold(session, client, claim_id)  # only now, as reading can take long
+    file.claim_id, file.stored_as = claim.id, store.add(session, content)
     session.add(file)
     session.flush()
     if rows:
-        table = TwoBDocument if kind is FileKind.TWO_B else RegisterItem
+        table = TwoBDocument if file.kind is FileKind.TWO_B else RegisterItem
         session.execute(insert(table), [asdict(row) | {"file_id": file.id} for row in rows])
+    _files_changed(session, client, claim, today)
     return file
 
 
 def remove_file(
-    session: Session, store: FileStore, client: Client, claim_id: int, file_id: int
+    session: Session,
+    store: FileStore,
+    client: Client,
+    claim_id: int,
+    file_id: int,
+    *,
+    today: date | None = None,
 ) -> None:
     """Removes a file and everything read from it. To replace one, also add the new one."""
-    claim = get_draft(session, client, claim_id)
+    claim = _hold(session, client, claim_id)
     file = session.get(ClaimFile, file_id)
     if file is None or file.claim_id != claim.id:
         raise NotFound
     store.remove(session, file.stored_as)
     session.delete(file)
-    claim.needs_filling = True
     session.flush()
+    _files_changed(session, client, claim, today)
+
+
+def open_files(
+    session: Session, client: Client, claim_id: int, *, today: date | None = None
+) -> Claim:
+    """The claim, for its screen. A month another claim has let go of since is taken in."""
+    claim = get_own(session, Claim, client.id, claim_id)
+    if claim.status is not ClaimStatus.DRAFT or claim.is_earlier:
+        return claim
+    today = today or today_in_india()
+    if _months_of(session, client, claim, today) != [month.month for month in claim.months]:
+        claim = _hold(session, client, claim_id)
+        _files_changed(session, client, claim, today)
+    return claim
+
+
+def _hold(session: Session, client: Client, claim_id: int) -> Claim:
+    """The client's other claims are held off too, as the months may change."""
+    one_at_a_time(session, client)
+    return get_draft(session, client, claim_id)
+
+
+def _files_changed(session: Session, client: Client, claim: Claim, today: date | None) -> None:
+    claim.needs_filling = True
+    set_months(session, claim, _months_of(session, client, claim, today or today_in_india()))
+    session.flush()
+
+
+def _months_of(session: Session, client: Client, claim: Claim, today: date) -> list[Month]:
+    two_bs = [
+        UploadedFile(id=file.id, kind=file.kind, month=file.month, gstin=file.gstin or "")
+        for file in list_files(session, claim)
+        if not file.error_name
+    ]
+    before = [month.month for month in claim.months]
+    return months_of(two_bs, client.gstin, before, _why_closed(session, client, claim, today))
+
+
+def _why_closed(session: Session, client: Client, claim: Claim, today: date) -> WhyClosed:
+    """A month already in this claim stays open to it."""
+    own = {month.month for month in claim.months}
+    others = periods(session, client, without=claim)
+    return lambda month: None if month in own else why_closed(month, others, today)
 
 
 def set_ticks(
@@ -111,19 +175,24 @@ def list_files(session: Session, claim: Claim) -> list[ClaimFile]:
     return list(session.scalars(query))
 
 
-def check_claim_files(session: Session, client: Client, claim: Claim) -> UploadCheck:
-    """What's left to do on the Upload screen. The client goes on once it's ready."""
+def check_claim_files(
+    session: Session, client: Client, claim: Claim, *, today: date | None = None
+) -> UploadCheck:
+    """What's left to do on the New claim screen. The client goes on once it's ready."""
+    today = today or today_in_india()
     return check_upload(
         [_for_rules(session, file) for file in list_files(session, claim)],
-        [month.month for month in claim.months],
+        {month.month: month.due_date for month in claim.months},
         client.gstin,
+        _why_closed(session, client, claim, today),
+        today,
         final_2b_ticked=claim.final_2b_ticked,
         register_ticked=claim.register_ticked,
     )
 
 
-def _read_2b(file: ClaimFile, content: bytes) -> tuple:
-    result = read_gstr_2b(content, file.name)
+def _read_2b(file: ClaimFile, sheets: Sheets) -> Sequence:
+    result = read_gstr_2b(sheets, file.name)
     file.month, file.gstin = result.month, result.gstin
     file.other_sheets = dict(result.other_sheets)
     file.amendments = [
@@ -134,8 +203,8 @@ def _read_2b(file: ClaimFile, content: bytes) -> tuple:
     return result.documents
 
 
-def _read_register(file: ClaimFile, content: bytes) -> tuple:
-    result = read_register(content)
+def _read_register(file: ClaimFile, sheets: Sheets) -> Sequence:
+    result = read_register(sheets)
     file.fingerprint = result.fingerprint
     file.unread = [asdict(cell) for cell in result.unread]
     return result.items

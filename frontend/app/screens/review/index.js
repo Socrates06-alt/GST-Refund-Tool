@@ -1,4 +1,4 @@
-// Screen 5: Review. The 1A inward sheet, with a Status column
+// Screen 4: Review. The 1A inward sheet, with a Status column
 import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
 import { Cell, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem } from "../../parts.js";
@@ -108,7 +108,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
     on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${setOpen} />`;
   return html`
     <div class="page full">
-      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.upload(client, claim.id)]]} here="Inward" step="Review" links=${{ Upload: places.upload(client, claim.id) }}
+      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}
         lead="Click any cell to change it. Click a status to see what to do.">
         <span class="soft">${errors ? `${count(errors, "row has", "rows have")} errors` : "Ready to export"}</span>
         <button type="button" class="b" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>

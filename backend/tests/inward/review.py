@@ -14,7 +14,6 @@ from app.setup.claims import start_claim
 from app.setup.master import list_master
 from app.setup.upload import add_file, list_files, remove_file, set_ticks
 from tests.samples import workbooks as samples
-from tests.setup.common import TODAY
 
 BLUEFERN, HARBOUR, NORTHGATE = samples.BLUEFERN, samples.HARBOUR, samples.NORTHGATE
 SAMPLE = samples.march()
@@ -31,12 +30,12 @@ class Review:
 
     def __init__(self, session, store, client, month=MARCH, invoices=INVOICES):
         self.session, self.client, self.store = session, client, store
-        self.claim = start_claim(session, client, month, month, today=TODAY)
+        self.claim = start_claim(session, client)
         name = {3: "March", 2: "February"}[month.month]
         self.period = (name, "2024-25")
         self.upload(invoices)
         register = samples.to_bytes(samples.register(SAMPLE.items))
-        add_file(session, store, client, self.claim.id, FileKind.REGISTER, "r.xlsx", register)
+        add_file(session, store, client, self.claim.id, "r.xlsx", register)
         set_ticks(session, client, self.claim.id, final_2b=True, register=True)
         fill_claim(session, client, self.claim.id)
 
@@ -44,7 +43,7 @@ class Review:
         notes = SAMPLE.notes if self.period[0] == "March" else ()
         book = samples.gstr_2b(invoices, notes, period=self.period)
         args = (self.session, self.store, self.client, self.claim.id)
-        add_file(*args, FileKind.TWO_B, "2b.xlsx", samples.to_bytes(book))
+        add_file(*args, "2b.xlsx", samples.to_bytes(book))
 
     def replace_2b(self, invoices):
         old = next(f for f in list_files(self.session, self.claim) if f.kind is FileKind.TWO_B)

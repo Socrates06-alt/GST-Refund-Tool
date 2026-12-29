@@ -2,11 +2,10 @@ import pytest
 
 from app.core.dates import Month
 from app.core.finding import Refused
-from app.setup.claims import start_claim
 from app.setup.clients import add_client, list_clients
 from app.storage.tables import Filing
 from tests.samples.workbooks import CLIENT, OTHER_CLIENT
-from tests.setup.common import TODAY
+from tests.setup.common import claim_for
 
 
 def refused(session, name="Sample", gstin=OTHER_CLIENT, filing=Filing.MONTHLY):
@@ -47,6 +46,6 @@ def test_all_errors_come_together(session):
 
 
 def test_the_list_shows_each_latest_claim(session, client, other_client):
-    start_claim(session, client, Month(2025, 1), Month(2025, 1), today=TODAY)
-    latest = start_claim(session, client, Month(2025, 2), Month(2025, 3), today=TODAY)
+    claim_for(session, client, Month(2025, 1))
+    latest = claim_for(session, client, Month(2025, 2), Month(2025, 3))
     assert list_clients(session) == [(other_client, None), (client, latest)]

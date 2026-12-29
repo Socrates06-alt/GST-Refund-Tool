@@ -17,14 +17,13 @@ def start(browser):
     new = {"name": "Sample Footwear Exports", "gstin": samples.CLIENT}
     client = f"/clients/{browser.ask('POST', '/clients', 201, json=new)['id']}"
     browser.ask("POST", f"{client}/master/file", files={"file": ("m.xlsx", MASTER)})
-    months = {"first": "032025", "last": "032025"}
-    claim = browser.ask("POST", f"{client}/claims", 201, json=months)
+    claim = browser.ask("POST", f"{client}/claims", 201)
     return client, f"{client}/claims/{claim['id']}"
 
 
 def fill(browser, claim):
-    browser.upload(claim, "GSTR-2B", "2b.xlsx", TWO_B)
-    browser.upload(claim, "Purchase register", "register.xlsx", REGISTER)
+    browser.upload(claim, "2b.xlsx", TWO_B)
+    browser.upload(claim, "register.xlsx", REGISTER)
     ticks = {"final_2b": True, "register_is_for_client": True}
     assert browser.ask("PUT", f"{claim}/ticks", json=ticks)["ready"]
     assert browser.job(claim, "POST", "/fill")["status"] == "Done"
@@ -58,20 +57,19 @@ def correct(browser, claim):
 
 def test_a_full_claim(browser):
     client, claim = start(browser)
-    calendar = browser.ask("GET", f"{client}/claims/calendar")
-    march = next(month for month in calendar if month["month"] == "032025")
-    assert march["closed"]["line"] == "March 2025 is in the claim for March 2025"
-    assert march["due_date"] == "2025-04-20"
-    assert (calendar[0]["name"], calendar[-1]["name"]) == ("April 2017", "March 2026")
-
     # Upload
     screen = browser.ask("GET", f"{claim}/files")
-    assert [m["error"]["line"] for m in screen["missing"]] == ["Upload March 2025"]
-    assert (screen["ready"], screen["final_2b"]["shown"]) == (False, True)
+    assert (screen["claim"]["title"], screen["months"]) == ("New claim", [])
+    assert (screen["ready"], screen["final_2b"]["shown"]) == (False, False)
     fill(browser, claim)
     screen = browser.ask("GET", f"{claim}/files")
     assert [f["name"] for f in screen["files"]] == ["2b.xlsx", "register.xlsx"]
+    assert [f["kind"] for f in screen["files"]] == ["GSTR-2B", "Purchase register"]
     assert screen["files"][0]["month"] == "032025"
+    [march] = screen["months"]
+    assert (march["due_date"], march["last_day"]) == ("2025-04-20", "2027-04-20")
+    assert screen["claim"]["title"] == "March 2025"
+    assert browser.ask("GET", f"{client}/claims/next") == {"month": "042025"}
     assert not screen["claim"]["needs_filling"]
 
     # Review

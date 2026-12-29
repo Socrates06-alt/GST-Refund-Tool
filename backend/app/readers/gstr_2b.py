@@ -14,7 +14,7 @@ from app.core.money import add_up, read_amount
 from app.core.problems import Unreadable
 from app.core.text import clean_text
 from app.readers.errors import FileError, gstin_unknown, month_unknown, sheet_missing
-from app.readers.excel import Row, Sheets, open_sheets
+from app.readers.excel import Row, Sheets
 from app.readers.table import Heading, TableRow, UnreadCell, find_table
 
 B2B = "B2B"
@@ -116,8 +116,7 @@ _MONTH_IN_NAME = re.compile(r"(?<![0-9])(?:0[1-9]|1[0-2])20[0-9]{2}(?![0-9])")
 _GSTIN_IN_NAME = re.compile(r"(?<![0-9A-Z])[0-9A-Z]{15}(?![0-9A-Z])")
 
 
-def read_gstr_2b(content: bytes, file_name: str) -> Gstr2b:
-    sheets = open_sheets(content)
+def read_gstr_2b(sheets: Sheets, file_name: str) -> Gstr2b:
     for name in (B2B, CDNR):
         if name not in sheets:
             raise sheet_missing(name)
