@@ -28,7 +28,7 @@ Only 4, 8, 12, 16, 24 and 32px. Cards have 32px inside. Buttons are 36px high wi
 - **Fully round:** whatever is clicked or typed in, such as buttons, boxes, dropdowns, tabs, statuses and ticks.
 - **20px:** what holds them: cards, uploaded files and open lists.
 
-The browser's own dropdowns, calendars and tick boxes have square parts, so they aren't used. Use `Select` and `.tick`, and type dates as dd-mm-yyyy.
+The browser's own dropdowns, calendars and tick boxes have square parts, so they aren't used. Use `Select` and `.tick`, and type dates as dd-mm-yyyy. A list where several can be picked has the same circle before each, and one where only one can be has a tick after it.
 
 ## Colours
 

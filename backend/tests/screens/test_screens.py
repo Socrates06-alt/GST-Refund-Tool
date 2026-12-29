@@ -817,6 +817,7 @@ def test_the_status_filter(screen):
     expect(rows).to_have_count(5)
     expect(status).to_have_text("Unusual rate, Ready")
     expect(options.and_(screen.page.locator("[aria-selected=true]"))).to_have_count(2)
+    expect(options.locator(".circle")).to_have_count(4)  # it shows that several can be ticked
     options.filter(has_text="Unusual rate").click()  # a second click takes it off
     expect(rows).to_have_count(4)
     options.filter(has_text="All statuses").click()

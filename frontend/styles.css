@@ -122,8 +122,8 @@ h2 { margin: 0; font: var(--heading); }
 .search input { box-sizing: border-box; width: 100%; height: 36px; border: 1px solid var(--line-strong); border-radius: var(--full); background: var(--canvas); padding: 8px 16px 8px 38px; font: var(--small); }
 .field > label { display: block; margin-bottom: 8px; font: var(--small-strong); }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-top: 8px; cursor: pointer; }
-.tick input { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1px solid var(--mute); border-radius: var(--full); background: center / 12px no-repeat; cursor: inherit; }
-.tick input:checked { border-color: var(--ink); background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l2.7 2.7L10 3.5'/%3E%3C/svg%3E"); }
+.tick input, .circle { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1px solid var(--mute); border-radius: var(--full); background: center / 12px no-repeat; cursor: inherit; }
+.tick input:checked, [aria-selected="true"] > .circle { border-color: var(--ink); background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l2.7 2.7L10 3.5'/%3E%3C/svg%3E"); }
 .error { margin-top: 8px; font: var(--small); color: var(--red); }
 .error b { font-weight: 500; }
 
@@ -203,6 +203,7 @@ button.pill { height: 32px; }
 .pop > button.red, .pop > button.red small { color: var(--red); }
 .pop.choices { width: max-content; }
 .pop.choices button { white-space: nowrap; }
+.pop .circle { box-sizing: border-box; width: 18px; height: 18px; background-size: 10px; }
 .pop .grow { flex: 1; }
 /* Small buttons, in line with the error they're for. Those of the whole row are last */
 .picks { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 16px 10px 36px; }

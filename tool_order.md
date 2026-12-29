@@ -324,7 +324,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 - A row is found by any of its errors, not only the first one in Status.
 - All unusual rates are one line, "Unusual rate".
-- Several can be ticked, and rows with any of them are shown. The list stays open meanwhile, and its first line clears them all.
+- Each has a tick circle before it. Several can be ticked, and rows with any of them are shown. The list stays open meanwhile, and its first line clears them all.
 - Once the last row with a status is corrected, it's no longer ticked. With none left, the whole tab is shown again.
 - Picking another tab clears it.
 - The icon is black while any is picked, and resting the mouse on it shows which.

@@ -110,7 +110,7 @@ function inView(anchor) {
 /**
  * A list. Each item: { text, sub, then, dot, count, picked, go, picks }. `picks` are small buttons below it,
  * each { text, sub, go }, and an item can have only those. With `choices` it's the list of a dropdown,
- * or with "several" one to tick many in. */
+ * or with "several" one to tick many in, with a circle before each. */
 export function Pop({ title, label = title, anchor, items, choices, beside, hover, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
@@ -147,8 +147,8 @@ export function Pop({ title, label = title, anchor, items, choices, beside, hove
       ${title && html`<div class="title">${title}</div>`}
       ${items.map(({ text, sub, then, dot, count, picked, go, picks }) => html`
         ${text && html`<button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
-          ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
-          ${choices ? html`<span class="grow">${text}</span>${count && html`<span class="soft">${count}</span>`}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
+          ${choices === "several" ? html`<span class="circle" aria-hidden="true" />` : dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
+          ${choices ? html`<span class="grow">${text}</span>${count && html`<span class="soft">${count}</span>`}${picked && choices !== "several" && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
         </button>`}
         ${picks?.length > 0 && html`<div class=${`picks${text ? "" : " of-row"}`}>${picks.map((one) => html`
           <button type="button" class="b" onClick=${one.go}>${one.text}${one.sub && html`<span class="soft">${one.sub}</span>`}</button>`)}</div>`}`)}
