@@ -329,7 +329,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 - Picking another tab clears it.
 - The icon is black while any is picked, and resting the mouse on it shows which.
 
-**Only columns to correct:** a button under **Errors**, beside the filter, so the client doesn't have to scroll sideways.
+**Error columns:** a button under **Errors**, beside the filter, so the client doesn't have to scroll sideways.
 - Off, the sheet has every 1A column. On, it has only Status, the supplier's name, the invoice number, the taxable value, and the columns with an error in the rows shown.
 - What's needed to correct an error comes with it: the HSN with a category or 17(5) answer, the rate and the other taxes that row has with an amount, and the GSTIN with a number that isn't in 2B or comes twice.
 - With the filter on "HSN missing", it's only the columns with errors in those rows.

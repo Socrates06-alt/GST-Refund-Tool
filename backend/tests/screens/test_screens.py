@@ -771,7 +771,7 @@ def test_filter_and_search(screen):
 def test_only_the_columns_to_correct(screen):
     """The whole 1A, or only what has to be corrected, whichever the client wants."""
     screen.to_review()
-    heads, short = screen.page.locator(".sheet th"), screen.button("Only columns to correct")
+    heads, short = screen.page.locator(".sheet th"), screen.button("Error columns")
     bill = ["Sr. No.", "Status", "Name of Supplier", "No./B/E No.", "Taxable Value"]
     whole = heads.all_inner_texts()
     assert len(whole) == 22

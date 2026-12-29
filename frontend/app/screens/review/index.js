@@ -36,7 +36,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
   const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [adding, setAdding] = useState(null); // the row whose invoice gets a new one, while that pop-up is open
   const [checking, setChecking] = useState(false);
-  const [onlyWrong, setOnlyWrong, keepOnlyWrong] = useKept("only-columns-to-correct");
+  const [onlyWrong, setOnlyWrong, keepOnlyWrong] = useKept("error-columns");
   const [search, setSearch] = useState("");
   const [problem, setProblem] = useState(null);
   const wanted = useRef(null); // the cell to go to, once it's drawn
@@ -147,7 +147,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
           <${Filter} label="Filter by status" every=${EVERY[sheet.only]} picked=${sheet.picked} onPick=${pickStatuses}
             options=${sheet.statuses[sheet.only].map(({ name, kind, count: rows }) => ({ name, dot: KIND_DOTS[kind], count: rows }))} />
           ${sheet.only === "Errors" && html`<button type="button" class=${`b${onlyWrong ? " dark" : ""}`} aria-pressed=${onlyWrong} disabled=${!errors}
-            onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Only columns to correct</button>`}
+            onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Error columns</button>`}
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
           <${Search} label="Search supplier, invoice or HSN" value=${search} onInput=${find} />
