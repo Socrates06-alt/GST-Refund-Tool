@@ -60,7 +60,7 @@ def _place(mark: Mark) -> int:
 def _not_in_2b(details: Sequence[Mark]) -> list[Mark]:
     """The rest waits until the invoice is known, as 2B gives most of it."""
     needed = [mark for mark in details if mark.field in ("gstin", "number")]
-    line = "Check the GSTIN and number, or remove the row"
+    line = "Correct the GSTIN and number, or remove the row"
     return needed or [Mark("Not in 2B", line, "number")]
 
 
@@ -73,7 +73,7 @@ def _totals(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
     only_row = len(invoice.rows) == 1
     as_filled = not invoice.use_2b and _is_as_filled(invoice)
     if as_filled and invoice.totals == Totals.DOUBLE:
-        line = "The register shows double the 2B amount"
+        line = "The register has double the 2B amount"
         return [Mark("Entered twice?", line, "value", choices=(Choice.ENTERED_TWICE,))]
 
     if as_filled and only_row and invoice.totals == Totals.DIFFERENT:
@@ -177,19 +177,19 @@ def _clashes(invoice: SheetInvoice, others: Sequence[Other]) -> list[Mark]:
         if financial_year(invoice.date) != financial_year(other.date):
             continue
         if invoice.document_type == other.document_type:
-            line = f"It's also in row {ROW}. Leave one out"
+            line = f"Leave one out. Row {ROW} has it too"
             mark = Mark("Same invoice twice", line, "number", other_row=other.first_row)
             if other.claim:
-                line = f"It's in the claim for {other.claim}. Leave it out"
+                line = f"Leave it out. It's in the {other.claim} claim"
                 mark = replace(mark, line=line, other_row=None)
         elif {invoice.document_type, other.document_type} == {
             DocumentType.CREDIT_NOTE,
             DocumentType.DEBIT_NOTE,
         }:
-            line = f"Row {ROW} has it too. Correct one, or leave it out"
+            line = f"Correct one, or leave it out. Row {ROW} has it too"
             mark = Mark("Same note number", line, "number", other_row=other.first_row)
             if other.claim:
-                line = f"The claim for {other.claim} has it too. Correct it, or leave it out"
+                line = f"Correct it, or leave it out. It's in the {other.claim} claim"
                 mark = replace(mark, line=line, other_row=None)
         else:
             continue

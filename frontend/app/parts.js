@@ -56,7 +56,7 @@ export function NoScreen({ problem }) {
   const { name, line } = problem.errors?.[0] ?? { name: "Something went wrong", line: "Refresh the page and try again" };
   return html`
     <div class="page narrow">
-      <main class="card empty"><strong>${name}</strong>${line}
+      <main class="card empty wrong"><strong>${name}</strong>${line}
         <div style="margin-top: 20px"><a class="b dark" href=${places.clients()}>Go to Clients</a></div>
       </main>
     </div>`;
@@ -114,7 +114,7 @@ export function Top({ title, path = [], here, step, links, children }) {
 // --- Small parts ---------------------------------------------------------------------------
 
 export function ErrorLine({ error }) {
-  return error && html`<div class="error" role="alert"><b>${error.name}</b> <span class="line">${error.line}</span></div>`;
+  return error && html`<div class="error" role="alert"><b>${error.name}.</b> ${error.line}</div>`;
 }
 
 /** A label, its box and its error. `children` is the box. */
@@ -127,7 +127,7 @@ export const Pill = ({ colour = "", text }) => html`<span class=${`pill ${colour
 const STATUS_COLOURS = { Exported: "green", Filed: "green", Ready: "green" };
 /** An error in red with its line below, or a status. */
 export const Status = ({ error, more = 0, text }) => (error
-  ? html`<${Pill} colour="red" text=${error.name + (more ? ` +${more}` : "")} /><div class="line">${error.line}</div>`
+  ? html`<${Pill} colour="red" text=${error.name + (more ? ` +${more}` : "")} /><div class="line red">${error.line}</div>`
   : html`<${Pill} colour=${STATUS_COLOURS[text]} text=${text} />`);
 
 /** A bin. `label` says what it removes. */
@@ -347,7 +347,7 @@ export function Pop({ title, anchor, items, choices, onClose }) {
       style=${{ minWidth: choices ? `${under.width}px` : null, ...place }}>
       ${title && html`<div>${title}</div>`}
       ${items.map(({ text, sub, dot, picked, go }) => html`
-        <button type="button" role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
+        <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
           ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
           ${choices ? html`${text}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}</span>`}
         </button>`)}

@@ -13,7 +13,7 @@ from app.setup.wording import hsn_finding
 from app.storage.records import check_version, get_own
 from app.storage.tables import BlockedCreditAnswer, Claim, Client
 
-ALREADY_LISTED = Finding("Already in the list", "Edit the other row instead", "hsn")
+ALREADY_LISTED = Finding("Already in the list", "Edit the row that has this HSN", "hsn")
 
 
 def check_answer(hsn: str, answer: BlockedAnswer | None, others: set[str]) -> list[Finding]:

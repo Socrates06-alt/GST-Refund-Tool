@@ -18,7 +18,7 @@ from app.storage.database import action
 from app.storage.records import NotFound, Outdated
 from app.storage.tables import Failure
 
-NOT_FOUND = Finding("Not found", "It may have been removed. Go back and open it again")
+NOT_FOUND = Finding("Not found", "Go back and open it again")
 NOT_NOW = Finding("Can't be done now", "The claim has changed. Open it again")
 OUTDATED = Finding("Changed by someone else", "See the new value, then change it again")
 WENT_WRONG = Finding("Something went wrong", "Your saved work is safe. Try again")

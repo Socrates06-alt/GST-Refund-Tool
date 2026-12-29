@@ -117,7 +117,7 @@ def test_left_out_and_corrected(review):
 
 
 def test_errors_still_open(open_review):
-    expected = [("Errors still open", "Go back to Review and correct 5 rows")]
+    expected = [("Errors still open", "Correct 5 rows in Review")]
     assert refusal(summary, open_review) == expected
     assert refusal(create, open_review) == expected
     assert open_review.claim.status is ClaimStatus.DRAFT
@@ -128,12 +128,12 @@ def test_the_last_check_finds_what_changed_outside_the_claim(review):
     entry.number = "BP/2"  # as if it was changed in some other way
     review.session.flush()
     [(name, line)] = refusal(summary, review)
-    assert (name, line) == ("Errors still open", "Go back to Review and correct 2 rows")
+    assert (name, line) == ("Errors still open", "Correct 2 rows in Review")
 
 
 def test_one_row(review):
     review.type("BP/1", "rate", "")
-    assert refusal(summary, review)[0][1] == "Go back to Review and correct 1 row"
+    assert refusal(summary, review)[0][1] == "Correct 1 row in Review"
 
 
 def test_nothing_to_export(review):

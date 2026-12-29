@@ -48,7 +48,7 @@ def test_missing_columns():
     book.active["L2"] = "Code"
     with pytest.raises(FileError) as error:
         read(book)
-    assert error.value.finding.line == "HSN Code is missing"
+    assert error.value.finding.line == "The file needs HSN Code"
 
 
 def test_the_same_file_is_recognised():

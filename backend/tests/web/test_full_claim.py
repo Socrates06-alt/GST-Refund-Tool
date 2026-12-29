@@ -87,7 +87,7 @@ def test_a_full_claim(browser):
         "eligible_itc": "8,676.00", "return_period": "03-2025",
     }  # fmt: skip
     answer = browser.errors("GET", f"{claim}/export/summary")
-    assert answer == [("Errors still open", "Go back to Review and correct 5 rows")]
+    assert answer == [("Errors still open", "Correct 5 rows in Review")]
     correct(browser, claim)
     assert rows(browser, claim, only="Errors") == []
 
@@ -99,7 +99,7 @@ def test_a_full_claim(browser):
     wanted = {"seen": version, "reversals": dict.fromkeys(FIELDS, "0")}
     assert browser.errors("POST", f"{claim}/export/files", json={"seen": version})[0] == (
         "Reversals missing",
-        "Type them as in GSTR-3B, or 0 if there are none",
+        "Type all eight amounts, or click No reversals",
     )
     assert browser.job(claim, "POST", "/export/files", json=wanted)["status"] == "Done"
     [file] = browser.ask("GET", f"{claim}/export/files")

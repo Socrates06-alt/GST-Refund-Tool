@@ -32,7 +32,7 @@ def test_an_hsn_not_on_the_built_in_list(session, client):
         ("", NO, ["HSN missing: Type 4, 6 or 8 digits"]),
         ("87", NO, ["HSN invalid: Type 4, 6 or 8 digits"]),
         ("8702", None, ["Answer missing: Pick No, Yes or Partially"]),
-        ("8703", NO, ["Already in the list: Edit the other row instead"]),
+        ("8703", NO, ["Already in the list: Edit the row that has this HSN"]),
         ("87", None, ["HSN invalid: Type 4, 6 or 8 digits",
                       "Answer missing: Pick No, Yes or Partially"]),
     ],

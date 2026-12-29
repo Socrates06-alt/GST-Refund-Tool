@@ -29,4 +29,4 @@ def test_missing_columns():
     book.active["C1"] = book.active["D1"] = None
     with pytest.raises(FileError) as error:
         read_master(samples.to_bytes(book))
-    assert error.value.finding.line == "HSN and Category are missing"
+    assert error.value.finding.line == "The file needs HSN and Category"

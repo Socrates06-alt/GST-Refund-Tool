@@ -37,7 +37,7 @@ def check_master(rows: Sequence[MasterRow | MasterEntry], client_gstin: str) -> 
         ]
         found = [finding for finding in found if finding]
         if not found and len(categories[row.gstin, row.hsn]) > 1:
-            line = "This supplier and HSN is listed twice"
+            line = "Keep one category for this supplier and HSN"
             found = [Finding("Two categories", line, "category")]
         findings.append(found)
     return findings

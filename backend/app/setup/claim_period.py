@@ -45,9 +45,9 @@ def why_closed(month: Month, claims: Sequence[Period], today: date) -> Finding |
         return finding
     for claim in claims:
         if month in claim:
-            return Finding("Already claimed", f"{month} is in the claim for {claim}")
+            return Finding("Already claimed", f"Remove this 2B, or check the {claim} claim")
     if any(claim.filed and month < claim.last for claim in claims):
-        return Finding("Too early", "A later month is already filed")
+        return Finding("Too early", "A later month is filed, so this one can't be claimed")
     return None
 
 
@@ -62,7 +62,9 @@ def check_earlier_claim(
             return [finding]
         for claim in claims:
             if month in claim:
-                return [Finding("Already claimed", f"In the claim for {claim}")]
+                return [
+                    Finding("Already claimed", f"Pick other months, or check the {claim} claim")
+                ]
     return []
 
 
@@ -70,13 +72,13 @@ def _wrong_range(first: Month | None, last: Month | None) -> Finding | None:
     if first is None or last is None:
         return Finding("Month missing", "Pick both months")
     if first > last:
-        return Finding("Months are reversed", "From must come before To")
+        return Finding("Months are reversed", "The first month must come before the last")
     return None
 
 
 def _outside_gst(month: Month, today: date) -> Finding | None:
     if month < FIRST_MONTH:
-        return Finding("Before GST", "It can't be before July 2017")
+        return Finding("Before GST", "GST began in July 2017")
     if month > Month.of(today):
         return Finding("Future month", "This month hasn't come yet")
     return None
@@ -87,6 +89,6 @@ def check_time_limit(month: Month, due_date: date | None, today: date) -> Findin
     if due_date is None:
         return Finding("Due date missing", "Type the 3B due date", month.as_claim)
     if today > last_day_to_claim(due_date):
-        line = "More than 2 years from the 3B due date"
+        line = "It's more than 2 years since the 3B due date"
         return Finding("Time limit over", line, month.as_claim)
     return None

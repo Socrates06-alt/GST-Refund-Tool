@@ -59,7 +59,7 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
       <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export"
         links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }} />
       <main class="stack">
-        ${problem && html`<section class="card empty"><strong>${problem.errors[0].name}</strong>${problem.errors[0].line}</section>`}
+        ${problem && html`<section class="card empty wrong"><strong>${problem.errors[0].name}</strong>${problem.errors[0].line}</section>`}
         ${summary && html`<${Totals} summary=${summary} /><${GoodToKnow} summary=${summary} />`}
         ${summary && !done && html`<${Reversals} typed=${typed} refused=${refused} onType=${setTyped} disabled=${Boolean(step)} />`}
       </main>

@@ -119,14 +119,14 @@ def test_an_empty_notes_sheet_is_fine():
 def test_a_missing_sheet(sheet):
     book = whole()
     del book[sheet]
-    line = f"{sheet} sheet is missing. Upload the full file"
+    line = f"Upload the full file. This one has no {sheet} sheet"
     assert finding(book) == ("Sheet missing", line)
 
 
 def test_missing_columns():
     book = whole()
     book["B2B"]["I5"] = book["B2B"]["H5"] = "Something else"
-    line = "Supply Attract Reverse Charge and Taxable Value are missing"
+    line = "The file needs Supply Attract Reverse Charge and Taxable Value"
     assert finding(book) == ("Columns missing", line)
 
 

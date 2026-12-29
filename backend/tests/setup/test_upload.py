@@ -91,7 +91,7 @@ def test_the_months_follow_the_files(session, store, client, claim, add):
     add(month_2b("February"))
     assert claim.title == "February 2025 to April 2025"
     check = check_claim_files(session, client, claim, today=TODAY)
-    assert [finding.line for finding in check.missing.values()] == ["Upload March 2025"]
+    assert [finding.line for finding in check.missing.values()] == ["Upload the 2B of March 2025"]
     remove_file(session, store, client, claim.id, april.id, today=TODAY)
     assert claim.title == "February 2025"
     add(month_2b("April", "2025-26", gstin=samples.OTHER_CLIENT))

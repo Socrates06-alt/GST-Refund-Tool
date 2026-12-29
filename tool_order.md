@@ -427,7 +427,7 @@ The name shows in Status. The line shows when it's clicked. Figures, rates and r
 |---|---|
 | Supply type missing | Pick the type |
 | GSTIN missing | Type the supplier's GSTIN |
-| GSTIN invalid | Check it with the bill |
+| GSTIN invalid | Correct it from the bill |
 | Client's own GSTIN | Type the supplier's GSTIN instead |
 | Name missing | Type the supplier's name |
 | Name too long | Use up to 100 characters |
@@ -436,41 +436,41 @@ The name shows in Status. The line shows when it's clicked. Figures, rates and r
 | Number too long | Use up to 16 characters |
 | Symbol in the number | Use only letters, digits, / and - |
 | Date missing, Date invalid | Type it as dd-mm-yyyy |
-| Date before GST | It can't be before 01-07-2017 |
-| Date in the future | Check it with the bill |
-| Date after the claim | Check the date, or leave the invoice out |
+| Date before GST | GST began on 01-07-2017 |
+| Date in the future | Correct it from the bill |
+| Date after the claim | Correct the date, or leave the invoice out |
 | HSN missing | Type it from the bill |
-| Choose the HSN | This supplier has more than one in the master |
+| Choose the HSN | Pick one. This supplier has several in the master |
 | HSN invalid | Type 4, 6 or 8 digits |
 | Rate missing | Type it from the bill |
 | CGST % and SGST % differ | Type the total rate from the bill |
-| Unusual rate 14.75% | It isn't a normal GST rate. Check the bill |
+| Unusual rate 14.75% | Check the bill, as this isn't a normal GST rate |
 | Category missing | Pick Inputs or Capital Goods |
-| Wrong category | Goods can't be Input Services, or SAC 99 is always Input Services |
-| Inputs or Capital Goods? | Tally says Fixed Asset, the master says Inputs |
+| Wrong category | Pick Input Services for a service, or Pick Inputs or Capital Goods for goods |
+| Inputs or Capital Goods? | Pick one. Tally says Fixed Asset, but the master says Inputs |
 | Value missing | Type it from the bill |
-| Tax is more than value | Check both with the bill |
-| Tax missing | Type it, or leave the invoice out |
+| Tax is more than value | Correct them from the bill |
+| Tax missing | Type the tax, or leave the invoice out |
 | IGST with CGST or SGST | Keep IGST, or CGST and SGST |
-| CGST and SGST differ | Both must be the same amount |
-| Tax doesn't match rate | 12% of the value is 5,784.00, but the tax is 8,676.00 |
+| CGST and SGST differ | Make both the same amount |
+| Tax doesn't match rate | At 12%, the tax should be 5,784.00, not 8,676.00 |
 | Cess missing | 2B has 500.00. Type it on the right item's row |
 | Amount invalid, with the column's name | Type numbers only |
 | Amount too long | Use up to 15 digits |
 | Minus amount | Remove the minus sign |
-| Total tax is wrong | The taxes add up to 8,676.00 |
-| 17(5) not answered | Is this ITC blocked? Pick an answer |
+| Total tax is wrong | It should be 8,676.00 |
+| 17(5) not answered | Pick whether this ITC is blocked |
 | Eligible for ITC missing | Pick Yes, No or Partially |
-| ITC availability unclear | 2B doesn't say Yes or No. Pick one |
-| Eligible for ITC is wrong | 17(5) is No, so this must be Yes. Or: 2B says ITC isn't available, so this must be No |
-| Eligible ITC missing | Type how much can be claimed |
-| Eligible ITC too high | It can't be more than 8,676.00 |
+| ITC availability unclear | Pick Yes or No, as 2B doesn't say |
+| Eligible for ITC is wrong | Pick Yes, as 17(5) is No. Or: Pick No, as 2B says ITC isn't available |
+| Eligible ITC missing | Type how much ITC can be claimed |
+| Eligible ITC too high | Type 8,676.00 or less. Or: Type 0, as it isn't eligible |
 | 2B period invalid | Type it as mm-yyyy |
-| Entered twice? | The register shows double the 2B amount |
+| Entered twice? | The register has double the 2B amount |
 | Doesn't add up to 2B | Value is 200.00 less. Tax is 36.00 less. For one row with 2B's amounts: Register's value is 200.00 less |
-| Not in 2B | Check the GSTIN and number, or remove the row |
-| Same invoice twice | It's also in row 40. Leave one out. For another claim: It's in the claim for February 2025. Leave it out |
-| Same note number | Row 40 has it too. Correct one, or leave it out |
+| Not in 2B | Correct the GSTIN and number, or remove the row |
+| Same invoice twice | Leave one out. Row 40 has it too. For another claim: Leave it out. It's in the February 2025 claim |
+| Same note number | Correct one, or leave it out. Row 40 has it too |
 | Duplicate row | Row 40 has the same HSN, rate and category |
 
 | Note | Line |
@@ -562,54 +562,54 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Any | Can't reach the tool | Check that its window is still open, then try again |
 | Any | Changed by someone else | See the new value, then change it again |
 | Any | Can't be done now | The claim has changed. Open it again |
-| Any | Not found | It may have been removed. Go back and open it again |
+| Any | Not found | Go back and open it again |
 | Any | Something went wrong | Your saved work is safe. Try again |
 | Any | File too big | Upload a file under 50 MB |
 | Clients | Name missing | Type the GST name |
 | Clients | GSTIN missing | Type all 15 characters |
 | Clients | GSTIN invalid | It must look like 32AAAAA0001A1Z5 |
-| Clients | GSTIN mistyped | Check it with the GST certificate |
+| Clients | GSTIN mistyped | Correct it from the GST certificate |
 | Clients | Already added | Open Sample Exports from the list |
-| Clients | Can't be added yet | Only monthly filers for now |
-| Master | Can't read the file | Upload an Excel file that isn't locked |
-| Master | Columns missing | HSN and Category are missing |
+| Clients | Can't be added yet | Only clients who file monthly can be added |
+| Master | Can't read the file | Upload an Excel file without a password |
+| Master | Columns missing | The file needs HSN and Category |
 | Master | GSTIN missing | Type the supplier's GSTIN |
-| Master | GSTIN invalid | Check it with the bill |
+| Master | GSTIN invalid | Correct it from the bill |
 | Master | Client's own GSTIN | Type the supplier's GSTIN instead |
 | Master | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
 | Master | Category missing | Pick Inputs or Capital Goods. For SAC 99: Pick Input Services |
-| Master | Wrong category | SAC 99 is always Input Services. For goods: Goods can't be Input Services |
-| Master | Two categories | This supplier and HSN is listed twice |
+| Master | Wrong category | Pick Input Services for a service, or Pick Inputs or Capital Goods for goods |
+| Master | Two categories | Keep one category for this supplier and HSN |
 | 17(5) list | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
 | 17(5) list | Answer missing | Pick No, Yes or Partially |
-| 17(5) list | Already in the list | Edit the other row instead |
+| 17(5) list | Already in the list | Edit the row that has this HSN |
 | Earlier claims | Month missing | Pick both months |
-| Earlier claims | Months are reversed | From must come before To |
-| Earlier claims | Before GST | It can't be before July 2017 |
+| Earlier claims | Months are reversed | The first month must come before the last |
+| Earlier claims | Before GST | GST began in July 2017 |
 | Earlier claims | Future month | This month hasn't come yet |
-| Earlier claims | Already claimed | In the claim for February 2025 |
-| New claim | Before GST | It can't be before July 2017 |
+| Earlier claims | Already claimed | Pick other months, or check the February 2025 claim |
+| New claim | Before GST | GST began in July 2017 |
 | New claim | Future month | This month hasn't come yet |
-| New claim | Already claimed | January 2025 is in the claim for November 2024 to January 2025 |
-| New claim | Too early | A later month is already filed |
-| New claim | Months not together | Claim April 2025 separately. Remove this 2B |
+| New claim | Already claimed | Remove this 2B, or check the November 2024 to January 2025 claim |
+| New claim | Too early | A later month is filed, so this one can't be claimed |
+| New claim | Months not together | Remove this 2B, and claim April 2025 separately |
 | New claim | Due date missing | Type the 3B due date |
-| New claim | Time limit over | More than 2 years from the 3B due date |
-| New claim | Can't read the file | Upload an Excel file that isn't locked |
+| New claim | Time limit over | It's more than 2 years since the 3B due date |
+| New claim | Can't read the file | Upload an Excel file without a password |
 | New claim | Not a 2B or a register | Upload the 2B or the purchase register |
-| New claim | Sheet missing, Columns missing | B2B sheet is missing. Upload the full file |
-| New claim | 2B missing | Upload March 2025 |
-| New claim | Uploaded twice (2B) | Remove one March 2025 file |
+| New claim | Sheet missing, Columns missing | Upload the full file. This one has no B2B sheet. For columns: The file needs GSTIN |
+| New claim | 2B missing | Upload the 2B of March 2025 |
+| New claim | Uploaded twice (2B) | Remove one of the March 2025 files |
 | New claim | Can't tell the month | Upload the 2B as downloaded from the portal |
 | New claim | Can't tell the GSTIN | Upload the 2B as downloaded from the portal |
-| New claim | Another GSTIN | This 2B is for 29AAAAA0002A1Z5. Upload this client's |
-| New claim | Wrong month | It has a bill dated 05-04-2025, after March 2025 |
+| New claim | Another GSTIN | Upload this client's 2B. This one is for 29AAAAA0002A1Z5 |
+| New claim | Wrong month | Upload the right 2B. This one has a bill of 05-04-2025 |
 | New claim | Final 2B not ticked | Tick it, or upload the final 2B |
-| New claim | Uploaded twice (register) | Remove one, or its items will double |
+| New claim | Uploaded twice (register) | Remove one, so its items don't double |
 | New claim | Client not ticked | Tick it, or remove the register |
-| Export | Errors still open | Go back to Review and correct 3 rows |
+| Export | Errors still open | Correct 3 rows in Review |
 | Export | Nothing to export | Every invoice was left out. If there were none: The 2B has no invoices |
-| Export | Reversals missing | Type them as in GSTR-3B, or 0 if there are none |
+| Export | Reversals missing | Type all eight amounts, or click No reversals |
 | Export | Reversal invalid | Type an amount, such as 1500.00 |
 
 ---

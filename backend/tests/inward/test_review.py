@@ -228,11 +228,11 @@ def test_next_month_uses_the_saved_answers(review, session, store, client):
 def test_correcting_a_repeated_number_clears_both(review):
     review.type("BP/1", "number", "bp/2")
     [first, second] = [r for r in review.page().rows if r.invoice.number.upper() == "BP/2"]
-    assert first.errors[-1]["line"] == "It's also in row 7. Leave one out"
-    assert second.errors[-1]["line"] == "It's also in row 6. Leave one out"
+    assert first.errors[-1]["line"] == "Leave one out. Row 7 has it too"
+    assert second.errors[-1]["line"] == "Leave one out. Row 6 has it too"
     # The row number follows when rows are added above
     review.add_row("NS/2207")
-    assert review.row("BP/2").errors[-1]["line"] == "It's also in row 7. Leave one out"
+    assert review.row("BP/2").errors[-1]["line"] == "Leave one out. Row 7 has it too"
     review.type("bp/2", "number", "BP/1")
     for number in ("BP/1", "BP/2"):
         assert "Same invoice twice" not in review.errors(number)
@@ -251,7 +251,7 @@ def test_the_same_invoice_in_another_claim(session, store, client):
     invoices = [replace(one, date="10/02/2025") for one in (INVOICES[0], BOXES)]
     february = Review(session, store, client, Month(2025, 2), invoices)
     march = Review(session, store, client)
-    line = "It's in the claim for February 2025. Leave it out"
+    line = "Leave it out. It's in the February 2025 claim"
     assert march.row("NS/2207").errors[-1]["line"] == line
     february.leave_out("NS/2207")
     open_review(session, client, march.claim.id)

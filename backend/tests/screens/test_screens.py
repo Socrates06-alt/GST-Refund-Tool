@@ -36,7 +36,7 @@ def test_a_full_claim(screen):
     screen.title("Export March 2025")
     screen.sees("Equals 2B")
     screen.button("Create JSON").click()
-    screen.sees("Type them as in GSTR-3B, or 0 if there are none")
+    screen.sees("Type all eight amounts, or click No reversals")
     screen.button("No reversals").click()
     screen.page.get_by_label("Others, Cess").fill("150.5")
     with screen.page.expect_download() as download:
@@ -66,7 +66,7 @@ def test_adding_a_client(screen):
     screen.page.get_by_label("GSTIN", exact=True).fill(samples.OTHER_CLIENT)
     screen.pick(screen.page.get_by_label("Files returns"), "Quarterly")
     screen.button("Save").click()
-    screen.sees("Only monthly filers for now")
+    screen.sees("Only clients who file monthly can be added")
     screen.pick(screen.page.get_by_label("Files returns"), "Monthly")
     screen.button("Save").click()
     screen.message("Maple Bag Makers added")
@@ -80,14 +80,14 @@ def test_the_master(screen):
     screen.pick_file("Upload master", "m.xlsx", MASTER)
     expect(screen.button("Master 3")).to_be_visible()
     screen.pick_file("Upload master", "m.xlsx", b"not Excel")
-    screen.message("Can't read the file. Upload an Excel file that isn't locked")
+    screen.message("Can't read the file. Upload an Excel file without a password")
 
     screen.button("Add row").click()
     cell = screen.page.get_by_label
     cell("Supplier GSTIN, row 1").fill(samples.BLUEFERN[1])
     cell("HSN, row 1").fill("48 19")  # typed at once, without waiting for the answer
     screen.pick(cell("Category, row 1"), "Input Services")
-    screen.sees("Goods can't be Input Services")
+    screen.sees("Pick Inputs or Capital Goods for goods")
     expect(cell("HSN, row 1")).to_have_value("4819")
     screen.pick(cell("Category, row 1"), "Inputs")
     expect(screen.page.locator("tbody .pill.red")).to_have_count(0)
@@ -122,7 +122,7 @@ def test_earlier_claims_and_months(screen):
     screen.button("Add earlier claim").click()
     screen.pick(screen.page.get_by_label("From month"), "February 2025")
     screen.pick(screen.page.get_by_label("To month"), "January 2025")
-    screen.sees("From must come before To")
+    screen.sees("The first month must come before the last")
     screen.pick(screen.page.get_by_label("From month"), "December 2024")
     screen.message("Earlier claim saved")
     screen.sees("Claimed earlier")
@@ -131,15 +131,15 @@ def test_earlier_claims_and_months(screen):
     screen.start_claim()
     expect(screen.button("Continue to review")).to_be_disabled()
     screen.pick_file("Choose files", "jan.xlsx", month_2b("January"))
-    screen.sees("January 2025 is in the claim for December 2024 to January 2025")
+    screen.sees("Remove this 2B, or check the December 2024 to January 2025 claim")
     screen.pick_file("Replace", "nov.xlsx", month_2b("November"))
-    screen.sees("A later month is already filed")
+    screen.sees("A later month is filed, so this one can't be claimed")
     screen.title("New claim")
     screen.pick_file("Replace", "feb.xlsx", month_2b("February"))
     screen.title("February 2025")
     screen.pick_file("Choose files", "apr.xlsx", month_2b("April", "2025-26"))
     screen.title("February 2025 to April 2025")
-    screen.sees("Upload March 2025")
+    screen.sees("Upload the 2B of March 2025")
     screen.pick_file("Choose file", "mar.xlsx", month_2b("March"))
     expect(screen.page.get_by_text("2B missing")).to_have_count(0)
 
@@ -147,7 +147,7 @@ def test_earlier_claims_and_months(screen):
     screen.button("Change due date").click()
     due = screen.page.get_by_label("3B due date of February 2025")
     for typed, error in (
-        ("20-03-2023", "More than 2 years from the 3B due date"),
+        ("20-03-2023", "It's more than 2 years since the 3B due date"),
         ("soon", "Type the 3B due date"),
     ):
         due.fill(typed)
@@ -176,7 +176,7 @@ def test_the_files(screen):
     screen.add_client()
     screen.start_claim()
     screen.pick_file("Choose files", "wrong.xlsx", b"not Excel")
-    screen.sees("Upload an Excel file that isn't locked")
+    screen.sees("Upload an Excel file without a password")
     screen.pick_file("Replace", "master.xlsx", MASTER)
     screen.sees("Upload the 2B or the purchase register")
     screen.pick_file("Replace", "march.xlsx", TWO_B)
@@ -188,7 +188,7 @@ def test_the_files(screen):
     register = samples.to_bytes(samples.register(SAMPLE.items))
     for _ in range(2):
         screen.pick_file("Choose files", "r.xlsx", register)
-    screen.sees("Remove one, or its items will double")
+    screen.sees("Remove one, so its items don't double")
     screen.button("Remove r.xlsx").last.click()
     expect(screen.page.get_by_text("Uploaded twice")).to_have_count(0)
 

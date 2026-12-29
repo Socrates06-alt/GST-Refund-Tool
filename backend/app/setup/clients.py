@@ -15,7 +15,7 @@ from app.storage.tables import Claim, ClaimMonth, Client, Filing
 _GSTIN_FINDINGS = {
     Problem.MISSING: Finding("GSTIN missing", "Type all 15 characters", "gstin"),
     Problem.INVALID: Finding("GSTIN invalid", "It must look like 32AAAAA0001A1Z5", "gstin"),
-    Problem.MISTYPED: Finding("GSTIN mistyped", "Check it with the GST certificate", "gstin"),
+    Problem.MISTYPED: Finding("GSTIN mistyped", "Correct it from the GST certificate", "gstin"),
 }
 
 
@@ -26,7 +26,9 @@ def check_client(name: str, gstin: str, filing: Filing) -> list[Finding]:
     if problem := check_gstin(gstin):
         findings.append(_GSTIN_FINDINGS[problem])
     if filing is not Filing.MONTHLY:
-        findings.append(Finding("Can't be added yet", "Only monthly filers for now", "filing"))
+        findings.append(
+            Finding("Can't be added yet", "Only clients who file monthly can be added", "filing")
+        )
     return findings
 
 

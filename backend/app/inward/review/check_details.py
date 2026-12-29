@@ -66,11 +66,11 @@ def _date(invoice: SheetInvoice, context: Context) -> Mark | None:
         name = "Date invalid" if "date" in invoice.unreadable else "Date missing"
         return Mark(name, "Type it as dd-mm-yyyy", "date")
     if date < GST_START:
-        return Mark("Date before GST", f"It can't be before {write_date(GST_START)}", "date")
+        return Mark("Date before GST", f"GST began on {write_date(GST_START)}", "date")
     if date > context.today:
-        return Mark("Date in the future", "Check it with the bill", "date")
+        return Mark("Date in the future", "Correct it from the bill", "date")
     if date > context.last_month.last_day:
-        line = "Check the date, or leave the invoice out"
+        line = "Correct the date, or leave the invoice out"
         return Mark("Date after the claim", line, "date")
     return None
 

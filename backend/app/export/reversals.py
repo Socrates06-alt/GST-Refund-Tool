@@ -44,7 +44,7 @@ def read_reversals(typed: Mapping[str, object]) -> Reversals:
             findings.append(Finding("Reversal invalid", "Type an amount, such as 1500.00", field))
             continue
         if amount is None:
-            line = "Type them as in GSTR-3B, or 0 if there are none"
+            line = "Type all eight amounts, or click No reversals"
             findings.append(Finding("Reversals missing", line, field))
         elif abs(amount) >= Decimal(10) ** MAX_DIGITS:
             findings.append(Finding("Reversal invalid", f"Use up to {MAX_DIGITS} digits", field))

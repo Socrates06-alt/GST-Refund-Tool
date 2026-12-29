@@ -147,7 +147,7 @@ def test_the_master(browser):
     assert len(left) == 3
     wrong = {"file": ("m.xlsx", b"not Excel")}
     assert browser.errors("POST", f"{master}/file", files=wrong) == [
-        ("Can't read the file", "Upload an Excel file that isn't locked")
+        ("Can't read the file", "Upload an Excel file without a password")
     ]
 
 
@@ -182,7 +182,7 @@ def test_earlier_claims_and_statuses(browser):
     assert changed["title"] == "January 2025"
     assert browser.errors("POST", f"{claims}/earlier", json=months)[0] == (
         "Already claimed",
-        "In the claim for January 2025",
+        "Pick other months, or check the January 2025 claim",
     )
     assert browser.errors("POST", f"{claims}/earlier", json={})[0][0] == "Month missing"
     version = {"seen": browser.ask("GET", claims)[0]["version"]}
@@ -315,4 +315,4 @@ def test_an_error_found_while_making_the_json(browser, claim):
     wanted = {"seen": 1, "reversals": dict.fromkeys(FIELDS, "0")}
     job = browser.job(claim, "POST", "/export/files", json=wanted)
     assert job["status"] == "Failed"
-    assert job["errors"][0]["line"] == "Go back to Review and correct 5 rows"
+    assert job["errors"][0]["line"] == "Correct 5 rows in Review"

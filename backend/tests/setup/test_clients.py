@@ -27,9 +27,12 @@ def test_a_good_client_is_cleaned_and_added(session):
         ({"gstin": "32AAA"}, ("GSTIN invalid", "It must look like 32AAAAA0001A1Z5")),
         (
             {"gstin": CLIENT[:14] + ("0" if CLIENT[14] != "0" else "1")},
-            ("GSTIN mistyped", "Check it with the GST certificate"),
+            ("GSTIN mistyped", "Correct it from the GST certificate"),
         ),
-        ({"filing": Filing.QUARTERLY}, ("Can't be added yet", "Only monthly filers for now")),
+        (
+            {"filing": Filing.QUARTERLY},
+            ("Can't be added yet", "Only clients who file monthly can be added"),
+        ),
     ],
 )
 def test_errors(session, given, expected):

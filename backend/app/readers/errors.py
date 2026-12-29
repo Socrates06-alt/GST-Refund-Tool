@@ -14,7 +14,7 @@ class FileError(Exception):
 
 
 def cannot_read() -> FileError:
-    return FileError("Can't read the file", "Upload an Excel file that isn't locked")
+    return FileError("Can't read the file", "Upload an Excel file without a password")
 
 
 def unknown_file() -> FileError:
@@ -22,13 +22,13 @@ def unknown_file() -> FileError:
 
 
 def sheet_missing(sheet: str) -> FileError:
-    return FileError("Sheet missing", f"{sheet} sheet is missing. Upload the full file")
+    return FileError("Sheet missing", f"Upload the full file. This one has no {sheet} sheet")
 
 
 def columns_missing(columns: Sequence[str]) -> FileError:
     *others, last = columns
     names = f"{', '.join(others)} and {last}" if others else last
-    return FileError("Columns missing", f"{names} {'are' if others else 'is'} missing")
+    return FileError("Columns missing", f"The file needs {names}")
 
 
 def month_unknown() -> FileError:

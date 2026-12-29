@@ -107,7 +107,7 @@ def _check_once_more(session: Session, client: Client, claim: Claim, today: date
     counts = count_rows(session, claim)
     if wrong := counts[Filter.ERRORS]:
         rows = "1 row" if wrong == 1 else f"{wrong} rows"
-        raise Refused(Finding("Errors still open", f"Go back to Review and correct {rows}"))
+        raise Refused(Finding("Errors still open", f"Correct {rows} in Review"))
     if not counts[Filter.READY]:
         line = "Every invoice was left out" if counts[Filter.ALL] else "The 2B has no invoices"
         raise Refused(Finding("Nothing to export", line))

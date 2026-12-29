@@ -65,7 +65,7 @@ def test_a_month_that_cannot_be_claimed():
     # Nothing can be claimed across it. The claim stays with the months it had
     assert months(february, april, closed=[MAR]) == [FEB]
     assert months(february, april, before=[APR], closed=[MAR]) == [APR]
-    line = "Claim April 2025 separately. Remove this 2B"
+    line = "Remove this 2B, and claim April 2025 separately"
     assert check(february, april, months=(FEB,), closed=[MAR]) == [(3, "Months not together", line)]
 
 
@@ -80,7 +80,7 @@ def test_each_month_has_its_own_time_limit():
     files = two_b(), two_b(2, month=APR)
     late = {MAR: date(2023, 5, 20), APR: None}
     assert check(*files, months=(MAR, APR), due_dates=late) == [
-        (MAR, "Time limit over", "More than 2 years from the 3B due date"),
+        (MAR, "Time limit over", "It's more than 2 years since the 3B due date"),
         (APR, "Due date missing", "Type the 3B due date"),
     ]
 
@@ -90,17 +90,17 @@ def test_ready_with_or_without_a_register():
 
 
 def test_2b_missing():
-    assert check() == [(MAR, "2B missing", "Upload March 2025")]
-    assert check(two_b(), months=(MAR, APR)) == [(APR, "2B missing", "Upload April 2025")]
+    assert check() == [(MAR, "2B missing", "Upload the 2B of March 2025")]
+    assert check(two_b(), months=(MAR, APR)) == [(APR, "2B missing", "Upload the 2B of April 2025")]
 
 
 def test_another_gstin():
-    line = f"This 2B is for {OTHER_CLIENT}. Upload this client's"
+    line = f"Upload this client's 2B. This one is for {OTHER_CLIENT}"
     assert check(two_b(gstin=OTHER_CLIENT)) == [(1, "Another GSTIN", line)]
 
 
 def test_a_later_document_means_the_wrong_month():
-    line = "It has a bill dated 01-04-2025, after March 2025"
+    line = "Upload the right 2B. This one has a bill of 01-04-2025"
     assert check(two_b(latest=date(2025, 4, 1))) == [(1, "Wrong month", line)]
 
 
@@ -110,7 +110,7 @@ def test_an_earlier_document_is_fine():
 
 def test_several_files_for_one_month():
     assert check(two_b(), two_b(2, documents=[B])) == []
-    line = "Remove one March 2025 file"
+    line = "Remove one of the March 2025 files"
     assert check(two_b(), two_b(2, documents=[A, B])) == [(2, "Uploaded twice", line)]
 
 
@@ -127,7 +127,7 @@ def test_final_2b_tick(month, asked):
 
 
 def test_register_uploaded_twice():
-    line = "Remove one, or its items will double"
+    line = "Remove one, so its items don't double"
     found = check(two_b(), register(), register(6), register(7, "another"))
     assert found == [(6, "Uploaded twice", line)]
 

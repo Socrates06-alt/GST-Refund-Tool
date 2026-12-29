@@ -53,7 +53,7 @@ def _hsn(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:
         return Mark(finding.name, finding.line, "hsn")
     known = context.master.hsns(invoice.gstin)
     if len(known) > 1:
-        line = "This supplier has more than one in the master"
+        line = "Pick one. This supplier has several in the master"
         return Mark("Choose the HSN", line, "hsn", options=tuple(known))
     return Mark("HSN missing", FROM_BILL, "hsn", options=tuple(known))
 
@@ -74,7 +74,7 @@ def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
         return None
     name, line = (
         f"Unusual rate {write_rate(row.rate)}%",
-        "It isn't a normal GST rate. Check the bill",
+        "Check the bill, as this isn't a normal GST rate",
     )
     mixed = len(invoice.rows) == 1 and row.sources.get("rate") == Source.CALCULATED
     return Mark(name, line, "rate", choices=(Choice.ADD_ROW,) if mixed else ())
@@ -83,7 +83,7 @@ def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
 def _category(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:
     in_master = context.master.category(invoice.gstin, row.hsn)
     if not row.category and row.fixed_asset and in_master == Category.INPUTS:
-        line = "Tally says Fixed Asset, the master says Inputs"
+        line = "Pick one. Tally says Fixed Asset, but the master says Inputs"
         return Mark("Inputs or Capital Goods?", line, "category")
     finding = category_finding(row.category, row.hsn)
     return finding and Mark(finding.name, finding.line, finding.field)
@@ -114,7 +114,7 @@ def _value_and_taxes(row: SheetRow, unclear: set[str], *, rate_is_right: bool) -
         return [Mark("Value missing", FROM_BILL, "value")]
     if row.igst and (row.cgst or row.sgst):
         return [Mark("IGST with CGST or SGST", "Keep IGST, or CGST and SGST", "igst")]
-    line = "Type it, or leave the invoice out"
+    line = "Type the tax, or leave the invoice out"
     if not tax_of(row):
         return [Mark("Tax missing", line, "igst")]
     if not row.igst and not (row.cgst and row.sgst):
@@ -122,14 +122,12 @@ def _value_and_taxes(row: SheetRow, unclear: set[str], *, rate_is_right: bool) -
 
     tax, found, first_tax = tax_of(row), [], "igst" if row.igst else "cgst"
     if tax > row.value:  # to the paisa, as in the utility
-        found.append(Mark("Tax is more than value", "Check both with the bill", "value"))
+        found.append(Mark("Tax is more than value", "Correct them from the bill", "value"))
     if not agree(row.cgst or 0, row.sgst or 0):
-        found.append(Mark("CGST and SGST differ", "Both must be the same amount", "cgst"))
+        found.append(Mark("CGST and SGST differ", "Make both the same amount", "cgst"))
     elif rate_is_right and not agree(tax_at(row.value, row.rate), tax):
         at_rate = write_amount(tax_at(row.value, row.rate))
-        line = (
-            f"{write_rate(row.rate)}% of the value is {at_rate}, but the tax is {write_amount(tax)}"
-        )
+        line = f"At {write_rate(row.rate)}%, the tax should be {at_rate}, not {write_amount(tax)}"
         found.append(Mark("Tax doesn't match rate", line, first_tax))
     return found
 
@@ -140,33 +138,35 @@ def _total(row: SheetRow, unclear: set[str]) -> Mark | None:
     total = add_up(tax_of(row), row.cess)
     if add_up(row.total_tax) == total:
         return None
-    return Mark("Total tax is wrong", f"The taxes add up to {write_amount(total)}", "total_tax")
+    return Mark("Total tax is wrong", f"It should be {write_amount(total)}", "total_tax")
 
 
 def _eligibility(invoice: SheetInvoice, row: SheetRow, unclear: set[str]) -> list[Mark]:
     two_b, found = invoice.two_b, []
     if not row.blocked:
-        found.append(Mark("17(5) not answered", "Is this ITC blocked? Pick an answer", "blocked"))
+        found.append(Mark("17(5) not answered", "Pick whether this ITC is blocked", "blocked"))
     answer = BlockedAnswer(row.blocked) if row.blocked else None
     expected = expected_eligible(two_b, answer)
     if not row.eligible:
         if answer is None:
             return found  # it follows the answer
         if two_b.document.itc_available is None:
-            line = "2B doesn't say Yes or No. Pick one"
+            line = "Pick Yes or No, as 2B doesn't say"
             return [*found, Mark("ITC availability unclear", line, "eligible")]
         return [*found, Mark("Eligible for ITC missing", "Pick Yes, No or Partially", "eligible")]
     if expected.answers and row.eligible not in expected.answers:
-        line = f"{expected.reason}, so this must be {expected.answers[0]}"
+        line = f"Pick {expected.answers[0]}, as {expected.reason}"
         found.append(Mark("Eligible for ITC is wrong", line, "eligible"))
 
     if unclear & {"eligible_itc", "total_tax"}:
         return found
     if row.eligible_itc is None:
-        found.append(Mark("Eligible ITC missing", "Type how much can be claimed", "eligible_itc"))
+        found.append(
+            Mark("Eligible ITC missing", "Type how much ITC can be claimed", "eligible_itc")
+        )
     else:
         most = add_up(None if row.eligible == NO else row.total_tax)
         if row.eligible_itc > most:  # to the paisa, as in the utility
-            line = f"It can't be more than {write_amount(most)}"
+            line = f"Type {write_amount(most)} or less" if most else "Type 0, as it isn't eligible"
             found.append(Mark("Eligible ITC too high", line, "eligible_itc"))
     return found

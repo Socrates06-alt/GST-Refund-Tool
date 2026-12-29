@@ -103,7 +103,7 @@ def check_upload(
     if registers and not register_ticked:
         line = "Tick it, or remove the register"
         ticks[FileKind.REGISTER] = Finding("Client not ticked", line)
-    missing = {month: Finding("2B missing", f"Upload {month}") for month in absent}
+    missing = {month: Finding("2B missing", f"Upload the 2B of {month}") for month in absent}
     late = {
         month: finding
         for month, due_date in due_dates.items()
@@ -116,14 +116,14 @@ def _check_2b(
     file: UploadedFile, months: Sequence[Month], client_gstin: str, why_closed: WhyClosed
 ) -> Finding | None:
     if file.gstin != client_gstin:
-        line = f"This 2B is for {file.gstin}. Upload this client's"
+        line = f"Upload this client's 2B. This one is for {file.gstin}"
         return Finding("Another GSTIN", line)
     if finding := why_closed(file.month):
         return finding
     if file.month not in months:
-        return Finding("Months not together", f"Claim {file.month} separately. Remove this 2B")
+        return Finding("Months not together", f"Remove this 2B, and claim {file.month} separately")
     if file.latest_date and file.latest_date > file.month.last_day:
-        line = f"It has a bill dated {write_date(file.latest_date)}, after {file.month}"
+        line = f"Upload the right 2B. This one has a bill of {write_date(file.latest_date)}"
         return Finding("Wrong month", line)
     return None
 
@@ -138,7 +138,7 @@ def _find_repeats(
             continue
         seen = earlier.setdefault(file.month, set())
         if seen & file.documents:
-            found[file.id] = Finding("Uploaded twice", f"Remove one {file.month} file")
+            found[file.id] = Finding("Uploaded twice", f"Remove one of the {file.month} files")
         else:
             seen.update(file.documents)
 
@@ -147,6 +147,6 @@ def _find_repeats(
         if file.id in found:
             continue
         if file.fingerprint in fingerprints:
-            line = "Remove one, or its items will double"
+            line = "Remove one, so its items don't double"
             found[file.id] = Finding("Uploaded twice", line)
         fingerprints.add(file.fingerprint)

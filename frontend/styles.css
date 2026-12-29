@@ -81,6 +81,7 @@ h2 { margin: 0; font: var(--heading); }
 .soft { color: var(--body); }
 .small { font: var(--small); }
 .line { font: var(--caption); color: var(--charcoal); }
+.line.red, .empty.wrong, .empty.wrong strong { color: var(--red); }
 .right, .t .right { text-align: right; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -121,9 +122,8 @@ h2 { margin: 0; font: var(--heading); }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-top: 8px; cursor: pointer; }
 .tick input { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1px solid var(--mute); border-radius: var(--full); background: center / 12px no-repeat; cursor: inherit; }
 .tick input:checked { border-color: var(--ink); background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l2.7 2.7L10 3.5'/%3E%3C/svg%3E"); }
-.error { margin-top: 8px; font: var(--small); }
-.error b { font-weight: 500; color: var(--red); }
-.error .line { font: inherit; }
+.error { margin-top: 8px; font: var(--small); color: var(--red); }
+.error b { font-weight: 500; }
 
 .dot { flex: none; width: 8px; height: 8px; border-radius: var(--full); background: var(--mute); }
 .dot.red { background: var(--red-dot); }
@@ -191,6 +191,7 @@ button.pill { height: 32px; }
 .pop button:hover, .pop button:focus { background: #f2f2f2; outline: 0; }
 .pop button strong { display: block; font: var(--small-strong); }
 .pop button small { display: block; font: var(--caption); color: var(--charcoal); }
+.pop button.red, .pop button.red small { color: var(--red); }
 .pop.choices { width: max-content; }
 .pop.choices button { justify-content: space-between; white-space: nowrap; }
 

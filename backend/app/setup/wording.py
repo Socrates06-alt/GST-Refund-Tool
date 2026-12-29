@@ -12,7 +12,7 @@ def gstin_finding(gstin: str, client_gstin: str) -> Finding | None:
     if problem is Problem.MISSING:
         return Finding("GSTIN missing", "Type the supplier's GSTIN", "gstin")
     if problem:
-        return Finding("GSTIN invalid", "Check it with the bill", "gstin")
+        return Finding("GSTIN invalid", "Correct it from the bill", "gstin")
     if gstin == client_gstin:
         return Finding("Client's own GSTIN", "Type the supplier's GSTIN instead", "gstin")
     return None
@@ -33,6 +33,10 @@ def category_finding(category: str, hsn: str) -> Finding | None:
         line = "Pick Input Services" if service else "Pick Inputs or Capital Goods"
         return Finding("Category missing", line, "category")
     if not category_fits(known, hsn):
-        line = "SAC 99 is always Input Services" if service else "Goods can't be Input Services"
+        line = (
+            "Pick Input Services for a service"
+            if service
+            else "Pick Inputs or Capital Goods for goods"
+        )
         return Finding("Wrong category", line, "category")
     return None
