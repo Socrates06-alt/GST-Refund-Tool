@@ -15,11 +15,13 @@ const CHOICES = {
 
 export function itemsOf(row, act) {
   const choices = (names) => names.map((name) => ({ text: name, go: () => { act.close(); CHOICES[name](row, act, name); } }));
-  const marks = (list, dot) => list.flatMap(({ field, options, choices: names, ...mark }) => [
-    { ...explained(mark), dot, go: () => (field ? act.goTo(field) : act.close()) },
-    ...options.map((option) => ({ text: `Use ${option}`, go: () => { act.close(); act.type(field, option); } })),
-    ...choices(names),
-  ]);
-  if (row.left_out) return choices(row.choices);
-  return [...marks(row.errors, "red"), ...marks(row.notes, "grey"), ...choices(row.choices)];
+  const marks = (list, dot) => list.map(({ field, options, choices: names, ...mark }) => ({
+    ...explained(mark), dot, go: () => (field ? act.goTo(field) : act.close()),
+    picks: [
+      ...options.map(({ value, category }) => ({ text: value, sub: category, go: () => { act.close(); act.type(field, value); } })),
+      ...choices(names),
+    ],
+  }));
+  const ofRow = { picks: choices(row.choices) };
+  return row.left_out ? [ofRow] : [...marks(row.errors, "red"), ...marks(row.notes, "grey"), ofRow];
 }

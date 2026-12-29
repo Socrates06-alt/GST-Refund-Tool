@@ -31,6 +31,11 @@ class ColumnShape(BaseModel):
     of_invoice: bool  # the same on every row of the invoice
 
 
+class OptionShape(BaseModel):
+    value: str
+    category: str
+
+
 class MarkShape(BaseModel):
     """An error or a grey note."""
 
@@ -39,7 +44,7 @@ class MarkShape(BaseModel):
     why: str  # what it means
     field: str = ""
     choices: list[Choice] = []
-    options: list[str] = []
+    options: list[OptionShape] = []
 
 
 class RowShape(BaseModel):

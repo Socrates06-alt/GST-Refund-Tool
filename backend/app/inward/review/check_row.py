@@ -12,7 +12,7 @@ from app.core.source import Source
 from app.inward.eligibility import NO, PARTIALLY, expected_eligible
 from app.inward.review.columns import AMOUNTS, COLUMNS
 from app.inward.review.context import Context
-from app.inward.review.marks import Choice, Mark
+from app.inward.review.marks import Choice, Mark, Option
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.lists.blocked_credit import BlockedAnswer
 from app.lists.gst_rates import RateAnswer, judge_rate
@@ -51,16 +51,19 @@ def _hsn(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:
         return None
     if row.hsn:
         return Mark(finding.name, finding.line, "hsn")
-    known = context.master.hsns(invoice.gstin)
+    known = tuple(
+        Option(hsn, context.master.category(invoice.gstin, hsn))
+        for hsn in context.master.hsns(invoice.gstin)
+    )
     if len(known) > 1:
         why = (
             "The tool couldn't get this item's HSN from the register. The master has "
             f"{len(known)} HSNs for this supplier, so it can't tell which one is right."
         )
         line = "Pick the one on the bill, or type another"
-        return Mark("Choose the HSN", line, "hsn", why, options=tuple(known))
+        return Mark("Choose the HSN", line, "hsn", why, options=known)
     why = "The tool looked for this item's HSN in the register and the master, and found none."
-    return Mark("HSN missing", FROM_BILL, "hsn", "" if known else why, options=tuple(known))
+    return Mark("HSN missing", FROM_BILL, "hsn", "" if known else why, options=known)
 
 
 def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:

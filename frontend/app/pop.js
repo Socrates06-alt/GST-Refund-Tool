@@ -108,7 +108,8 @@ function inView(anchor) {
 }
 
 /**
- * A list. Each item: { text, sub, then, dot, count, picked, go }. With `choices` it's the list of a dropdown,
+ * A list. Each item: { text, sub, then, dot, count, picked, go, picks }. `picks` are small buttons below it,
+ * each { text, sub, go }, and an item can have only those. With `choices` it's the list of a dropdown,
  * or with "several" one to tick many in. */
 export function Pop({ title, label = title, anchor, items, choices, beside, hover, onClose }) {
   const list = useRef();
@@ -127,8 +128,8 @@ export function Pop({ title, label = title, anchor, items, choices, beside, hove
     const at = on < 0 ? all.findIndex((one) => one.ariaSelected === "true") : on;
     let next;
     if (key === "Tab") { onClose(); anchor.focus(); }
-    else if (key === "ArrowDown") next = all[(at + 1) % all.length];
-    else if (key === "ArrowUp") next = all.at(Math.max(at, 0) - 1);
+    else if (key === "ArrowDown" || key === "ArrowRight") next = all[(at + 1) % all.length];
+    else if (key === "ArrowUp" || key === "ArrowLeft") next = all.at(Math.max(at, 0) - 1);
     else if (key === "Home") next = all[0];
     else if (key === "End") next = all.at(-1);
     else if (choices && key.length === 1 && key !== " ") {
@@ -143,11 +144,13 @@ export function Pop({ title, label = title, anchor, items, choices, beside, hove
   return html`
     <${Float} box=${list} kind=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
       minWidth=${choices ? `${anchor.offsetWidth}px` : null} several=${choices === "several" || null} beside=${beside} hover=${hover} onKeys=${keys} onClose=${onClose}>
-      ${title && html`<div>${title}</div>`}
-      ${items.map(({ text, sub, then, dot, count, picked, go }) => html`
-        <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
+      ${title && html`<div class="title">${title}</div>`}
+      ${items.map(({ text, sub, then, dot, count, picked, go, picks }) => html`
+        ${text && html`<button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
           ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
           ${choices ? html`<span class="grow">${text}</span>${count && html`<span class="soft">${count}</span>`}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
-        </button>`)}
+        </button>`}
+        ${picks?.length > 0 && html`<div class=${`picks${text ? "" : " of-row"}`}>${picks.map((one) => html`
+          <button type="button" class="b" onClick=${one.go}>${one.text}${one.sub && html`<span class="soft">${one.sub}</span>`}</button>`)}</div>`}`)}
     <//>`;
 }

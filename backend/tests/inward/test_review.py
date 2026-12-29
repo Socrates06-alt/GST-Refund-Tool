@@ -311,7 +311,13 @@ def test_a_new_hsn_may_give_other_rows_a_choice(review):
         review.type(number, "hsn", hsn)
         review.type(number, "category", "Inputs")
     assert review.errors("BP/2")[0] == "Choose the HSN"
-    assert review.row("BP/2").errors[0]["options"] == ["4819", "4820"]
+    assert review.row("BP/2").errors[0]["options"] == [
+        {"value": "4819", "category": "Inputs"},
+        {"value": "4820", "category": "Inputs"},
+    ]
+    review.type("BP/1", "category", "Capital Goods")  # one row can differ from the master
+    assert review.row("BP/2").errors[0]["options"][0]["category"] == "Inputs"
+    review.undo()
     review.undo()
     assert review.errors("BP/2")[0] == "HSN missing"
 
@@ -421,7 +427,9 @@ def test_undo_of_a_new_supplier_in_the_master(review):
     before = review.everything()
     result = review.type("BP/1", "gstin", HARBOUR[1])
     assert result.saved_in == ["master"]
-    assert review.row("HF-118").errors[0]["options"] == ["996511"]
+    assert review.row("HF-118").errors[0]["options"] == [
+        {"value": "996511", "category": "Input Services"}
+    ]
     review.undo()
     assert review.everything() == before
 

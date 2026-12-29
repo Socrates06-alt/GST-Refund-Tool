@@ -333,7 +333,7 @@ def test_the_status_list(screen):
     # Grey only under the mouse, or with the arrow keys
     screen.page.mouse.move(700, 60)
     screen.status("BP/2").click()
-    pop, items = screen.page.locator(".pop"), screen.page.locator(".pop button")
+    pop, items = screen.page.locator(".pop"), screen.page.locator(".pop > button")
     clear, grey = "rgba(0, 0, 0, 0)", "rgb(242, 242, 242)"
     for n in range(items.count()):
         expect(items.nth(n)).to_have_css("background-color", clear)
@@ -342,6 +342,31 @@ def test_the_status_list(screen):
     expect(items.nth(0)).to_have_css("background-color", clear)
     screen.status("BP/2").click()  # a second click closes it
     expect(pop).to_have_count(0)
+
+
+def test_picking_an_hsn(screen):
+    """The HSNs in the master are buttons in line with the error's own text."""
+    screen.to_review()
+    for number, hsn, category in (("BP/1", "4819", "Inputs"), ("BP/3", "4820", "Capital Goods")):
+        screen.type(number, "HSN/SAC", hsn)
+        screen.type(number, "Category", category)
+        expect(screen.status(number)).not_to_contain_text("missing")
+    screen.status("BP/2").click()
+    error = screen.page.locator(".pop > button").filter(has_text="Choose the HSN")
+    picks = screen.page.locator(".pop > button:has-text('Choose the HSN') + .picks button")
+    expect(picks).to_have_text(["4819Inputs", "4820Capital Goods"])
+    first, second = picks.nth(0).bounding_box(), picks.nth(1).bounding_box()
+    assert first["x"] == error.locator("strong").bounding_box()["x"]
+    assert first["y"] == second["y"]
+
+    keys = screen.page.keyboard
+    picks.nth(0).focus()
+    keys.press("ArrowRight")
+    expect(picks.nth(1)).to_be_focused()
+    keys.press("Enter")
+    expect(screen.page.locator(".pop")).to_have_count(0)
+    expect(screen.cell("BP/2", "HSN/SAC")).to_have_value("4820")
+    expect(screen.cell("BP/2", "Category")).to_have_text("Capital Goods")
 
 
 def test_scrolling_with_a_list_open(screen):

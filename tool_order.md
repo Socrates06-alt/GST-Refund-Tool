@@ -331,7 +331,8 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
-- Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are listed just below it.
+- Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are small buttons just below it, and those for the whole row or invoice, such as Leave out, are at the bottom.
+- "Choose the HSN" has a button for each HSN the master has for that supplier, with its category. One click fills it.
 - Every wrong cell is coloured, so all of them are seen without opening the list.
 - The row stays red until its last error is cleared.
 - An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it. If the rate is blank or unusual, the tax isn't checked against it yet. If the invoice isn't in 2B, nothing else is shown.

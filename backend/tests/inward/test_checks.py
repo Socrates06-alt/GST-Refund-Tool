@@ -10,7 +10,7 @@ import pytest
 from app.core.explain import explain
 from app.core.source import Source
 from app.inward.review.check_invoice import Other, check_invoice
-from app.inward.review.marks import Choice
+from app.inward.review.marks import Choice, Option
 from app.inward.review.sheet import SheetRow
 from app.lists.blocked_credit import BlockedAnswer
 from app.setup.wording import BLOCKED_OR_NOT
@@ -241,13 +241,13 @@ def test_a_good_invoice_is_ready():
 
 
 def test_several_in_the_master():
-    several = master(("640620", "Inputs"), ("6402", "Inputs"))
+    several = master(("640620", "Inputs"), ("6402", "Capital Goods"))
     [mark] = marks(sheet(invoice(), using=several), using=several)[0].errors
     assert (mark.name, mark.line) == (
         "Choose the HSN",
         "Pick the one on the bill, or type another",
     )
-    assert mark.options == ("6402", "640620")
+    assert mark.options == (Option("6402", "Capital Goods"), Option("640620", "Inputs"))
 
 
 # --- Between invoices ---------------------------------------------------------------------

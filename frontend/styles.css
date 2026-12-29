@@ -188,20 +188,25 @@ button.pill { height: 32px; }
 .float { position: fixed; z-index: 9; box-sizing: border-box; max-width: calc(100vw - 24px); overflow-y: auto; padding: 7px; border: 1px solid var(--line-strong); border-radius: 26px; background: var(--canvas); font: var(--small); color: var(--ink); text-align: left; text-decoration: none; white-space: normal; }
 .float:focus { outline: 0; }
 .pop { width: 380px; }
-.pop > div { padding: 8px 16px 6px; font: var(--caption); color: var(--body); }
-.pop button { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 36px; padding: 8px 16px; border: 0; border-radius: 18px; background: transparent; text-align: left; }
+.pop > .title { padding: 8px 16px 6px; font: var(--caption); color: var(--body); }
+.pop > button { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 36px; padding: 8px 16px; border: 0; border-radius: 18px; background: transparent; text-align: left; }
 /* Grey only under the mouse, or while moving with the arrow keys */
-.pop button:hover, .pop button:focus-visible { background: var(--hover); outline: 0; }
-.pop button strong { display: block; font: var(--small-strong); }
-.pop button small { display: block; font: var(--caption); color: var(--charcoal); }
-.pop button strong + small { margin-top: 2px; }
-.pop button small + small { margin-top: 6px; font-weight: 500; }
-.pop button:has(small) { align-items: flex-start; }
-.pop button:has(small) > .dot { margin-top: 6px; }
-.pop button.red, .pop button.red small { color: var(--red); }
+.pop > button:hover, .pop > button:focus-visible { background: var(--hover); outline: 0; }
+.pop > button strong { display: block; font: var(--small-strong); }
+.pop > button small { display: block; font: var(--caption); color: var(--charcoal); }
+.pop > button strong + small { margin-top: 2px; }
+.pop > button small + small { margin-top: 6px; font-weight: 500; }
+.pop > button:has(small) { align-items: flex-start; }
+.pop > button:has(small) > .dot { margin-top: 6px; }
+.pop > button.red, .pop > button.red small { color: var(--red); }
 .pop.choices { width: max-content; }
 .pop.choices button { white-space: nowrap; }
 .pop .grow { flex: 1; }
+/* Small buttons, in line with the error they're for. Those of the whole row are last */
+.picks { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 16px 10px 36px; }
+.picks .b { height: 32px; padding: 0 14px; }
+.picks.of-row { padding: 10px 16px; }
+.pop > button ~ .picks.of-row { border-top: 1px solid var(--line); }
 
 /* --- Pop-up to add something --- */
 

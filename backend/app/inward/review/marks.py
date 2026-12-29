@@ -23,9 +23,17 @@ ROW = "{row}"  # in the wording: the Sr. No. of the other row, known only when i
 
 
 @dataclass(frozen=True)
+class Option:
+    """A value the client can pick for the cell, and its category in the master."""
+
+    value: str
+    category: str
+
+
+@dataclass(frozen=True)
 class Mark(Finding):
     choices: tuple[Choice, ...] = ()
-    options: tuple[str, ...] = ()  # values to pick for the cell
+    options: tuple[Option, ...] = ()
     other_row: int | None = None
     group: str = ""  # its name in the status filter, if its own name has a figure in it
 
