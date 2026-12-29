@@ -86,8 +86,8 @@ class Screen:
     def sees(self, text: str):
         expect(self.page.get_by_text(text).first).to_be_visible()
 
-    def title(self, text: str):
-        expect(self.page.get_by_role("heading", level=1)).to_have_text(text)
+    def title(self, text: str, wait: int = 5):
+        expect(self.page.get_by_role("heading", level=1)).to_have_text(text, timeout=wait * 1000)
 
     def message(self, text: str):
         expect(self.page.locator(".message")).to_have_text(text)
@@ -117,7 +117,7 @@ class Screen:
             self.pick_file("Upload files", "register.xlsx", register)
             self.page.get_by_label("This register is for").check()
         self.button("Continue to review").click()
-        self.title("Review March 2025")
+        self.title("Review March 2025", wait=30)  # filling a long 2B takes a slow computer a while
 
     def to_review(self):
         self.add_client()
