@@ -126,7 +126,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
       <div class="bar">
         <div class="group">
           <${Tabs} label="Show rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
-          <${Select} label="Show one status" shown width="230px" value=${sheet.status} onPick=${pickStatus} disabled=${!sheet.statuses[sheet.only].length}
+          <${Select} label="Filter by status" icon="filter" value=${sheet.status} onPick=${pickStatus} disabled=${!sheet.statuses[sheet.only].length}
             options=${[{ value: "", text: EVERY[sheet.only] }, ...sheet.statuses[sheet.only].map(({ name, kind, count: rows }) => ({ value: name, text: name, dot: KIND_DOTS[kind], count: rows }))]} />
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">

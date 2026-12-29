@@ -93,6 +93,7 @@ h2 { margin: 0; font: var(--heading); }
 .b:hover { background: var(--soft); }
 .b.dark { border-color: var(--ink); background: var(--ink); color: #fff; }
 .b.dark:hover { background: var(--dark); }
+.b.only-icon { width: 36px; padding: 0; }
 .b:disabled { border-color: var(--line); background: var(--soft); color: var(--body); }
 .x { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--full); background: transparent; color: var(--body); }
 .x:hover { background: var(--line); color: var(--ink); }
@@ -116,7 +117,6 @@ h2 { margin: 0; font: var(--heading); }
 .pick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick > span.none { color: var(--body); }
 .pick[aria-expanded="true"] { border-color: var(--ink); }
-.bar .pick { height: 36px; padding-block: 0; font: var(--small); }
 .search { position: relative; width: 320px; max-width: 100%; }
 .search svg { position: absolute; left: 14px; top: 10px; color: var(--body); pointer-events: none; }
 .search input { box-sizing: border-box; width: 100%; height: 36px; border: 1px solid var(--line-strong); border-radius: var(--full); background: var(--canvas); padding: 8px 16px 8px 38px; font: var(--small); }

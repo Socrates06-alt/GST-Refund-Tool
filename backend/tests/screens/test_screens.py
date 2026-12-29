@@ -534,7 +534,7 @@ def test_every_box_looks_the_same_in_use(screen):
     look(screen.page.get_by_role("searchbox"))
     look(screen.cell("BP/1", "Taxable Value"))
     look(screen.cell("BP/1", "HSN/SAC"))  # with an error
-    look(screen.page.get_by_label("Show one status"))
+    look(screen.cell("BP/1", "Category"))
 
 
 def test_nothing_is_square(screen):
@@ -651,7 +651,7 @@ def test_filter_and_search(screen):
 def test_the_status_filter(screen):
     screen.to_review()
     rows, options = screen.page.locator("tbody tr"), screen.page.get_by_role("option")
-    status = screen.page.get_by_label("Show one status")
+    status = screen.page.get_by_label("Filter by status")
     expect(status).to_have_text("All statuses")
     status.click()
     expect(options).to_have_text(["All statuses", "HSN missing5", "Unusual rate1", "Ready4"])
@@ -667,10 +667,12 @@ def test_the_status_filter(screen):
     status.click()
     options.filter(has_text="Unusual rate").click()
     expect(status).to_have_text("Unusual rate")
+    expect(status).to_have_class("b only-icon dark")  # black while it's on
     expect(rows).to_have_count(1)
     # Once none is left, the rest of the errors are shown
     screen.type("BP/2", "Tax Rate", "15")
     expect(status).to_have_text("All errors")
+    expect(status).to_have_class("b only-icon")
     expect(rows).to_have_count(5)
 
     # Another tab clears it, and a new row is never hidden by it

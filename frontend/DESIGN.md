@@ -52,7 +52,7 @@ No shadows and no colour blends.
 - An error opens beside its name, so the names below stay in reach.
 - In a list that opens, nothing is grey until the mouse is on it, or the arrow keys are used.
 - The three steps of a claim are always shown: Files, Review, Export.
-- Buttons say what they do in words, with the same icon each time. Only the bin has no words.
+- Buttons say what they do in words, with the same icon each time. Only the bin, the filter and the calendar have no words. The filter is black while it's on.
 - Colour is never the only sign: an error also has its name.
 
 ## What differs from that file
