@@ -141,8 +141,8 @@ def test_earlier_claims_and_months(screen):
     screen.message("Earlier claim saved")
     screen.sees("Claimed earlier")
 
-    screen.sees("Next to claim: February 2025")
     screen.start_claim()
+    expect(screen.page.get_by_label("From month")).to_have_text("February 2025")
     expect(screen.button("Continue to review")).to_be_disabled()
     screen.pick_file("Upload files", "jan.xlsx", month_2b("January"))
     screen.sees("Remove this 2B, or check the December 2024 to January 2025 claim")
@@ -178,11 +178,9 @@ def test_earlier_claims_and_months(screen):
     screen.sees("Claim by 25-03-2027")
 
     screen.link("Sample Footwear Exports").click()
-    screen.sees("Next to claim: May 2025")
     screen.button("Remove February 2025 to April 2025").click()
     screen.page.locator(".pop button").click()
     screen.message("Draft removed")
-    screen.sees("Next to claim: February 2025")
 
 
 def month_2b(month, year="2024-25"):
@@ -399,7 +397,7 @@ def test_the_calendars(screen):
     opener.click()
     expect(calendar.locator("[aria-pressed=true]")).to_have_text(str(int(was[:2])))
     calendar.get_by_label("Earlier month").click()
-    calendar.locator(".name").click()
+    calendar.get_by_label("pick another month").click()
     calendar.get_by_label("January 2025", exact=True).click()
     calendar.get_by_label("31 January 2025", exact=True).click()
     expect(calendar).to_have_count(0)
@@ -415,8 +413,8 @@ def test_the_calendars(screen):
     expect(calendar.get_by_label("28 February 2025", exact=True)).to_be_focused()
     keys.press("ArrowRight")
     expect(calendar.get_by_label("1 March 2025", exact=True)).to_be_focused()
-    for _ in range(4):
-        keys.press("Tab")  # stays in the calendar
+    for _ in range(5):  # both arrows, the month, the year, and back
+        keys.press("Tab")
     expect(calendar.get_by_label("1 March 2025", exact=True)).to_be_focused()
     keys.press("Escape")
     expect(calendar).to_have_count(0)
@@ -426,6 +424,18 @@ def test_the_calendars(screen):
     period = screen.row("NS/2207").get_by_label("Calendar, GSTR-2B Return Period")
     screen.pick_month(period, "February 2025")
     expect(screen.cell("NS/2207", "GSTR-2B Return Period")).to_have_value("02-2025")
+
+    # A year is one click from the days, and comes back to them
+    opener.click()
+    calendar.get_by_label("pick another year").click()
+    expect(calendar.get_by_label("2016", exact=True)).to_have_count(0)
+    calendar.get_by_label("2018", exact=True).click()
+    expect(calendar.get_by_label("31 January 2018", exact=True)).to_be_focused()
+    calendar.get_by_label("pick another year").click()
+    for key in ("ArrowRight", "ArrowDown", "Enter"):
+        keys.press(key)
+    expect(calendar.get_by_label("31 January 2022", exact=True)).to_be_focused()
+    keys.press("Escape")
 
     # Nothing before GST
     period.click()
@@ -509,6 +519,22 @@ def test_dropdowns(screen):
     category.click()
     screen.page.mouse.click(700, 60)
     expect(options).to_have_count(0)
+
+
+def test_every_box_looks_the_same_in_use(screen):
+    """A black border and nothing around it, for the search as for the others."""
+    ink = "rgb(0, 0, 0)"
+
+    def look(box):
+        box.focus()
+        expect(box).to_have_css("border-color", ink)
+        expect(box).to_have_css("outline-style", "none")
+
+    screen.to_review()
+    look(screen.page.get_by_role("searchbox"))
+    look(screen.cell("BP/1", "Taxable Value"))
+    look(screen.cell("BP/1", "HSN/SAC"))  # with an error
+    look(screen.page.get_by_label("Show one status"))
 
 
 def test_nothing_is_square(screen):

@@ -1,9 +1,8 @@
 // The claims of a client, and the months claimed before using the tool
 import { api, Problem } from "../../api.js";
 import { html, useState } from "../../lib.js";
-import { Icon, MonthRange, Pop, Remove, Status, say, sayProblem, useLoaded } from "../../parts.js";
+import { Icon, MonthRange, Pop, Remove, Status, say, sayProblem } from "../../parts.js";
 import { places } from "../../places.js";
-import { monthName } from "../../write.js";
 
 export function Claims({ client, path, list, tabs }) {
   const [adding, setAdding] = useState(false);
@@ -21,10 +20,9 @@ export function Claims({ client, path, list, tabs }) {
   };
   const actions = { client, path: `${path}/claims`, send, setRemoving, again: list.again };
   const claims = list.value;
-  const next = useLoaded(() => api.get(`${path}/claims/next`), [claims]).value?.month;
   return html`
-    <div class="bar">${tabs}<div class="group" style="gap: 8px 16px">${next && html`<span class="soft">Next to claim: ${monthName(next)}</span>`}
-      <button type="button" class="b" disabled=${adding} onClick=${() => setAdding(true)}><${Icon} name="plus" />Add earlier claim</button></div></div>
+    <div class="bar">${tabs}
+      <button type="button" class="b" disabled=${adding} onClick=${() => setAdding(true)}><${Icon} name="plus" />Add earlier claim</button></div>
     <main class="card long"><div class="scroll"><table class="t" style="min-width: 760px">
       <thead><tr><th scope="col">Months</th><th scope="col">Status</th><th scope="col"><span class="hidden">Actions</span></th></tr></thead>
       <tbody>

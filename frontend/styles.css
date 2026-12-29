@@ -15,7 +15,6 @@
   --line: #e5e5e5;
   --line-strong: #d4d4d4;
   --dark: #171717;
-  --ring: rgba(59, 130, 246, .5);
   --red: #b42318;
   --red-dot: #ff5f56;
   --red-back: #fff1f0;
@@ -50,7 +49,9 @@ a { color: inherit; }
 button, input { font: inherit; letter-spacing: 0; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-:is(button, input, a):focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+/* What's in use is black: a box to type or pick in gets a black border, and the rest a black line around */
+:is(button, input, a):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.f, .search input):focus { border-color: var(--ink); outline: 0; }
 ::placeholder { color: var(--body); opacity: 1; }
 strong { font-weight: 500; }
 h2 { margin: 0; font: var(--heading); }
@@ -109,8 +110,8 @@ h2 { margin: 0; font: var(--heading); }
 .card.padded { padding: 32px; }
 @media (max-width: 640px) { .card.padded { padding: 20px 16px; } }
 .f { box-sizing: border-box; width: 100%; height: 40px; border: 1px solid var(--line-strong); border-radius: var(--full); background: var(--canvas); padding: 8px 16px; }
-.f:focus { border-color: var(--ink); }
-.f.bad { border-color: var(--red-line); background: var(--red-back); }
+.f.bad { background: var(--red-back); }
+.f.bad:not(:focus) { border-color: var(--red-line); }
 .pick { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 .pick > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick > span.none { color: var(--body); }
@@ -118,8 +119,7 @@ h2 { margin: 0; font: var(--heading); }
 .bar .pick { height: 36px; padding-block: 0; font: var(--small); }
 .search { position: relative; width: 320px; max-width: 100%; }
 .search svg { position: absolute; left: 14px; top: 10px; color: var(--body); pointer-events: none; }
-.search input { box-sizing: border-box; width: 100%; height: 36px; border: 1px solid var(--line); border-radius: var(--full); background: var(--soft); padding: 8px 16px 8px 38px; font: var(--small); }
-.search input:focus { background: var(--canvas); }
+.search input { box-sizing: border-box; width: 100%; height: 36px; border: 1px solid var(--line-strong); border-radius: var(--full); background: var(--canvas); padding: 8px 16px 8px 38px; font: var(--small); }
 .field > label { display: block; margin-bottom: 8px; font: var(--small-strong); }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-top: 8px; cursor: pointer; }
 .tick input { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1px solid var(--mute); border-radius: var(--full); background: center / 12px no-repeat; cursor: inherit; }
@@ -151,7 +151,8 @@ button.pill { height: 32px; }
 .t td > .f { margin-left: -13px; }
 .t .f:hover, .t .f.shown { border-color: var(--line-strong); background: var(--canvas); }
 .t .f:focus, .t .pick[aria-expanded="true"] { border-color: var(--ink); background: var(--canvas); }
-.t .f.bad { border-color: var(--red-line); background: var(--red-back); }
+.t .f.bad { background: var(--red-back); }
+.t .f.bad:not(:focus) { border-color: var(--red-line); }
 .t td.status { padding-block: 2px; }
 .t tr.gap > td { height: auto; padding: 0; border: 0; }
 .empty { padding: 48px 24px; text-align: center; color: var(--body); }
@@ -204,10 +205,10 @@ button.pill { height: 32px; }
 
 .calendar { width: 282px; padding: 14px; }
 .over-cells { display: flex; align-items: center; justify-content: space-between; height: 36px; margin-bottom: 6px; }
-.over-cells .name { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: var(--full); background: transparent; font: var(--small-strong); }
+.over-cells .name { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--full); background: transparent; font: var(--small-strong); }
 .round { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--full); background: transparent; }
 .cells { display: grid; grid-template-columns: repeat(7, 36px); grid-template-rows: 28px repeat(6, 36px); text-align: center; }
-.cells.of-months { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 44px); gap: 4px; }
+.cells.wide { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 44px; grid-template-rows: none; gap: 4px; }
 .cells span { font: var(--caption); line-height: 28px; color: var(--body); }
 .cells button { padding: 0; border: 1px solid transparent; border-radius: var(--full); background: transparent; font: var(--small); }
 .cells button.now { border-color: var(--line-strong); }

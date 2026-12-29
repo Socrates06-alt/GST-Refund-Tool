@@ -135,9 +135,8 @@ class Screen:
         """`month` as March 2025, from the calendar of this box."""
         box.click()
         calendar = self.page.get_by_role("dialog", name="Calendar")
-        year = calendar.locator("strong")
-        while (away := int(year.inner_text()) - int(month.split()[1])) != 0:
-            calendar.get_by_label("Earlier year" if away > 0 else "Later year").click()
+        calendar.get_by_label("pick another year").click()
+        calendar.get_by_label(month.split()[1], exact=True).click()
         calendar.get_by_label(month, exact=True).click()
         expect(calendar).to_have_count(0)
 
