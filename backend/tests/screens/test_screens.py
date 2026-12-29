@@ -768,6 +768,38 @@ def test_filter_and_search(screen):
     screen.sees("No match")
 
 
+def test_only_the_columns_to_correct(screen):
+    """The whole 1A, or only what has to be corrected, whichever the client wants."""
+    screen.to_review()
+    heads, short = screen.page.locator(".sheet th"), screen.button("Only columns to correct")
+    bill = ["Sr. No.", "Status", "Name of Supplier", "No./B/E No.", "Taxable Value"]
+    whole = heads.all_inner_texts()
+    assert len(whole) == 22
+    expect(short).to_have_count(0)  # only under Errors
+    screen.button("Errors 5").click()
+    expect(heads).to_have_count(22)
+    short.click()
+    expect(heads).to_have_text([*bill, "HSN/SAC", "Tax Rate"])
+    box = screen.page.locator(".scroll")
+    assert box.evaluate("box => box.scrollWidth <= box.clientWidth")  # nothing off to the side
+
+    # A column comes once it's needed
+    screen.type("BP/1", "HSN/SAC", "4819")
+    expect(heads).to_have_text([*bill, "HSN/SAC", "Tax Rate", "Category of Inward Supplies"])
+    screen.type("BP/1", "Category", "Inputs")
+    expect(heads).to_have_text([*bill, "HSN/SAC", "Tax Rate"])
+
+    # It stays on, for the next time too, and All is always the whole sheet
+    screen.page.reload()
+    screen.button("Errors 4").click()
+    expect(heads).to_have_count(7)
+    screen.button("All 9").click()
+    expect(heads).to_have_count(22)
+    screen.button("Errors 4").click()
+    short.click()
+    expect(heads).to_have_text(whole)
+
+
 def test_the_status_filter(screen):
     screen.to_review()
     rows, options = screen.page.locator("tbody tr"), screen.page.get_by_role("option")

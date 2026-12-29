@@ -80,6 +80,7 @@ class PageShape(BaseModel):
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusShape]]
     last_change: int | None  # to undo
+    to_correct: list[Column] = []  # the columns needed to correct these rows. Only under Errors
 
 
 class ChangedShape(PageShape):
@@ -231,6 +232,7 @@ def show(
             counts=page.counts,
             statuses=page.statuses,
             last_change=page.last_change,
+            to_correct=page.to_correct,
         )
 
 

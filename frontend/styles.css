@@ -167,6 +167,8 @@ button.pill { height: 32px; }
 /* --- Review sheet: Sr. No. and Status stay in view --- */
 
 .sheet { min-width: 3100px; }
+.sheet.short { min-width: 0; }
+.sheet .rest { width: 100%; }
 .sheet th, .sheet td { padding-inline: 4px; white-space: nowrap; }
 .sheet thead th:nth-child(n+3) { padding-inline: 17px; }
 .sheet thead th > div { white-space: normal; }

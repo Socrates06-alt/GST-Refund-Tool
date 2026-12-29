@@ -7,7 +7,7 @@ const PAGE = 200; // rows loaded at once
 
 export class Sheet {
   constructor(path, redraw) {
-    Object.assign(this, { path: `${path}/inward`, redraw, only: "All", picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null });
+    Object.assign(this, { path: `${path}/inward`, redraw, only: "All", picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [] });
     this.view = [0, 1];
     this.loading = new Set(); // pages asked for
     this.asked = 0; // goes up when the rows shown must be loaded afresh
@@ -25,7 +25,7 @@ export class Sheet {
 
   #take(number, page) {
     page.rows.forEach((row, n) => this.rows.set(number * PAGE + n, row));
-    Object.assign(this, { found: page.found, counts: page.counts, statuses: page.statuses, lastChange: page.last_change });
+    Object.assign(this, { found: page.found, counts: page.counts, statuses: page.statuses, lastChange: page.last_change, toCorrect: page.to_correct });
   }
 
   #pagesInView() {

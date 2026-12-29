@@ -103,6 +103,29 @@ def test_the_status_filter(review):
             assert review.page(only=only, statuses=[name]).found == count, (only, name)
 
 
+def test_the_columns_to_correct(review):
+    """Only those with an error in the rows shown, and what's needed to correct it."""
+
+    def of(**filters):
+        return review.page(only=Filter.ERRORS, **filters).to_correct
+
+    assert of() == ["hsn", "rate"]
+    assert of(search="BP/1") == ["hsn"]
+    assert of(statuses=["Unusual rate"]) == ["hsn", "rate"]  # that row has both
+    assert review.page().to_correct == []
+    review.type("BP/2", "hsn", "4819")
+    assert of(search="BP/2") == ["hsn", "rate", "category"]  # its HSN is needed to pick one
+
+    # An amount can't be corrected without the others. IGST is left out, as the row has none
+    review.type("NS/2207", "value", 100)
+    assert of(search="NS/2207") == ["rate", "value", "cgst", "sgst"]
+    review.type("KA/5481", "hsn", "")  # it has IGST, but no wrong amount
+    assert "igst" not in of()
+    review.type("NS/2207", "igst", 5)
+    assert "igst" in of(search="NS/2207")
+    assert of(search="nothing like this") == []
+
+
 def test_errors_clear_one_by_one(review):
     assert review.errors("BP/2") == ["HSN missing", "Unusual rate 15%"]
     review.type("BP/2", "hsn", "4819")

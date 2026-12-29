@@ -58,6 +58,18 @@ export function useLoaded(load, needs) {
 }
 
 /** Shown in place of a screen that couldn't be loaded. */
+/** On or off, remembered on this computer. Gives it, one to change it for now, and one to keep the change. */
+export function useKept(name) {
+  const [on, setOn] = useState(() => {
+    try { return localStorage.getItem(name) === "on"; } catch { return false; } // the browser may not allow it
+  });
+  const keep = (next) => {
+    setOn(next);
+    try { localStorage.setItem(name, next ? "on" : "off"); } catch { /* it's only for now then */ }
+  };
+  return [on, setOn, keep];
+}
+
 export function NoScreen({ problem }) {
   const { name, line } = problem.errors?.[0] ?? { name: "Something went wrong", line: "Refresh the page and try again" };
   return html`

@@ -1,14 +1,14 @@
 // Screen 4: Review. The 1A inward sheet, with a Status column
 import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
-import { Cell, Filter, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem } from "../../parts.js";
+import { Cell, Filter, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem, useKept } from "../../parts.js";
 import { go, places } from "../../places.js";
 import { useHover } from "../../pop.js";
 import { count, readMonth, today } from "../../write.js";
 import { pathOf, useClaim } from "../claim.js";
 import { AddRow } from "./add-row.js";
 import { itemsOf } from "./choices.js";
-import { LOOKS } from "./columns.js";
+import { LOOKS, fewer } from "./columns.js";
 import { useSheet } from "./sheet.js";
 
 const DOTS = { Errors: "red", Ready: "green" };
@@ -36,6 +36,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
   const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [adding, setAdding] = useState(null); // the row whose invoice gets a new one, while that pop-up is open
   const [checking, setChecking] = useState(false);
+  const [onlyWrong, setOnlyWrong, keepOnlyWrong] = useKept("only-columns-to-correct");
   const [search, setSearch] = useState("");
   const [problem, setProblem] = useState(null);
   const wanted = useRef(null); // the cell to go to, once it's drawn
@@ -54,8 +55,11 @@ function SheetScreen({ client, path, about, claim, columns }) {
   if (problem) return html`<${NoScreen} problem=${problem} />`;
   if (!sheet.counts) return html`<div class="page" />`;
 
+  const short = onlyWrong && sheet.only === "Errors";
+  const shown = short ? fewer(columns, sheet.toCorrect) : columns;
   const goTo = (id, column) => {
     setOpen(null);
+    if (!shown.some((one) => one.column === column)) setOnlyWrong(false); // a note's cell can be a hidden one
     wanted.current = cellId(id, column);
     for (const [place, row] of sheet.rows) if (row.id === id) bringIntoView.current(place);
     sheet.redraw();
@@ -126,7 +130,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
 
   const errors = sheet.counts.Errors;
   const opened = open && sheet.row(open.id);
-  const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} columns=${columns}
+  const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} columns=${shown} short=${short}
     on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${openList} hover=${hover} start=${readMonth(claim.last)} />`;
   return html`
     <div class="page full">
@@ -142,6 +146,8 @@ function SheetScreen({ client, path, about, claim, columns }) {
           <${Tabs} label="Show rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
           <${Filter} label="Filter by status" every=${EVERY[sheet.only]} picked=${sheet.picked} onPick=${pickStatuses}
             options=${sheet.statuses[sheet.only].map(({ name, kind, count: rows }) => ({ name, dot: KIND_DOTS[kind], count: rows }))} />
+          ${sheet.only === "Errors" && html`<button type="button" class=${`b${onlyWrong ? " dark" : ""}`} aria-pressed=${onlyWrong} disabled=${!errors}
+            onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Only columns to correct</button>`}
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
           <${Search} label="Search supplier, invoice or HSN" value=${search} onInput=${find} />
@@ -149,7 +155,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
         </div>
       </div>
       <main class="card long" aria-label="1A inward rows">
-        <${LongTable} kind="sheet" rows=${sheet.found} row=${draw} head=${html`<${Head} columns=${columns} />`} columns=${columns.length + 2}
+        <${LongTable} kind=${short ? "sheet short" : "sheet"} rows=${sheet.found} row=${draw} head=${html`<${Head} columns=${shown} short=${short} />`} columns=${shown.length + (short ? 3 : 2)}
           onView=${inView} control=${bringIntoView} />
         ${!sheet.found && html`<div class="empty"><strong>${sheet.search ? "No match" : sheet.only === "Errors" ? "No errors" : "No rows"}</strong></div>`}
       </main>
@@ -159,15 +165,16 @@ function SheetScreen({ client, path, about, claim, columns }) {
     </div>`;
 }
 
-const Head = ({ columns }) => html`
+/** With only a few columns, a blank one at the end takes up the rest of the width. */
+const Head = ({ columns, short }) => html`
   <tr><th scope="col">Sr. No.</th><th scope="col">Status</th>
     ${columns.map(({ column, name }) => {
       const { heading = name, headingWidth, right } = LOOKS[column];
       return html`<th scope="col" class=${right ? "n" : ""}><div style=${{ width: headingWidth }}>${heading}</div></th>`;
-    })}</tr>`;
+    })}${short && html`<td class="rest" />`}</tr>`;
 
 /** `start` is the month a calendar opens at, if its cell is blank. */
-function Row({ row, columns, on, start, hover, onPick, onType, onOpen }) {
+function Row({ row, columns, short, on, start, hover, onPick, onType, onOpen }) {
   if (!row) return html`<tr><td /><td><span class="line">Loading…</span></td><td colspan=${columns.length} /></tr>`;
   const { id, cells, errors, notes, status, more } = row;
   const explains = !row.left_out && errors.length + notes.length > 0; // otherwise it only offers choices
@@ -187,5 +194,6 @@ function Row({ row, columns, on, start, hover, onPick, onType, onOpen }) {
         return html`<td key=${column} class=${right ? "n" : ""}><${Cell} ...${look} id=${cellId(id, column)} label=${`${name} ${who}`} value=${cells[column]}
           bad=${wrong.includes(column)} options=${options.length ? options : null} start=${start} last=${today()} onSave=${(typed) => onType(id, column, typed)} /></td>`;
       })}
+      ${short && html`<td class="rest" />`}
     </tr>`;
 }

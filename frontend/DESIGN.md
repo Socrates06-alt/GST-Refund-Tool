@@ -54,7 +54,7 @@ No shadows and no colour blends.
 - Every Add button opens the same pop-up, with a cross to close it. Nothing in it is wrong until Add is pressed, and then each error is below its own box.
 - In a list that opens, nothing is grey until the mouse is on it, or the arrow keys are used.
 - The three steps of a claim are always shown: Files, Review, Export.
-- Buttons say what they do in words, with the same icon each time. Only the bin, the filter and the calendar have no words. The filter is black while it's on.
+- Buttons say what they do in words, with the same icon each time. Only the bin, the filter and the calendar have no words. The filter and "Only columns to correct" are black while they're on.
 - Colour is never the only sign: an error also has its name.
 
 ## What differs from that file

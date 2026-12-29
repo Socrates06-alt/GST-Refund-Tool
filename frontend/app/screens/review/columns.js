@@ -1,4 +1,13 @@
-// How each column of 1A looks. Its name and dropdown come from the backend.
+// The columns of the sheet. Their names and dropdowns come from the backend.
+const WHICH_BILL = ["name", "number", "value"]; // always shown, to find the bill
+
+/** Only those needed to correct the errors, after the ones that tell which bill it is. */
+export const fewer = (columns, toCorrect) => [
+  ...WHICH_BILL.map((name) => columns.find(({ column }) => column === name)),
+  ...columns.filter(({ column }) => toCorrect.includes(column) && !WHICH_BILL.includes(column)),
+];
+
+// How each one looks
 const text = (width, more) => ({ width: `${width}px`, ...more });
 const amount = (width, more) => ({ width: `${width}px`, inputmode: "decimal", right: true, ...more });
 

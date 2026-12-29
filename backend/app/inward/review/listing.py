@@ -12,6 +12,7 @@ from app.core.text import clean_text
 from app.inward.review.change import last_change
 from app.inward.review.marks import ROW, Choice
 from app.inward.review.recheck import recheck
+from app.inward.review.to_correct import columns_to_correct
 from app.setup.claims import get_draft
 from app.storage.records import get_own
 from app.storage.tables import Claim, Client, InwardInvoice, InwardRow
@@ -65,6 +66,7 @@ class Page:
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusCount]]  # those that can be picked under each filter
     last_change: int | None  # to undo
+    to_correct: list[str]  # the columns needed to correct these rows. Only under Errors
 
 
 _HAS_ERRORS = func.jsonb_array_length(InwardRow.errors) > 0
@@ -108,11 +110,12 @@ def list_rows(
         .where(InwardInvoice.claim_id == claim.id)
         .subquery()
     )
+    wanted = (*_FILTERS[only], *_has_any(statuses), *_matches(search))
     query = (
         select(InwardRow, InwardInvoice, numbered.c.serial, numbered.c.invoice_rows)
         .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
         .join(numbered, numbered.c.id == InwardRow.id)
-        .where(*_FILTERS[only], *_has_any(statuses), *_matches(search))
+        .where(*wanted)
     )
     if of is not None:
         query = query.where(InwardInvoice.id.in_(of))
@@ -142,6 +145,7 @@ def list_rows(
         count_rows(session, claim),
         count_statuses(session, claim),
         change and change.id,
+        columns_to_correct(session, claim, wanted) if only is Filter.ERRORS else [],
     )
 
 
