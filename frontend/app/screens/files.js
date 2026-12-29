@@ -203,7 +203,7 @@ function ClaimBy({ months, disabled, onChange }) {
   const first = months.map((one) => one.last_day).filter(Boolean).sort()[0];
   useEffect(() => { if (wrong) setOpened(true); }, [wrong]); // stays open once it's corrected
   return html`
-    <section class="card padded" aria-label="Time limit">
+    <section aria-label="Time limit">
       <div class="bar">
         <strong>${first && !wrong ? `Claim by ${writeDate(first)}` : "Time limit"}</strong>
         ${!opened && html`<button type="button" class="b" disabled=${disabled} onClick=${() => setOpened(true)}>Change due date</button>`}
