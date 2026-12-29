@@ -147,7 +147,7 @@ Each error is shown beside its file:
 | 8 | 2B | Before GST | Its month is before July 2017 | Removes it |
 | 9 | 2B | Future month | Its month hasn't come yet | Removes it |
 | 10 | 2B | Month already claimed | It's in another claim | Removes it |
-| 11 | 2B | Earlier than a filed claim | A later period is already filed (to be confirmed on the GST portal) | Removes it |
+| 11 | 2B | Earlier than a filed claim | A later period is already filed | Removes it |
 | 12 | 2B | Not in these months | Its month is outside the From and To the client picked | Changes From or To, or removes it |
 | 13 | 2B | Months not together | No months were picked, and a month in between can't be claimed, so one claim can't have both | Removes it, and claims it separately |
 | 14 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |

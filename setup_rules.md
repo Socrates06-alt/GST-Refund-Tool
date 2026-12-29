@@ -31,10 +31,10 @@ Screen: [New claim](tool_order.md#screen-3-new-claim)
 
 1. The client picks the months, From and To. If none are picked, the 2Bs give them, from the first to the last. 1A shows them as mmyyyy.
 2. No month can be before July 2017 or in the future.
-3. The months must be continuous, so a month in between needs its 2B too. If that month can't be claimed, the months on either side need separate claims. A claim can cross financial years.
+3. The months must be continuous, so a month in between needs its 2B too. If that month can't be claimed, the months on either side need separate claims. A claim can cross financial years ([Circular 135/05/2020](https://www.gstcouncil.gov.in/sites/default/files/2024-06/circular_refund_135_5_2020.pdf)).
 4. A month can be in only one claim.
-5. Once a period is filed, no claim is allowed for an earlier period. *(To be confirmed on the GST portal.)*
-6. You can skip months, but a skipped month can't be claimed once a later one is filed. *(To be confirmed on the GST portal.)*
+5. Once a period is filed, no claim is allowed for an earlier period ([Circular 125/44/2019, para 8](https://gstcouncil.gov.in/sites/default/files/2024-06/circular-cgst-125.pdf)). The one exception is a fresh application after a deficiency memo. For that, open the same claim again with **Undo filed**.
+6. You can skip months, but a skipped month can't be claimed once a later one is filed, by the same para.
 7. Time limit: 2 years from each month's 3B due date (the 20th of the next month by default, and you can change it).
 
 Rules 4, 5 and 6 need each client's past claims. The tool saves its own claims as Draft, Exported or Filed. Months claimed before using the tool are entered in the [client box](tool_order.md#claims).
