@@ -1,9 +1,9 @@
 // The claims of a client, and the months claimed before using the tool
 import { api, Problem } from "../../api.js";
 import { html, useState } from "../../lib.js";
-import { Icon, Pop, Remove, Select, Status, say, sayProblem, useLoaded } from "../../parts.js";
+import { Icon, MonthRange, Pop, Remove, Status, say, sayProblem, useLoaded } from "../../parts.js";
 import { places } from "../../places.js";
-import { monthName, monthsBetween, thisMonth } from "../../write.js";
+import { monthName } from "../../write.js";
 
 export function Claims({ client, path, list, tabs }) {
   const [adding, setAdding] = useState(false);
@@ -57,9 +57,6 @@ function OneClaim({ claim, client, path, send, setRemoving }) {
     </tr>`;
 }
 
-/** Every month since GST began, the newest first. */
-const MONTHS = monthsBetween("072017", thisMonth()).reverse().map((month) => ({ value: month, text: monthName(month) }));
-
 /** Saved as soon as both months are right. Until then its error is shown. */
 function EarlierClaim({ claim, path, send, again, onDone }) {
   const [months, setMonths] = useState({ first: claim?.first, last: claim?.last });
@@ -80,10 +77,9 @@ function EarlierClaim({ claim, path, send, again, onDone }) {
     }
   };
   const remove = () => (claim ? send(() => api.remove(`${path}/${claim.id}`, claim.version), "Earlier claim removed") : onDone());
-  const box = (name, label) => html`<${Select} label=${label} bad=${error} shown width="170px" options=${MONTHS} value=${months[name]} onPick=${(month) => change(name, month)} />`;
   return html`
     <tr>
-      <td><div class="group" style="padding-left: 0">${box("first", "From month")}<span>to</span>${box("last", "To month")}</div></td>
+      <td><div class="group" style="padding-left: 0"><${MonthRange} months=${months} error=${error} onPick=${change} /></div></td>
       <td class="status">${claim || error ? html`<${Status} error=${error} text="Claimed earlier" />` : ""}</td>
       <td class="right"><${Remove} label="Remove this claim" onClick=${remove} /></td>
     </tr>`;

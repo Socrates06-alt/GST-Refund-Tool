@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import date
 from decimal import Decimal as D
 
 import pytest
@@ -18,6 +19,7 @@ from app.setup.upload import (
     check_claim_files,
     list_files,
     open_files,
+    pick_months,
     remove_file,
     set_ticks,
 )
@@ -110,6 +112,21 @@ def test_a_month_let_go_by_another_claim_is_taken_in(session, store, client, cla
     claim.needs_filling = False
     open_files(session, client, claim.id, today=TODAY)
     assert (claim.title, claim.needs_filling) == ("January 2025 to March 2025", True)
+
+
+def test_picked_months_stay(session, store, client, claim, add):
+    february, march = Month(2025, 2), Month(2025, 3)
+    pick_months(session, client, claim.id, february, march, today=TODAY)
+    file = add(two_b())
+    add(month_2b("April", "2025-26"))
+    assert claim.title == "February 2025 to March 2025"
+    assert names(session, client, claim) == ["Not in these months"]
+    remove_file(session, store, client, claim.id, file.id, today=TODAY)
+    assert claim.title == "February 2025 to March 2025"
+    claim.months[1].due_date = date(2025, 5, 2)
+    pick_months(session, client, claim.id, march, Month(2025, 4), today=TODAY)
+    assert claim.months[0].due_date == date(2025, 5, 2)
+    assert names(session, client, claim) == []
 
 
 def test_a_month_stays_in_its_claim(session, client, claim, add):

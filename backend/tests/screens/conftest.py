@@ -110,11 +110,11 @@ class Screen:
         self.title("New claim")
 
     def fill(self, two_b: bytes = TWO_B, register: bytes | None = REGISTER):
-        self.pick_file("Choose files", "2b.xlsx", two_b)
+        self.pick_file("Upload files", "2b.xlsx", two_b)
         self.title("March 2025")
         self.page.get_by_label("This is the final 2B").check()
         if register:
-            self.pick_file("Choose files", "register.xlsx", register)
+            self.pick_file("Upload files", "register.xlsx", register)
             self.page.get_by_label("This register is for").check()
         self.button("Continue to review").click()
         self.title("Review March 2025")

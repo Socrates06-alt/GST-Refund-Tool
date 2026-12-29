@@ -29,7 +29,7 @@ Screen: [Clients](tool_order.md#screen-1-clients)
 ### Claim period
 Screen: [New claim](tool_order.md#screen-3-new-claim)
 
-1. The 2Bs give the claim its months, from the first to the last. 1A shows them as mmyyyy.
+1. The client picks the months, From and To. If none are picked, the 2Bs give them, from the first to the last. 1A shows them as mmyyyy.
 2. No month can be before July 2017 or in the future.
 3. The months must be continuous, so a month in between needs its 2B too. If that month can't be claimed, the months on either side need separate claims. A claim can cross financial years.
 4. A month can be in only one claim.

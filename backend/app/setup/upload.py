@@ -7,9 +7,9 @@ from datetime import date
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
-from app.core.dates import Month, financial_year, today_in_india
+from app.core.dates import Month, financial_year, months_between, today_in_india
 from app.core.file_kind import FileKind
-from app.core.finding import Finding
+from app.core.finding import Finding, refuse_if
 from app.core.progress import Tell, tell_no_one
 from app.core.text import clean_text
 from app.readers.errors import FileError
@@ -17,7 +17,7 @@ from app.readers.excel import Sheets, open_sheets
 from app.readers.gstr_2b import read_gstr_2b
 from app.readers.kind import tell_kind
 from app.readers.register import read_register
-from app.setup.claim_period import why_closed
+from app.setup.claim_period import check_picked_months, why_closed
 from app.setup.claims import get_draft, one_at_a_time, periods, set_months
 from app.setup.upload_rules import (
     UploadCheck,
@@ -91,6 +91,25 @@ def remove_file(
     _files_changed(session, client, claim, today)
 
 
+def pick_months(
+    session: Session,
+    client: Client,
+    claim_id: int,
+    first: Month | None,
+    last: Month | None,
+    *,
+    today: date | None = None,
+) -> Claim:
+    """From and To, as the client picked them. They stay, whatever is uploaded after."""
+    claim = _hold(session, client, claim_id)
+    others = periods(session, client, without=claim)
+    refuse_if(check_picked_months(first, last, others, today or today_in_india()))
+    claim.months_picked = claim.needs_filling = True
+    set_months(session, claim, months_between(first, last))
+    session.flush()
+    return claim
+
+
 def open_files(
     session: Session, client: Client, claim_id: int, *, today: date | None = None
 ) -> Claim:
@@ -118,12 +137,14 @@ def _files_changed(session: Session, client: Client, claim: Claim, today: date |
 
 
 def _months_of(session: Session, client: Client, claim: Claim, today: date) -> list[Month]:
+    before = [month.month for month in claim.months]
+    if claim.months_picked:
+        return before
     two_bs = [
         UploadedFile(id=file.id, kind=file.kind, month=file.month, gstin=file.gstin or "")
         for file in list_files(session, claim)
         if not file.error_name
     ]
-    before = [month.month for month in claim.months]
     return months_of(two_bs, client.gstin, before, _why_closed(session, client, claim, today))
 
 
@@ -186,6 +207,7 @@ def check_claim_files(
         client.gstin,
         _why_closed(session, client, claim, today),
         today,
+        months_picked=claim.months_picked,
         final_2b_ticked=claim.final_2b_ticked,
         register_ticked=claim.register_ticked,
     )

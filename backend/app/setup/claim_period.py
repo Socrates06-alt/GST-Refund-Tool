@@ -51,6 +51,18 @@ def why_closed(month: Month, claims: Sequence[Period], today: date) -> Finding |
     return None
 
 
+def check_picked_months(
+    first: Month | None, last: Month | None, claims: Sequence[Period], today: date
+) -> list[Finding]:
+    """For the From and To of a new claim."""
+    if finding := _wrong_range(first, last):
+        return [finding]
+    for month in months_between(first, last):
+        if finding := _claimed(month, claims) or why_closed(month, claims, today):
+            return [finding]
+    return []
+
+
 def check_earlier_claim(
     first: Month | None, last: Month | None, claims: Sequence[Period], today: date
 ) -> list[Finding]:
@@ -60,12 +72,16 @@ def check_earlier_claim(
     for month in months_between(first, last):
         if finding := _outside_gst(month, today):
             return [finding]
-        for claim in claims:
-            if month in claim:
-                return [
-                    Finding("Already claimed", f"Pick other months, or check the {claim} claim")
-                ]
+        if finding := _claimed(month, claims):
+            return [finding]
     return []
+
+
+def _claimed(month: Month, claims: Sequence[Period]) -> Finding | None:
+    for claim in claims:
+        if month in claim:
+            return Finding("Already claimed", f"Pick other months, or check the {claim} claim")
+    return None
 
 
 def _wrong_range(first: Month | None, last: Month | None) -> Finding | None:

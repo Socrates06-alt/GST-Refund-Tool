@@ -47,6 +47,11 @@ class Seen(BaseModel):
     seen: int
 
 
+class Months(BaseModel):
+    first: MonthText | None = None
+    last: MonthText | None = None
+
+
 class ClaimShape(Shape):
     id: int
     version: int

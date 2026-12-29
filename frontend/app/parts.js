@@ -2,6 +2,7 @@
 import { Problem } from "./api.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { places } from "./places.js";
+import { monthName, monthsBetween, thisMonth } from "./write.js";
 
 // --- Message at the bottom -----------------------------------------------------------------
 
@@ -148,8 +149,8 @@ export const Tabs = ({ label, tabs, picked, onPick }) => html`
       </button>`)}
   </div>`;
 
-/** A button that opens the computer's own file picker. */
-export function FileButton({ many = false, dark = false, onFiles, disabled, children }) {
+/** A button that opens the computer's own file picker. `label` is its full name, if `children` is short. */
+export function FileButton({ label, many = false, onFiles, disabled, children }) {
   const input = useRef();
   const picked = () => {
     const files = [...input.current.files];
@@ -158,11 +159,11 @@ export function FileButton({ many = false, dark = false, onFiles, disabled, chil
   };
   return html`
     <input ref=${input} type="file" accept=".xlsx,.xls,.xlsm" multiple=${many} hidden onChange=${picked} />
-    <button type="button" class=${`b${dark ? " dark" : ""}`} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
+    <button type="button" class="b" aria-label=${label} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
 }
 
-/** A place to drop files. One that lands beside it is taken too, as the browser would open it instead. */
-export function DropBox({ title, dark, onFiles, disabled }) {
+/** Takes files dropped anywhere, as the browser would open them instead. Gives whether some are held over the page. */
+export function useDropped(onFiles, disabled) {
   const [over, setOver] = useState(false);
   const take = useRef();
   take.current = (files) => { if (files.length && !disabled) onFiles(files); };
@@ -174,17 +175,13 @@ export function DropBox({ title, dark, onFiles, disabled }) {
     for (const [name, act] of Object.entries(all)) addEventListener(name, act);
     return () => { for (const [name, act] of Object.entries(all)) removeEventListener(name, act); };
   }, []);
-  return html`
-    <section class=${`drop${over && !disabled ? " over" : ""}`} aria-label=${title}>
-      <h2>${title}</h2>
-      <${FileButton} many dark=${dark} disabled=${disabled} onFiles=${onFiles}>Choose files<//>
-    </section>`;
+  return over && !disabled;
 }
 
 // --- A dropdown ----------------------------------------------------------------------------
 
 /** One of `options`, each a text or { value, text }. The arrow keys and the first letters work too. */
-export function Select({ id, label, value, options, bad, shown, width, onPick }) {
+export function Select({ id, label, value, options, bad, shown, width, disabled, onPick }) {
   const button = useRef();
   const [open, setOpen] = useState(false);
   const all = options.map((option) => (option.text ? option : { value: option, text: option }));
@@ -196,11 +193,20 @@ export function Select({ id, label, value, options, bad, shown, width, onPick })
     setOpen(true);
   };
   return html`
-    <button type="button" ref=${button} id=${id} role="combobox" aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} aria-invalid=${Boolean(bad)}
+    <button type="button" ref=${button} id=${id} role="combobox" aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} aria-invalid=${Boolean(bad)} disabled=${disabled}
       class=${`f pick${bad ? " bad" : ""}${shown ? " shown" : ""}`} style=${{ width, minWidth: width }} onClick=${() => setOpen(true)} onKeyDown=${keys}>
       <span class=${text ? "" : "none"}>${text || "Pick one"}</span><${Icon} name="down" size="14" /></button>
     ${open && html`<${Pop} anchor=${button.current} choices onClose=${() => setOpen(false)}
       items=${all.map((option) => ({ text: option.text, picked: option.value === value, go: () => pick(option.value) }))} />`}`;
+}
+
+/** Every month since GST began, the newest first. */
+const ALL_MONTHS = monthsBetween("072017", thisMonth()).reverse().map((month) => ({ value: month, text: monthName(month) }));
+
+/** `months` is { first, last }. `onPick` gets "first" or "last", and the month. */
+export function MonthRange({ months, error, disabled, onPick }) {
+  const box = (name, label) => html`<${Select} label=${label} bad=${error} disabled=${disabled} shown width="170px" options=${ALL_MONTHS} value=${months[name]} onPick=${(month) => onPick(name, month)} />`;
+  return html`<span aria-hidden="true">From</span>${box("first", "From month")}<span aria-hidden="true">To</span>${box("last", "To month")}`;
 }
 
 // --- A cell that's typed in ----------------------------------------------------------------

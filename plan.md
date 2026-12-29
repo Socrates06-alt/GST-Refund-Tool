@@ -327,7 +327,7 @@ You see the result after each stage, before the next one starts.
 **Rules:** [Screen 3](tool_order.md#screen-3-new-claim), [setup_rules.md, Every file](setup_rules.md#every-file)
 
 **Do**
-1. Take in each file, work out its kind and month, and check every error of Screen 3. The 2Bs give the claim its months.
+1. Take in each file, work out its kind and month, and check every error of Screen 3. The client picks the months, or the 2Bs give them.
 2. Give each error to its own file. An error in one file doesn't stop the others from being checked.
 3. Ask for the final 2B tick only from Oct 2024.
 4. Ask for the register tick only if a register is uploaded.
@@ -565,7 +565,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 |---|---|
 | Clients | List, search, add |
 | Client box | Show and change the master, 17(5) list and claims. Upload a master |
-| New claim | Start a claim. Add, replace, remove and tick files. Show its months, and change a due date. Say what's left. Fill 1A |
+| New claim | Start a claim. Pick its months. Add, replace, remove and tick files. Show its months, and change a due date. Say what's left. Fill 1A |
 | Review | Show rows by filter and search. Change, add, remove, leave out, choose, undo. Give counts |
 | Export | Show the summary. Create the JSON |
 

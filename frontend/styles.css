@@ -197,14 +197,15 @@ button.pill { height: 32px; }
 
 /* --- New claim --- */
 
-.drop { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 32px 16px; border: 1px dashed var(--mute); border-radius: var(--card); background: var(--soft); text-align: center; }
-.drop.over { border-color: var(--ink); background: var(--line); }
+.card.over { border: 1px dashed var(--ink); background: var(--soft); }
+.months { gap: 12px; padding-left: 0; }
 .ticks:not(:empty) { margin-top: 16px; }
 .due { display: grid; grid-template-columns: 1fr 160px; align-items: center; gap: 0 12px; margin-top: 16px; }
 .due .error { grid-column: 1 / -1; }
 .file { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--card); background: var(--soft); }
 .file + .file { margin-top: 8px; }
-.file.good { flex-wrap: nowrap; background: var(--canvas); }
+.file.blank { border-style: dashed; border-color: var(--mute); }
+.file.good { background: var(--canvas); }
 .file.good > svg { color: var(--green); }
 .file.bad { border-color: var(--red-line); background: var(--red-back); }
 .file.bad > svg { color: var(--red); }

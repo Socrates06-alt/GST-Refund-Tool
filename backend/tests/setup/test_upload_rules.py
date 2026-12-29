@@ -22,9 +22,9 @@ def register(id=5, fingerprint="one"):
     return UploadedFile(id, FileKind.REGISTER, fingerprint=fingerprint)
 
 
-def check(*files, months=(MAR,), final=True, own=True, closed=(), due_dates=None):
+def check(*files, months=(MAR,), final=True, own=True, closed=(), due_dates=None, picked=False):
     due_dates = {month: usual_due_date(month) for month in months} | (due_dates or {})
-    ticks = {"final_2b_ticked": final, "register_ticked": own}
+    ticks = {"final_2b_ticked": final, "register_ticked": own, "months_picked": picked}
     result = check_upload(files, due_dates, CLIENT, why(closed), TODAY, **ticks)
     assert result.ready == (not result.findings)
     return [
@@ -69,9 +69,22 @@ def test_a_month_that_cannot_be_claimed():
     assert check(february, april, months=(FEB,), closed=[MAR]) == [(3, "Months not together", line)]
 
 
+def test_a_2b_outside_the_picked_months():
+    line = "Change From or To, or remove this 2B"
+    found = check(two_b(), two_b(2, month=FEB, latest=None), picked=True)
+    assert found == [(2, "Not in these months", line)]
+
+
 def test_without_a_2b_it_is_never_ready():
     result = check_upload(
-        [register()], {}, CLIENT, why(()), TODAY, final_2b_ticked=True, register_ticked=True
+        [register()],
+        {},
+        CLIENT,
+        why(()),
+        TODAY,
+        months_picked=False,
+        final_2b_ticked=True,
+        register_ticked=True,
     )
     assert (result.findings, result.ready) == ([], False)
 

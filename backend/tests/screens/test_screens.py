@@ -130,17 +130,17 @@ def test_earlier_claims_and_months(screen):
     screen.sees("Next to claim: February 2025")
     screen.start_claim()
     expect(screen.button("Continue to review")).to_be_disabled()
-    screen.pick_file("Choose files", "jan.xlsx", month_2b("January"))
+    screen.pick_file("Upload files", "jan.xlsx", month_2b("January"))
     screen.sees("Remove this 2B, or check the December 2024 to January 2025 claim")
-    screen.pick_file("Replace", "nov.xlsx", month_2b("November"))
+    screen.pick_file("Replace jan.xlsx", "nov.xlsx", month_2b("November"))
     screen.sees("A later month is filed, so this one can't be claimed")
     screen.title("New claim")
-    screen.pick_file("Replace", "feb.xlsx", month_2b("February"))
+    screen.pick_file("Replace nov.xlsx", "feb.xlsx", month_2b("February"))
     screen.title("February 2025")
-    screen.pick_file("Choose files", "apr.xlsx", month_2b("April", "2025-26"))
+    screen.pick_file("Upload files", "apr.xlsx", month_2b("April", "2025-26"))
     screen.title("February 2025 to April 2025")
     screen.sees("Upload the 2B of March 2025")
-    screen.pick_file("Choose file", "mar.xlsx", month_2b("March"))
+    screen.pick_file("Upload the 2B of March 2025", "mar.xlsx", month_2b("March"))
     expect(screen.page.get_by_text("2B missing")).to_have_count(0)
 
     screen.sees("Claim by 20-03-2027")
@@ -175,22 +175,72 @@ def month_2b(month, year="2024-25"):
 def test_the_files(screen):
     screen.add_client()
     screen.start_claim()
-    screen.pick_file("Choose files", "wrong.xlsx", b"not Excel")
+    screen.pick_file("Upload files", "wrong.xlsx", b"not Excel")
     screen.sees("Upload an Excel file without a password")
-    screen.pick_file("Replace", "master.xlsx", MASTER)
+    screen.pick_file("Replace wrong.xlsx", "master.xlsx", MASTER)
     screen.sees("Upload the 2B or the purchase register")
-    screen.pick_file("Replace", "march.xlsx", TWO_B)
+    screen.pick_file("Replace master.xlsx", "march.xlsx", TWO_B)
     screen.title("March 2025")
-    expect(screen.page.locator(".file")).to_have_count(1)
+    expect(screen.page.locator(".file.good")).to_have_count(1)
+    expect(screen.page.locator(".file.bad")).to_have_count(0)
     expect(screen.button("Continue to review")).to_be_disabled()
     screen.page.get_by_label("This is the final 2B").check()
     expect(screen.button("Continue to review")).to_be_enabled()
     register = samples.to_bytes(samples.register(SAMPLE.items))
     for _ in range(2):
-        screen.pick_file("Choose files", "r.xlsx", register)
+        screen.pick_file("Upload files", "r.xlsx", register)
     screen.sees("Remove one, so its items don't double")
     screen.button("Remove r.xlsx").last.click()
     expect(screen.page.get_by_text("Uploaded twice")).to_have_count(0)
+
+
+def test_picking_the_months(screen):
+    screen.add_client()
+    screen.button("Add earlier claim").click()
+    screen.pick(screen.page.get_by_label("From month"), "January 2025")
+    screen.pick(screen.page.get_by_label("To month"), "January 2025")
+    screen.message("Earlier claim saved")
+    screen.start_claim()
+    first, last = screen.page.get_by_label("From month"), screen.page.get_by_label("To month")
+    expect(first).to_have_text("February 2025")  # the next one to claim
+    screen.pick(first, "January 2025")
+    screen.sees("Pick other months, or check the January 2025 claim")
+    screen.link("Sample Footwear Exports").click()
+    expect(screen.link("Continue New claim")).to_have_count(0)  # refused, so nothing was made
+
+    screen.start_claim()
+    screen.pick(last, "March 2025")
+    screen.title("February 2025 to March 2025")
+    expect(screen.page.get_by_text("2B missing")).to_have_count(0)  # nothing uploaded yet
+    screen.pick_file("Upload the 2B of March 2025", "mar.xlsx", TWO_B)
+    screen.sees("Upload the 2B of February 2025")
+    screen.pick_file("Upload the register", "register.xlsx", REGISTER)
+    screen.sees("Another register")
+    screen.pick(first, "April 2025")
+    screen.title("April 2025")
+    expect(last).to_have_text("April 2025")
+    screen.sees("Change From or To, or remove this 2B")
+    screen.pick(last, "March 2025")
+    screen.title("March 2025")
+    screen.page.get_by_label("This is the final 2B").check()
+    screen.page.get_by_label("This register is for").check()
+    expect(screen.button("Continue to review")).to_be_enabled()
+    screen.button("Remove mar.xlsx").click()
+    screen.sees("March 2025")
+    expect(screen.button("Upload the 2B of March 2025")).to_be_visible()  # its place stays
+
+
+def test_a_place_for_the_suggested_month(screen):
+    """Uploading there picks that month, so another month's 2B doesn't change it."""
+    screen.add_client()
+    screen.button("Add earlier claim").click()
+    screen.pick(screen.page.get_by_label("From month"), "January 2025")
+    screen.pick(screen.page.get_by_label("To month"), "January 2025")
+    screen.message("Earlier claim saved")
+    screen.start_claim()
+    screen.pick_file("Upload the 2B of February 2025", "mar.xlsx", TWO_B)
+    screen.title("February 2025")
+    screen.sees("Change From or To, or remove this 2B")
 
 
 def test_dropping_all_the_files_at_once(screen):

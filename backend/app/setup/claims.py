@@ -44,7 +44,7 @@ def next_month(session: Session, client: Client, *, today: date | None = None) -
 
 
 def start_claim(session: Session, client: Client) -> Claim:
-    """It has no months yet. They come from its 2Bs."""
+    """It has no months yet. The client picks them, or they come from its 2Bs."""
     claim = Claim(client_id=client.id, status=ClaimStatus.DRAFT, months=[])
     session.add(claim)
     session.flush()

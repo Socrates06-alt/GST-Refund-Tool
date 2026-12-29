@@ -13,15 +13,11 @@ from app.setup.claims import (
     save_earlier_claim,
     start_claim,
 )
+from app.setup.upload import pick_months
 from app.web.needs import Box, Store
-from app.web.shapes import ClaimShape, MonthText, Seen, claim_shape
+from app.web.shapes import ClaimShape, Months, MonthText, Seen, claim_shape
 
 router = APIRouter()
-
-
-class Months(BaseModel):
-    first: MonthText | None = None
-    last: MonthText | None = None
 
 
 class ChangedMonths(Months, Seen):
@@ -46,10 +42,13 @@ def show_next(box: Box) -> NextMonth:
 
 
 @router.post("", status_code=201)
-def start(box: Box) -> ClaimShape:
-    """Without months. They come from the 2Bs uploaded to it."""
+def start(box: Box, months: Months | None = None) -> ClaimShape:
+    """Without months, they come from the 2Bs uploaded to it."""
     with box() as (session, client):
-        return claim_shape(start_claim(session, client))
+        claim = start_claim(session, client)
+        if months:
+            pick_months(session, client, claim.id, months.first, months.last)
+        return claim_shape(claim)
 
 
 @router.post("/earlier", status_code=201)

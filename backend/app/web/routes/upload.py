@@ -10,13 +10,20 @@ from sqlalchemy.orm import Session
 from app.core.file_kind import FileKind
 from app.setup.claim_period import last_day_to_claim
 from app.setup.claims import set_due_date
-from app.setup.upload import check_claim_files, list_files, open_files, remove_file, set_ticks
+from app.setup.upload import (
+    check_claim_files,
+    list_files,
+    open_files,
+    pick_months,
+    remove_file,
+    set_ticks,
+)
 from app.setup.upload_rules import needs_final_tick
 from app.storage.tables import Claim, Client, JobKind
 from app.web.answers import Error
 from app.web.jobs import add_job, get_job
 from app.web.needs import Box, Store, read_upload
-from app.web.shapes import ClaimShape, JobShape, MonthText, Shape, as_error, claim_shape
+from app.web.shapes import ClaimShape, JobShape, Months, MonthText, Shape, as_error, claim_shape
 
 router = APIRouter()
 
@@ -85,7 +92,8 @@ def _screen(session: Session, client: Client, claim: Claim) -> UploadShape:
             for month in claim.months
         ],
         final_2b=Tick(
-            shown=needs_final_tick([month.month for month in claim.months]),
+            shown=any(file.kind is FileKind.TWO_B for file in files)
+            and needs_final_tick([month.month for month in claim.months]),
             ticked=claim.final_2b_ticked,
             error=as_error(check.ticks.get(FileKind.TWO_B)),
         ),
@@ -137,6 +145,13 @@ def tick(box: Box, claim_id: int, ticks: Ticks) -> UploadShape:
             final_2b=ticks.final_2b,
             register=ticks.register_is_for_client,
         )
+        return _screen(session, client, claim)
+
+
+@router.put("/months")
+def change_months(box: Box, claim_id: int, months: Months) -> UploadShape:
+    with box() as (session, client):
+        claim = pick_months(session, client, claim_id, months.first, months.last)
         return _screen(session, client, claim)
 
 

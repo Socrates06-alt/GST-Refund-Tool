@@ -4,6 +4,7 @@ from app.core.dates import Month
 from app.setup.claim_period import (
     Period,
     check_earlier_claim,
+    check_picked_months,
     check_time_limit,
     last_day_to_claim,
     usual_due_date,
@@ -51,6 +52,19 @@ def test_already_claimed():
     assert new(MAR, [FILED, EXPORTED]) is None
     line = "Pick other months, or check the February 2025 claim"
     assert earlier(FEB, MAR, [EXPORTED]) == [("Already claimed", line)]
+
+
+def test_picked_months():
+    def picked(first, last):
+        return [(f.name, f.line) for f in check_picked_months(first, last, [FILED], TODAY)]
+
+    assert picked(FEB, MAR) == []
+    assert picked(None, MAR) == [("Month missing", "Pick both months")]
+    line = "Pick other months, or check the November 2024 to January 2025 claim"
+    assert picked(JAN, MAR) == [("Already claimed", line)]
+    early = Month(2024, 10)
+    line = "A later month is filed, so this one can't be claimed"
+    assert picked(early, early) == [("Too early", line)]
 
 
 def test_too_early():

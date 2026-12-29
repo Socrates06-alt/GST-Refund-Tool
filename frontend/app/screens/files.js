@@ -1,59 +1,87 @@
-// Screen 3: New claim. The files give the claim its months
-import { api } from "../api.js";
+// Screen 3: New claim. Its months, and a place to upload each file
+import { api, Problem } from "../api.js";
 import { html, useEffect, useRef, useState } from "../lib.js";
-import { DropBox, ErrorLine, FileButton, Icon, NoScreen, Remove, Top, sayProblem, useLoaded } from "../parts.js";
+import { ErrorLine, FileButton, Icon, MonthRange, NoScreen, Remove, Top, sayProblem, useDropped, useLoaded } from "../parts.js";
 import { go, places } from "../places.js";
-import { monthName, readDate, writeDate } from "../write.js";
+import { monthName, monthsBetween, readDate, writeDate } from "../write.js";
 import { pathOf } from "./claim.js";
 
+const TWO_B = "GSTR-2B";
 const REGISTER = "Purchase register";
 
 /** `claim` is its number, or nothing if it's new. */
 export function Files({ client, claim }) {
   const loaded = useLoaded(async () => {
-    const [about, screen] = await Promise.all([
+    const [about, next, screen] = await Promise.all([
       api.get(`/clients/${client}`),
+      api.get(`/clients/${client}/claims/next`),
       claim && api.get(`/clients/${client}/claims/${claim}/files`),
     ]);
-    return { about, screen };
+    return { about, next: next.month, screen };
   }, []);
   if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
   if (!loaded.value) return html`<div class="page narrow" />`;
   return html`<${Screen} client=${client} ...${loaded.value} />`;
 }
 
-function Screen({ client, about, screen: first }) {
+function Screen({ client, about, next, screen: first }) {
   const [screen, setScreen] = useState(first);
-  const [working, setWorking] = useState([]); // files being read: { key, name, step, insteadOf }
+  const [picked, setPicked] = useState({ first: next, last: next }); // shown until the claim has months
+  const [monthsError, setMonthsError] = useState(null);
+  const [working, setWorking] = useState([]); // files being read: { key, name, step, insteadOf, month, register }
   const [filling, setFilling] = useState("");
   const number = useRef(first?.claim.id);
+  const hasMonths = useRef(Boolean(first?.months.length));
   const turn = useRef(Promise.resolve()); // files are read one after another
   const claim = screen?.claim;
   const locked = Boolean(claim) && claim.status !== "Draft";
   const pathNow = () => `/clients/${client}/claims/${number.current}`;
 
-  /** A claim is made with its first file, so opening this screen alone leaves nothing behind. */
-  const makeClaim = async () => {
-    if (number.current) return;
-    number.current = (await api.post(`/clients/${client}/claims`)).id;
+  /** A claim is made with its first file or its months, so opening this screen alone leaves nothing behind. */
+  const makeClaim = async (months) => {
+    number.current = (await api.post(`/clients/${client}/claims`, months)).id;
     history.replaceState(null, "", places.files(client, number.current));
   };
-  const read = async (file, { key, insteadOf }) => {
+  const saveMonths = async (months) => {
+    if (number.current) await api.put(`${pathNow()}/months`, months);
+    else await makeClaim(months);
+    hasMonths.current = true;
+  };
+  /** If one month passes the other, both become that month. */
+  const pickMonth = async (name, month) => {
+    const { first: from, last: to } = { ...shown, [name]: month };
+    const months = !from || !to || monthsBetween(from, to).length === 0 ? { first: month, last: month } : { first: from, last: to };
+    setPicked(months);
+    try {
+      await saveMonths(months);
+      setScreen(await api.get(`${pathNow()}/files`));
+      setMonthsError(null);
+    } catch (problem) {
+      if (problem instanceof Problem && problem.status === 422) setMonthsError({ ...problem.errors[0], months });
+      else sayProblem(problem);
+    }
+  };
+  const read = async (file, { key, insteadOf, month }) => {
     const tell = (step) => setWorking((now) => now.map((one) => (one.key === key ? { ...one, step: step || "Reading the file" } : one)));
     try {
       tell("Sending the file");
-      await makeClaim();
+      if (month && !hasMonths.current) await saveMonths(picked); // its place was of a month only suggested so far
+      else if (!number.current) await makeClaim();
       const job = await api.sendFile(`${pathNow()}/files`, file, insteadOf && { instead_of: insteadOf });
       await api.finish(pathNow(), job, tell);
-      setScreen(await api.get(`${pathNow()}/files`));
+      const now = await api.get(`${pathNow()}/files`);
+      hasMonths.current = now.months.length > 0;
+      setScreen(now);
+      setMonthsError(null);
     } catch (problem) {
       sayProblem(problem);
     }
     setWorking((now) => now.filter((one) => one.key !== key));
   };
-  const upload = (files, insteadOf) => {
+  /** `place` says where it was uploaded: { insteadOf }, { month } or { register }. */
+  const upload = (files, place = {}) => {
     for (const file of files) {
-      const one = { key: crypto.getRandomValues(new Uint32Array(2)).join(), name: file.name, step: "Waiting", insteadOf };
+      const one = { key: crypto.getRandomValues(new Uint32Array(2)).join(), name: file.name, step: "Waiting", ...place };
       setWorking((now) => [...now, one]);
       turn.current = turn.current.then(() => read(file, one));
     }
@@ -87,24 +115,31 @@ function Screen({ client, about, screen: first }) {
     return undefined;
   };
 
-  const busy = working.length > 0 || Boolean(filling) || locked;
+  const over = useDropped(upload, locked || Boolean(filling));
+  const stopped = locked || Boolean(filling);
+  const busy = stopped || working.length > 0;
   const months = screen?.months ?? [];
+  const own = months.length ? { first: claim.first, last: claim.last } : picked;
+  const shown = monthsError?.months ?? own;
+  const wanted = months.length || !own.first ? months : monthsBetween(own.first, own.last).map((month) => ({ month }));
   return html`
     <div class="page narrow">
-      <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files" />
+      <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files">
+        ${!locked && html`<${FileButton} many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
+      <//>
       <main class="stack">
-        ${!locked && html`<${DropBox} dark=${!screen?.files.length && !working.length} disabled=${Boolean(filling)} onFiles=${(files) => upload(files)}
-          title="Drop the 2B and purchase register here" />`}
-        ${(screen?.files.length > 0 || working.length > 0) && html`
-          <section class="card padded" aria-label="Files">
-            ${screen && html`<${List} screen=${screen} working=${working} busy=${busy} upload=${upload} remove=${remove} />`}
-            ${working.map((one) => html`<${Working} key=${one.key} ...${one} />`)}
-            ${screen && html`
-              <div class="ticks">
-                <${Tick} id="final_2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
-                <${Tick} id="register_is_for_client" tick=${screen.register_is_for_client} text=${`This register is for ${about.name}`} onTick=${tick} disabled=${busy} />
-              </div>`}
-          </section>`}
+        <section class="card padded" aria-label="Months">
+          <div class="group months"><${MonthRange} months=${shown} error=${monthsError} disabled=${busy} onPick=${pickMonth} /></div>
+          <${ErrorLine} error=${monthsError} />
+        </section>
+        <section class=${`card padded${over ? " over" : ""}`} aria-label="Files">
+          <${List} files=${screen?.files ?? []} months=${wanted} working=${working} busy=${busy} stopped=${stopped} upload=${upload} remove=${remove} />
+          ${screen && html`
+            <div class="ticks">
+              <${Tick} id="final_2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
+              <${Tick} id="register_is_for_client" tick=${screen.register_is_for_client} text=${`This register is for ${about.name}`} onTick=${tick} disabled=${busy} />
+            </div>`}
+        </section>
         ${months.length > 0 && html`<${ClaimBy} months=${months} disabled=${busy} onChange=${changeDue} />`}
       </main>
       <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${filling || (working.length ? "Reading the files" : "")}</span>
@@ -112,31 +147,47 @@ function Screen({ client, about, screen: first }) {
     </div>`;
 }
 
-/** The claim's months in order, then the 2Bs that aren't of these months, then the registers. */
-function List({ screen, working, busy, upload, remove }) {
-  const replaced = new Set(working.map((one) => one.insteadOf));
-  const files = screen.files.filter((file) => !replaced.has(file.id));
-  const months = screen.months.map((one) => one.month);
+/**
+ * Files that belong to no month here come first, as each has an error. Then a place for the 2B of
+ * each month, and one for a register. `busy` is while files are read, when more can still be added.
+ */
+function List({ files, months, working, busy, stopped, upload, remove }) {
+  const started = files.some((file) => file.kind === TWO_B);
+  const known = months.map((one) => one.month);
+  const reading = (is) => working.filter(is).map((one) => html`<${Working} key=${one.key} ...${one} />`);
   const line = (file) => {
+    const now = working.find((one) => one.insteadOf === file.id);
+    if (now) return html`<${Working} key=${file.id} ...${now} />`;
     const title = file.month ? monthName(file.month) : file.kind ?? file.name;
     const sub = [file.month && file.kind, title !== file.name && file.name].filter(Boolean).join(" · ");
     return html`
       <div key=${file.id} class=${`file ${file.error ? "bad" : "good"}`}><${Icon} name=${file.error ? "warning" : "tick"} />
         <div><strong>${title}</strong>${sub && html`<div class="soft small">${sub}</div>`}<${ErrorLine} error=${file.error} /></div>
         <div class="group">
-          ${file.error && html`<${FileButton} disabled=${busy} onFiles=${(picked) => upload(picked, file.id)}>Replace<//>`}
+          <${FileButton} label=${`Replace ${file.name}`} disabled=${busy} onFiles=${(picked) => upload(picked, { insteadOf: file.id })}>Replace<//>
           <${Remove} label=${`Remove ${file.name}`} disabled=${busy} onClick=${() => remove(file)} />
         </div>
       </div>`;
   };
+  const place = ({ key, title, sub, error, label, at }) => !stopped && html`
+    <div key=${key} class=${`file ${error ? "bad" : "blank"}`}>${error && html`<${Icon} name="warning" />`}
+      <div><strong>${title}</strong>${sub && html`<div class="soft small">${sub}</div>`}<${ErrorLine} error=${error} /></div>
+      <${FileButton} label=${label} disabled=${stopped} onFiles=${(picked) => upload(picked, at)}>Upload<//></div>`;
+  const ofMonth = ({ month, missing }) => {
+    const here = files.filter((file) => file.month === month);
+    const coming = reading((one) => one.month === month);
+    if (here.length || coming.length) return [...here.map(line), ...coming];
+    return place({ key: month, title: monthName(month), sub: TWO_B, error: started && missing, label: `Upload the 2B of ${monthName(month)}`, at: { month } });
+  };
+  const registers = files.filter((file) => file.kind === REGISTER);
   return html`
-    ${screen.months.map(({ month, missing }) => html`
-      ${files.filter((file) => file.month === month).map(line)}
-      ${missing && html`
-        <div key=${month} class="file bad"><${Icon} name="warning" /><div><strong>${monthName(month)}</strong><${ErrorLine} error=${missing} /></div>
-          <${FileButton} disabled=${busy} onFiles=${(picked) => upload(picked)}>Choose file<//></div>`}`)}
-    ${files.filter((file) => file.kind !== REGISTER && !months.includes(file.month)).map(line)}
-    ${files.filter((file) => file.kind === REGISTER).map(line)}`;
+    ${files.filter((file) => file.kind !== REGISTER && !known.includes(file.month)).map(line)}
+    ${reading((one) => !one.insteadOf && !one.month && !one.register)}
+    ${months.map(ofMonth)}
+    ${!months.length && place({ key: "2b", title: TWO_B, label: "Upload the 2B", at: {} })}
+    ${registers.map(line)}
+    ${reading((one) => one.register)}
+    ${place({ key: "register", title: registers.length ? "Another register" : REGISTER, sub: "Optional", label: "Upload the register", at: { register: true } })}`;
 }
 
 const Working = ({ name, step }) => html`

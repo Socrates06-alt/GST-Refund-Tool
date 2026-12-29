@@ -78,6 +78,7 @@ def check_upload(
     why_closed: WhyClosed,
     today: date,
     *,
+    months_picked: bool,
     final_2b_ticked: bool,
     register_ticked: bool,
 ) -> UploadCheck:
@@ -90,10 +91,17 @@ def check_upload(
     registers = [file for file in files if file.kind is FileKind.REGISTER]
     absent = [month for month in months if month not in {file.month for file in two_bs}]
 
+    def outside(month: Month) -> Finding:
+        if months_picked:
+            return Finding("Not in these months", "Change From or To, or remove this 2B")
+        return Finding("Months not together", f"Remove this 2B, and claim {month} separately")
+
     found: dict[int, Finding] = {file.id: file.error for file in files if file.error}
     for file in two_bs:
-        if file.id not in found and (finding := _check_2b(file, months, client_gstin, why_closed)):
+        if file.id not in found and (finding := _check_2b(file, client_gstin, why_closed)):
             found[file.id] = finding
+        elif file.id not in found and file.month not in months:
+            found[file.id] = outside(file.month)
     _find_repeats(two_bs, registers, found)
 
     ticks = {}
@@ -112,16 +120,12 @@ def check_upload(
     return UploadCheck(found, missing, late, ticks, has_months=bool(months))
 
 
-def _check_2b(
-    file: UploadedFile, months: Sequence[Month], client_gstin: str, why_closed: WhyClosed
-) -> Finding | None:
+def _check_2b(file: UploadedFile, client_gstin: str, why_closed: WhyClosed) -> Finding | None:
     if file.gstin != client_gstin:
         line = f"Upload this client's 2B. This one is for {file.gstin}"
         return Finding("Another GSTIN", line)
     if finding := why_closed(file.month):
         return finding
-    if file.month not in months:
-        return Finding("Months not together", f"Remove this 2B, and claim {file.month} separately")
     if file.latest_date and file.latest_date > file.month.last_day:
         line = f"Upload the right 2B. This one has a bill of {write_date(file.latest_date)}"
         return Finding("Wrong month", line)

@@ -13,7 +13,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 |---|---|---|---|
 | 1 | [Clients](#screen-1-clients) | Add clients | Client details |
 | 2 | [Client box](#screen-2-client-box) | Master, 17(5) list and claims of one client | Master and 17(5) entries |
-| 3 | [New claim](#screen-3-new-claim) | Add the files. The months come from the 2Bs | Files and claim period |
+| 3 | [New claim](#screen-3-new-claim) | Pick the months and add the files | Files and claim period |
 | – | [Tool's work](#the-tools-work) | Read, match, fill and check. No screen, no questions | – |
 | 4 | [Review](#screen-4-review) | Check, and correct if needed | Invoices and rows |
 | 5 | [Export](#screen-5-export) | Create the JSON | Export |
@@ -108,7 +108,7 @@ Months claimed before using this tool can be entered here, so the tool can catch
 
 ## Screen 3: New claim
 
-The client drops all the files in one place. The tool tells which is a 2B and which is a register, and the 2Bs give the claim its months.
+The client picks the months, From and To, and uploads each file in its own place: one for the 2B of each month, and one for the register. **Upload files**, at the top, takes all of them at once, and they can also be dropped anywhere on the screen. The tool tells which is a 2B and which is a register.
 
 | File | Needed |
 |---|---|
@@ -118,10 +118,13 @@ The client drops all the files in one place. The tool tells which is a 2B and wh
 | **GSTR-3B** | Later |
 
 **The months:**
-- They run from the first 2B to the last, and can cross financial years. They change as files are added or removed.
-- A month in between with no 2B is shown as "2B missing".
+- From and To start with the next month to claim, if there's an earlier claim. If one passes the other, both become that month. They can cross financial years.
+- Months the client picked stay, whatever is uploaded.
+- If the client picks none and uses **Upload files**, the months run from the first 2B to the last, and change as files are added or removed.
+- Uploading in a month's place picks that month.
+- Once a 2B is uploaded, any month without one is shown as "2B missing".
 - A 2B with an error in its month or GSTIN adds no month.
-- The claim is saved with its first file. Until a 2B is read, it's called "New claim".
+- The claim is saved once its months are picked or its first file is added. Until it has a month, it's called "New claim".
 - The Claims list shows the next month to claim.
 
 **The time limit:** the screen shows the last day to claim, 2 years from the 3B due date. The due date is the 20th of the next month, and each month's can be changed if it was extended.
@@ -137,7 +140,7 @@ Each error is shown beside its file:
 | 1 | Any | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
 | 2 | Any | Sheet or columns missing | An expected sheet or column isn't there. 2B's "Read me" sheet is optional | Uploads the right file |
 | 3 | Any | Neither a 2B nor a register | It has the sheets or columns of neither | Uploads the right file |
-| 4 | 2B | 2B missing | A month between the first and the last has none | Uploads it |
+| 4 | 2B | 2B missing | A month from From to To has none | Uploads it |
 | 5 | 2B | Uploaded twice | Two files have the same invoice | Removes one |
 | 6 | 2B | Month can't be read | It's not in the "Read me" sheet or in the file name | Uploads the right file |
 | 7 | 2B | Another GSTIN | GSTIN isn't the client's, or isn't in the "Read me" sheet or the file name | Uploads the right file |
@@ -145,18 +148,19 @@ Each error is shown beside its file:
 | 9 | 2B | Future month | Its month hasn't come yet | Removes it |
 | 10 | 2B | Month already claimed | It's in another claim | Removes it |
 | 11 | 2B | Earlier than a filed claim | A later period is already filed (to be confirmed on the GST portal) | Removes it |
-| 12 | 2B | Months not together | A month in between can't be claimed, so one claim can't have both | Removes it, and claims it separately |
-| 13 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |
-| 14 | 2B | Final 2B not ticked | From Oct 2024 | Ticks it, or uploads the final one |
-| 15 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
-| 16 | Register | Right client not ticked | – | Ticks it, or removes the file |
+| 12 | 2B | Not in these months | Its month is outside the From and To the client picked | Changes From or To, or removes it |
+| 13 | 2B | Months not together | No months were picked, and a month in between can't be claimed, so one claim can't have both | Removes it, and claims it separately |
+| 14 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |
+| 15 | 2B | Final 2B not ticked | From Oct 2024 | Ticks it, or uploads the final one |
+| 16 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
+| 17 | Register | Right client not ticked | – | Ticks it, or removes the file |
 
 Shown beside the month's 3B due date:
 
 | # | Error | When | Client does |
 |---|---|---|---|
-| 17 | Due date missing | Blank, or not a date | Types it |
-| 18 | Time limit over | More than 2 years from the due date | Corrects the due date, or removes the month's 2B |
+| 18 | Due date missing | Blank, or not a date | Types it |
+| 19 | Time limit over | More than 2 years from the due date | Corrects the due date, or removes the month's 2B |
 
 The client continues once they're cleared.
 
@@ -590,8 +594,9 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Earlier claims | Already claimed | Pick other months, or check the February 2025 claim |
 | New claim | Before GST | GST began in July 2017 |
 | New claim | Future month | This month hasn't come yet |
-| New claim | Already claimed | Remove this 2B, or check the November 2024 to January 2025 claim |
+| New claim | Already claimed | Remove this 2B, or check the November 2024 to January 2025 claim. For From and To: Pick other months, or check the November 2024 to January 2025 claim |
 | New claim | Too early | A later month is filed, so this one can't be claimed |
+| New claim | Not in these months | Change From or To, or remove this 2B |
 | New claim | Months not together | Remove this 2B, and claim April 2025 separately |
 | New claim | Due date missing | Type the 3B due date |
 | New claim | Time limit over | It's more than 2 years since the 3B due date |

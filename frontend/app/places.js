@@ -25,6 +25,7 @@ export function usePlace() {
   useEffect(() => {
     const changed = () => { setPlace(read()); scrollTo(0, 0); };
     addEventListener("hashchange", changed);
+    if (read().join() !== place.join()) changed(); // it changed while the page was opening
     return () => removeEventListener("hashchange", changed);
   }, []);
   return place;

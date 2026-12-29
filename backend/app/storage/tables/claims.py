@@ -3,7 +3,14 @@
 from datetime import date
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint, true
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    UniqueConstraint,
+    false,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.dates import Month, write_months
@@ -29,6 +36,9 @@ class Claim(Editable, Base):
     final_2b_ticked: Mapped[bool] = mapped_column(default=False)
     register_ticked: Mapped[bool] = mapped_column(default=False)
 
+    # The client picked From and To, so the 2Bs no longer decide the months
+    months_picked: Mapped[bool] = mapped_column(default=False, server_default=false())
+
     # The files have changed since 1A was filled
     needs_filling: Mapped[bool] = mapped_column(default=True, server_default=true())
 
@@ -41,7 +51,7 @@ class Claim(Editable, Base):
 
     @property
     def first(self) -> Month | None:
-        """None until a 2B gives the claim its months."""
+        """None until the client picks the months, or a 2B gives them."""
         return self.months[0].month if self.months else None
 
     @property
