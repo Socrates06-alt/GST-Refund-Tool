@@ -9,7 +9,7 @@ const CHOICES = {
   "Put 2B's details back": (row, act, choice) => act.choose(choice, "2B's details are back"),
   "Add row": (row, act) => act.addRow(),
   "Remove this row": (row, act) => act.remove(),
-  "Leave out": (row, act) => act.leaveOut(true, `${row.cells.number} left out`),
+  "Leave out invoice": (row, act) => act.leaveOut(true, `${row.cells.number} left out`),
   "Bring back": (row, act) => act.leaveOut(false, `${row.cells.number} brought back`),
 };
 

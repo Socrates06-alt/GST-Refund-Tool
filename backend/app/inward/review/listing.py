@@ -54,7 +54,7 @@ class Shown:
     row: InwardRow
     errors: list[dict]
     notes: list[dict]
-    choices: tuple[Choice, ...]  # offered on every such row, below the errors and notes
+    choices: tuple[Choice, ...]  # for the whole row or invoice, below the errors and notes
 
 
 @dataclass(frozen=True)
@@ -231,11 +231,23 @@ def _show(row: InwardRow, invoice: InwardInvoice, serial: int, serials: dict[int
     marks = [*errors, *notes]
     first = marks[0]["name"] if marks else "Ready"
     status = "Left out" if invoice.left_out else first
+    # An error offers it, but it's for the whole row, so it's shown beside Leave out invoice
+    can_remove = any(Choice.REMOVE_ROW in mark.get("choices", ()) for mark in marks)
+    errors, notes = ([_without_remove(mark) for mark in marks] for marks in (errors, notes))
     if row.added:
         choices = (Choice.REMOVE_ROW,)
+    elif invoice.left_out:
+        choices = (Choice.BRING_BACK,)
+    elif can_remove:
+        choices = (Choice.REMOVE_ROW, Choice.LEAVE_OUT)
     else:
-        choices = (Choice.BRING_BACK if invoice.left_out else Choice.LEAVE_OUT,)
+        choices = (Choice.LEAVE_OUT,)
     return Shown(serial, status, max(len(marks) - 1, 0), invoice, row, errors, notes, choices)
+
+
+def _without_remove(mark: dict) -> dict:
+    choices = [choice for choice in mark.get("choices", ()) if choice != Choice.REMOVE_ROW]
+    return mark | {"choices": choices} if "choices" in mark else mark
 
 
 def _with_serial(mark: dict, serials: dict[int, int]) -> dict:

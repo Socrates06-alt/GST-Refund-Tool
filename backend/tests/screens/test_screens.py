@@ -369,6 +369,21 @@ def test_picking_an_hsn(screen):
     expect(screen.cell("BP/2", "Category")).to_have_text("Capital Goods")
 
 
+def test_removing_a_row_or_the_invoice(screen):
+    """Both are side by side at the bottom, below a line."""
+    screen.to_review()
+    screen.type("NS/2215", "Taxable Value", "10000")
+    screen.status("NS/2215").click()
+    both = screen.page.locator(".picks.of-row button")
+    expect(both).to_have_text(["Remove this row", "Leave out invoice"])
+    expect(screen.page.locator(".picks")).to_have_count(1)
+    assert both.nth(0).bounding_box()["y"] == both.nth(1).bounding_box()["y"]
+    both.nth(1).click()
+    screen.message("NS/2215 left out")
+    for place in (0, 1):
+        expect(screen.status("NS/2215", place)).to_have_text("Left out")
+
+
 def test_scrolling_with_a_list_open(screen):
     screen.to_review()
     screen.page.set_viewport_size({"width": 1440, "height": 560})
@@ -505,7 +520,7 @@ def test_the_calendars(screen):
 
 def test_leaving_out_and_undoing(screen):
     screen.to_review()
-    screen.choose("NS/2207", "Leave out")
+    screen.choose("NS/2207", "Leave out invoice")
     screen.message("NS/2207 left out")
     expect(screen.status("NS/2207")).to_have_text("Left out")
     screen.choose("NS/2207", "Bring back")

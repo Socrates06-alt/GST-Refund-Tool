@@ -265,12 +265,14 @@ def test_an_added_row_stays_after_a_new_2b_and_joins_if_it_can(review):
 
 def test_a_register_row_can_go_only_if_the_invoice_does_not_add_up(review):
     args = (review.session, review.client, review.claim.id)
+    assert review.row("NS/2215", 1).choices == (Choice.LEAVE_OUT,)
     second = review.row("NS/2215", 1).row
     with pytest.raises(NotAllowed):
         actions.remove_row(*args, second.id, second.version)
     review.type("NS/2215", "value", 10000)
     second = review.row("NS/2215", 1)
-    assert second.errors[-1]["choices"] == [Choice.REMOVE_ROW]
+    assert second.errors[-1]["choices"] == []
+    assert second.choices == (Choice.REMOVE_ROW, Choice.LEAVE_OUT)
     actions.remove_row(*args, second.row.id, second.row.version)
     assert len(review.page().rows) == 8
 
