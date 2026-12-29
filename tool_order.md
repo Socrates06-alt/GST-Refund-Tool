@@ -331,7 +331,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
-- Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are small buttons just below it. **Remove this row** and **Leave out invoice** are side by side at the bottom, below a line.
+- Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are small buttons just below it. **Remove this row** and **Leave out invoice** are side by side at the bottom, below a line. The second one says how many rows go, such as "Leave out invoice (all 3 rows)".
 - "Choose the HSN" has a button for each HSN the master has for that supplier, with its category. One click fills it.
 - Every wrong cell is coloured, so all of them are seen without opening the list.
 - The row stays red until its last error is cleared.
@@ -529,7 +529,7 @@ There's nothing to choose first. These are optional:
 - **In the cell:** type, or pick from the dropdown. Date and GSTR-2B Return Period can also be picked from a calendar.
 - **Typed rate:** a rate the client types is accepted if value × rate equals the tax within ₹1, even if it isn't in the GST list.
 - **Any cell:** see [Editing and adding rows](#editing-and-adding-rows).
-- **Leave out invoice:** any invoice can be left out, and brought back later.
+- **Leave out invoice:** any invoice can be left out, and brought back later with **Bring back invoice**.
 - **Category:** any row can be changed without changing the master, such as when one item is bought for a different use. Only that row changes. To change it everywhere, the client edits the master in the client box.
 - **17(5):** any row can be changed, such as when the same item is used differently. That doesn't change the saved answer. CSR, personal use and gifts are marked **Yes** here, as the HSN can't show them.
 

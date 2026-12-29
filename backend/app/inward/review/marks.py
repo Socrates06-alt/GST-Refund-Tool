@@ -16,7 +16,7 @@ class Choice(StrEnum):
     REMOVE_MATCH = "Remove the match"
     PUT_BACK_DETAILS = "Put 2B's details back"
     LEAVE_OUT = "Leave out invoice"
-    BRING_BACK = "Bring back"
+    BRING_BACK = "Bring back invoice"
 
 
 ROW = "{row}"  # in the wording: the Sr. No. of the other row, known only when it's shown

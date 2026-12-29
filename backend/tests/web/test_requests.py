@@ -291,7 +291,7 @@ def test_adding_and_leaving_out(browser, claim):
     path = f"{claim}/inward/invoices/{invoice['invoice_id']}/left-out"
     sent = {"seen": invoice["invoice_version"], "out": True}
     [row] = browser.ask("POST", path, json=sent)["rows"]
-    assert (row["status"], row["choices"]) == ("Left out", ["Bring back"])
+    assert (row["status"], row["choices"]) == ("Left out", ["Bring back invoice"])
     assert browser.errors("POST", path, 409, json=sent)[0][0] == "Changed by someone else"
 
 

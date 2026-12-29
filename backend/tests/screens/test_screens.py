@@ -375,13 +375,25 @@ def test_removing_a_row_or_the_invoice(screen):
     screen.type("NS/2215", "Taxable Value", "10000")
     screen.status("NS/2215").click()
     both = screen.page.locator(".picks.of-row button")
-    expect(both).to_have_text(["Remove this row", "Leave out invoice"])
+    expect(both).to_have_text(["Remove this row", "Leave out invoice (both rows)"])
     expect(screen.page.locator(".picks")).to_have_count(1)
     assert both.nth(0).bounding_box()["y"] == both.nth(1).bounding_box()["y"]
     both.nth(1).click()
     screen.message("NS/2215 left out")
     for place in (0, 1):
         expect(screen.status("NS/2215", place)).to_have_text("Left out")
+    screen.choose("NS/2215", "Bring back invoice (both rows)")
+    expect(screen.status("NS/2215")).to_contain_text("Doesn't add up to 2B")
+
+    screen.button("Add row").click()  # to the row just clicked
+    for name, typed in (("HSN/SAC", "640620"), ("Tax Rate", "5"), ("Taxable Value", "100")):
+        screen.box.get_by_label(name, exact=True).fill(typed)
+    screen.pick(screen.box.get_by_label("Category", exact=True), "Inputs")
+    screen.button("Add").click()
+    screen.message("Row added to NS/2215")
+    screen.status("NS/2215").click()
+    expect(both).to_have_text(["Remove this row", "Leave out invoice (all 3 rows)"])
+    assert both.nth(0).bounding_box()["y"] == both.nth(1).bounding_box()["y"]
 
 
 def test_scrolling_with_a_list_open(screen):
@@ -523,7 +535,7 @@ def test_leaving_out_and_undoing(screen):
     screen.choose("NS/2207", "Leave out invoice")
     screen.message("NS/2207 left out")
     expect(screen.status("NS/2207")).to_have_text("Left out")
-    screen.choose("NS/2207", "Bring back")
+    screen.choose("NS/2207", "Bring back invoice")
     expect(screen.status("NS/2207")).to_have_text("Ready")
 
     screen.type("NS/2207", "Taxable Value", "100")

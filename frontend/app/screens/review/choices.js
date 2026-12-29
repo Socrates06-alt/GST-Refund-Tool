@@ -10,11 +10,14 @@ const CHOICES = {
   "Add row": (row, act) => act.addRow(),
   "Remove this row": (row, act) => act.remove(),
   "Leave out invoice": (row, act) => act.leaveOut(true, `${row.cells.number} left out`),
-  "Bring back": (row, act) => act.leaveOut(false, `${row.cells.number} brought back`),
+  "Bring back invoice": (row, act) => act.leaveOut(false, `${row.cells.number} brought back`),
 };
 
+/** Those of the whole invoice also say how many rows go with it. */
+const labelOf = (name, rows) => (name.endsWith(" invoice") && rows > 1 ? `${name} (${rows === 2 ? "both" : `all ${rows}`} rows)` : name);
+
 export function itemsOf(row, act) {
-  const choices = (names) => names.map((name) => ({ text: name, go: () => { act.close(); CHOICES[name](row, act, name); } }));
+  const choices = (names) => names.map((name) => ({ text: labelOf(name, row.invoice_rows), go: () => { act.close(); CHOICES[name](row, act, name); } }));
   const marks = (list, dot) => list.map(({ field, options, choices: names, ...mark }) => ({
     ...explained(mark), dot, go: () => (field ? act.goTo(field) : act.close()),
     picks: [

@@ -48,6 +48,7 @@ class Shown:
     """One row of the sheet."""
 
     serial: int
+    invoice_rows: int  # how many rows its invoice has
     status: str
     more: int  # how many errors and notes come after the one in Status
     invoice: InwardInvoice
@@ -98,13 +99,17 @@ def list_rows(
     # Rows are numbered over the whole claim, whatever is filtered
     order = (InwardInvoice.position, InwardRow.position)
     numbered = (
-        select(InwardRow.id, func.row_number().over(order_by=order).label("serial"))
+        select(
+            InwardRow.id,
+            func.row_number().over(order_by=order).label("serial"),
+            func.count().over(partition_by=InwardRow.invoice_id).label("invoice_rows"),
+        )
         .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
         .where(InwardInvoice.claim_id == claim.id)
         .subquery()
     )
     query = (
-        select(InwardRow, InwardInvoice, numbered.c.serial)
+        select(InwardRow, InwardInvoice, numbered.c.serial, numbered.c.invoice_rows)
         .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
         .join(numbered, numbered.c.id == InwardRow.id)
         .where(*_FILTERS[only], *_has_any(statuses), *_matches(search))
@@ -129,7 +134,7 @@ def list_rows(
             select(numbered.c.id, numbered.c.serial).where(numbered.c.id.in_(others))
         ).all()
     )
-    rows = [_show(row, invoice, serial, serials) for row, invoice, serial in page]
+    rows = [_show(*one, serials) for one in page]
     change = last_change(session, claim)
     return Page(
         rows,
@@ -224,7 +229,9 @@ def _matches(search: str) -> Sequence[ColumnElement[bool]]:
     return (or_(*(column.icontains(text, autoescape=True) for column in columns)),)
 
 
-def _show(row: InwardRow, invoice: InwardInvoice, serial: int, serials: dict[int, int]) -> Shown:
+def _show(
+    row: InwardRow, invoice: InwardInvoice, serial: int, invoice_rows: int, serials: dict[int, int]
+) -> Shown:
     errors, notes = (
         [_with_serial(mark, serials) for mark in marks] for marks in (row.errors, row.notes)
     )
@@ -242,7 +249,8 @@ def _show(row: InwardRow, invoice: InwardInvoice, serial: int, serials: dict[int
         choices = (Choice.REMOVE_ROW, Choice.LEAVE_OUT)
     else:
         choices = (Choice.LEAVE_OUT,)
-    return Shown(serial, status, max(len(marks) - 1, 0), invoice, row, errors, notes, choices)
+    more = max(len(marks) - 1, 0)
+    return Shown(serial, invoice_rows, status, more, invoice, row, errors, notes, choices)
 
 
 def _without_remove(mark: dict) -> dict:

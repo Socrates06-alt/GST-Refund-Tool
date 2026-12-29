@@ -55,6 +55,7 @@ class RowShape(BaseModel):
     invoice_id: int
     invoice_version: int
     serial: int
+    invoice_rows: int  # how many rows its invoice has
     status: str
     more: int
     left_out: bool
@@ -148,6 +149,7 @@ def _row(shown: Shown) -> RowShape:
         invoice_id=shown.invoice.id,
         invoice_version=shown.invoice.version,
         serial=shown.serial,
+        invoice_rows=shown.invoice_rows,
         status=shown.status,
         more=shown.more,
         left_out=shown.invoice.left_out,
