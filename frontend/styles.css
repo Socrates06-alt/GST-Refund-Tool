@@ -198,7 +198,9 @@ button.pill { height: 32px; }
 /* --- New claim --- */
 
 .card.over { border: 1px dashed var(--ink); background: var(--soft); }
-.months { gap: 12px; padding-left: 0; }
+.month { display: inline-flex; align-items: center; gap: 12px; }
+.months { text-align: right; }
+.months .group { justify-content: flex-end; gap: 12px; }
 .ticks:not(:empty) { margin-top: 16px; }
 .due { display: grid; grid-template-columns: 1fr 160px; align-items: center; gap: 0 12px; margin-top: 16px; }
 .due .error { grid-column: 1 / -1; }

@@ -128,8 +128,8 @@ function Screen({ client, about, next, screen: first }) {
         ${!locked && html`<${FileButton} many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
       <//>
       <main class="stack">
-        <section class="card padded" aria-label="Months">
-          <div class="group months"><${MonthRange} months=${shown} error=${monthsError} disabled=${busy} onPick=${pickMonth} /></div>
+        <section class="months" aria-label="Months">
+          <div class="group"><${MonthRange} months=${shown} error=${monthsError} disabled=${busy} onPick=${pickMonth} /></div>
           <${ErrorLine} error=${monthsError} />
         </section>
         <section class=${`card padded${over ? " over" : ""}`} aria-label="Files">
@@ -187,7 +187,7 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
     ${!months.length && place({ key: "2b", title: TWO_B, label: "Upload the 2B", at: {} })}
     ${registers.map(line)}
     ${reading((one) => one.register)}
-    ${place({ key: "register", title: registers.length ? "Another register" : REGISTER, sub: "Optional", label: "Upload the register", at: { register: true } })}`;
+    ${place({ key: "register", title: registers.length ? "Another register" : REGISTER, label: "Upload the register", at: { register: true } })}`;
 }
 
 const Working = ({ name, step }) => html`

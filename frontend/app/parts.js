@@ -205,8 +205,8 @@ const ALL_MONTHS = monthsBetween("072017", thisMonth()).reverse().map((month) =>
 
 /** `months` is { first, last }. `onPick` gets "first" or "last", and the month. */
 export function MonthRange({ months, error, disabled, onPick }) {
-  const box = (name, label) => html`<${Select} label=${label} bad=${error} disabled=${disabled} shown width="170px" options=${ALL_MONTHS} value=${months[name]} onPick=${(month) => onPick(name, month)} />`;
-  return html`<span aria-hidden="true">From</span>${box("first", "From month")}<span aria-hidden="true">To</span>${box("last", "To month")}`;
+  const box = (name, label) => html`<span class="month"><span aria-hidden="true">${label.split(" ")[0]}</span><${Select} label=${label} bad=${error} disabled=${disabled} shown width="170px" options=${ALL_MONTHS} value=${months[name]} onPick=${(month) => onPick(name, month)} /></span>`;
+  return html`${box("first", "From month")}${box("last", "To month")}`;
 }
 
 // --- A cell that's typed in ----------------------------------------------------------------
