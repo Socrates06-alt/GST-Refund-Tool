@@ -95,9 +95,9 @@ const Steps = ({ now, links = {} }) => html`
 
 /**
  * `path` is where the client is: [name, address] for each step before this screen.
- * `lead` is one line on what to do here. `step` is the step of the claim, if it's one.
+ * `step` is the step of the claim, if it's one.
  */
-export function Top({ title, lead, path = [], here, step, links, children }) {
+export function Top({ title, path = [], here, step, links, children }) {
   return html`
     <header class="top">
       ${here && html`<div class="bar">
@@ -105,7 +105,7 @@ export function Top({ title, lead, path = [], here, step, links, children }) {
         ${step && html`<${Steps} now=${step} links=${links} />`}
       </div>`}
       <div class="bar">
-        <div><h1>${title}</h1>${lead && html`<p class="lead">${lead}</p>`}</div>
+        <h1>${title}</h1>
         ${children && html`<div class="group">${children}</div>`}
       </div>
     </header>`;
@@ -162,7 +162,7 @@ export function FileButton({ many = false, dark = false, onFiles, disabled, chil
 }
 
 /** A place to drop files. One that lands beside it is taken too, as the browser would open it instead. */
-export function DropBox({ title, sub, dark, onFiles, disabled }) {
+export function DropBox({ title, dark, onFiles, disabled }) {
   const [over, setOver] = useState(false);
   const take = useRef();
   take.current = (files) => { if (files.length && !disabled) onFiles(files); };
@@ -176,7 +176,7 @@ export function DropBox({ title, sub, dark, onFiles, disabled }) {
   }, []);
   return html`
     <section class=${`drop${over && !disabled ? " over" : ""}`} aria-label=${title}>
-      <div><h2>${title}</h2><div class="soft">${sub}</div></div>
+      <h2>${title}</h2>
       <${FileButton} many dark=${dark} disabled=${disabled} onFiles=${onFiles}>Choose files<//>
     </section>`;
 }

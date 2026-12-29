@@ -108,9 +108,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
     on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${setOpen} />`;
   return html`
     <div class="page full">
-      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}
-        lead="Click any cell to change it. Click a status to see what to do.">
-        <span class="soft">${errors ? `${count(errors, "row has", "rows have")} errors` : "Ready to export"}</span>
+      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}>
         <button type="button" class="b" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>
         ${errors
           ? html`<button type="button" class="b" disabled>Export<${Icon} name="next" /></button>`
@@ -126,7 +124,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
       <main class="card long" aria-label="1A inward rows">
         <${LongTable} kind="sheet" rows=${sheet.found} row=${draw} head=${html`<${Head} columns=${columns} />`} columns=${columns.length + 2}
           onView=${inView} control=${bringIntoView} />
-        ${!sheet.found && html`<div class="empty"><strong>Nothing here</strong>${sheet.search ? "No row matches your search." : sheet.only === "Errors" ? "No errors left. You can export." : "No rows with this status."}</div>`}
+        ${!sheet.found && html`<div class="empty"><strong>${sheet.search ? "No match" : sheet.only === "Errors" ? "No errors" : "No rows"}</strong></div>`}
       </main>
       ${opened && html`<${Pop} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} anchor=${open.pill}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}

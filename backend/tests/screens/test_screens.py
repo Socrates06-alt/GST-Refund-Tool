@@ -71,7 +71,7 @@ def test_adding_a_client(screen):
     screen.button("Save").click()
     screen.message("Maple Bag Makers added")
     screen.page.get_by_role("searchbox").fill("shoe")
-    screen.sees("No client matches your search.")
+    screen.sees("No match")
 
 
 def test_the_master(screen):
@@ -114,14 +114,13 @@ def test_the_17_5_list(screen):
     screen.button("17(5) list 1").click()
     expect(cell("17(5) answer, 8703")).to_have_text("Partially")
     screen.button("Remove 8703").click()
-    screen.sees("Nothing here yet")
+    screen.sees("No answers yet")
 
 
 def test_earlier_claims_and_months(screen):
     screen.add_client()
     screen.button("Add earlier claim").click()
     screen.pick(screen.page.get_by_label("From month"), "February 2025")
-    screen.sees("Pick both months")
     screen.pick(screen.page.get_by_label("To month"), "January 2025")
     screen.sees("From must come before To")
     screen.pick(screen.page.get_by_label("From month"), "December 2024")
@@ -130,7 +129,7 @@ def test_earlier_claims_and_months(screen):
 
     screen.sees("Next to claim: February 2025")
     screen.start_claim()
-    screen.sees("Left: add a 2B")
+    expect(screen.button("Continue to review")).to_be_disabled()
     screen.pick_file("Choose files", "jan.xlsx", month_2b("January"))
     screen.sees("January 2025 is in the claim for December 2024 to January 2025")
     screen.pick_file("Replace", "nov.xlsx", month_2b("November"))
@@ -183,9 +182,9 @@ def test_the_files(screen):
     screen.pick_file("Replace", "march.xlsx", TWO_B)
     screen.title("March 2025")
     expect(screen.page.locator(".file")).to_have_count(1)
-    screen.sees("Left: tick that the 2B is final")
+    expect(screen.button("Continue to review")).to_be_disabled()
     screen.page.get_by_label("This is the final 2B").check()
-    screen.sees("Everything is ready")
+    expect(screen.button("Continue to review")).to_be_enabled()
     register = samples.to_bytes(samples.register(SAMPLE.items))
     for _ in range(2):
         screen.pick_file("Choose files", "r.xlsx", register)
@@ -213,7 +212,7 @@ def test_dropping_all_the_files_at_once(screen):
     screen.title("March 2025")
     screen.page.get_by_label("This register is for").check()
     screen.page.get_by_label("This is the final 2B").check()
-    screen.sees("Everything is ready")
+    expect(screen.button("Continue to review")).to_be_enabled()
     screen.link("Sample Footwear Exports").click()
     expect(screen.link("Continue March 2025")).to_have_count(1)  # one claim, not one for each file
 
@@ -423,7 +422,7 @@ def test_filter_and_search(screen):
     screen.page.get_by_role("searchbox").fill("bp/3")
     expect(screen.page.locator("tbody tr")).to_have_count(1)
     screen.page.get_by_role("searchbox").fill("nothing like this")
-    screen.sees("No row matches your search.")
+    screen.sees("No match")
 
 
 def test_a_long_sheet(screen):
@@ -504,7 +503,7 @@ def test_the_words_match_the_backend():
     def read(name):
         return (SCREENS_FOLDER / "app/screens" / name).read_text("utf-8")
 
-    known = re.findall(r'^  ("[^"]+"): \{', read("review/choices.js"), re.MULTILINE)
+    known = re.findall(r'^  ("[^"]+"): \(row', read("review/choices.js"), re.MULTILINE)
     assert {json.loads(name) for name in known} == set(Choice)
     assert re.findall(r"^  (\w+): (?:text|amount)\(", read("review/columns.js"), re.M) == [*COLUMNS]
     export = read("export.js")

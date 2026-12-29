@@ -62,7 +62,6 @@ h2 { margin: 0; font: var(--heading); }
 .top h1 { margin: 0; font: var(--title); overflow-wrap: anywhere; }
 .top nav { font: var(--small); color: var(--body); }
 .top nav a:hover { color: var(--ink); }
-.top .lead { margin: 8px 0 0; color: var(--body); }
 @media (max-width: 640px) { .top h1 { font-size: 28px; line-height: 1.15; } }
 
 /* Files, Review, Export */
@@ -80,7 +79,7 @@ h2 { margin: 0; font: var(--heading); }
 .group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .soft { color: var(--body); }
-.small, .page.full > .soft { font: var(--small); }
+.small { font: var(--small); }
 .line { font: var(--caption); color: var(--charcoal); }
 .right, .t .right { text-align: right; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

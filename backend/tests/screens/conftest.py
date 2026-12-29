@@ -116,7 +116,6 @@ class Screen:
         if register:
             self.pick_file("Choose files", "register.xlsx", register)
             self.page.get_by_label("This register is for").check()
-        self.sees("Everything is ready")
         self.button("Continue to review").click()
         self.title("Review March 2025")
 

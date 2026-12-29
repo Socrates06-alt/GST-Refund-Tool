@@ -92,7 +92,7 @@ export function Master({ path, list, tabs }) {
     const errors = row.errors ?? [];
     return html`
       <tr key=${row.key ?? keys.current[row.id] ?? row.id}>
-        <td class="status" style="min-width: 280px">${row === blank ? html`<span class="line">Type the supplier's details</span>` : html`<${Status} error=${errors[0]} more=${errors.length - 1} text="Ready" />`}</td>
+        <td class="status" style="min-width: 280px">${row === blank ? "" : html`<${Status} error=${errors[0]} more=${errors.length - 1} text="Ready" />`}</td>
         ${COLUMNS.map(({ name, label, ...cell }) => html`<td><${Cell} key=${name} ...${cell} label=${`${label}, row ${n + 1}`} value=${row[name]}
           bad=${errors.some((error) => error.field === name)} shown=${row === blank} onSave=${(typed) => save(row, name, typed)} /></td>`)}
         <td class="right"><${Remove} label=${`Remove row ${n + 1}`} onClick=${() => remove(row)} /></td>
@@ -105,7 +105,6 @@ export function Master({ path, list, tabs }) {
     </div></div>
     <main class="card long">
       <${LongTable} head=${HEAD} columns=${COLUMNS.length + 2} rows=${all.length} row=${draw} style="min-width: 1060px" />
-      ${!all.length && html`<div class="empty"><strong>No suppliers yet</strong>Upload the master, or add rows. It also fills up as you review.</div>`}
-    </main>
-    <div class="soft">Rows with an error aren't used until they're corrected. The other rows are used.</div>`;
+      ${!all.length && html`<div class="empty"><strong>No suppliers yet</strong></div>`}
+    </main>`;
 }

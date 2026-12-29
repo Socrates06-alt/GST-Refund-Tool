@@ -44,10 +44,9 @@ No shadows and no colour blends.
 
 ## Clear without a guide
 
-- One line under the screen's name says what to do there.
+- No lines that explain. Names, buttons and errors must be clear by themselves.
 - The three steps of a claim are always shown: Files, Review, Export.
 - Buttons say what they do in words, with the same icon each time. Only the bin has no words.
-- A button that can't be used yet has the reason beside it.
 - Colour is never the only sign: an error also has its name.
 
 ## What differs from that file

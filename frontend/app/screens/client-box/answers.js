@@ -22,8 +22,7 @@ export function Answers({ path, list, tabs }) {
         ${rows.map((row) => html`<${Answer} key=${row.id} row=${row} path=${`${path}/blocked-credit`} onSaved=${() => list.again()} onRemoved=${() => done("Row removed")} />`)}
       </tbody>
     </table></div>
-    ${!rows.length && !adding && html`<div class="empty"><strong>Nothing here yet</strong>Answers given in the review come here.</div>`}</main>
-    <div class="soft">New answers from the review are added here. Exported and filed claims never change.</div>`;
+    ${!rows.length && !adding && html`<div class="empty"><strong>No answers yet</strong></div>`}</main>`;
 }
 
 /** Saved only when it's right. Until then what's typed stays, with its error. */
@@ -58,7 +57,7 @@ function Answer({ row, path, onSaved, onRemoved }) {
   const name = cells.hsn || "new row";
   return html`
     <tr>
-      <td class="status" style="min-width: 240px">${row || errors.length ? html`<${Status} error=${errors[0]} more=${errors.length - 1} text="Ready" />` : html`<span class="line">Type the HSN and pick an answer</span>`}</td>
+      <td class="status" style="min-width: 240px">${row || errors.length ? html`<${Status} error=${errors[0]} more=${errors.length - 1} text="Ready" />` : ""}</td>
       ${COLUMNS.map(({ name: field, label, ...cell }) => html`<td><${Cell} ...${cell} label=${`${label}, ${name}`} value=${cells[field]}
         bad=${errors.some((error) => error.field === field)} shown=${!row} onSave=${(text) => save(field, text)} /></td>`)}
       <td class="soft">${row ? row.first_found_in || "Added by hand" : ""}</td>

@@ -34,10 +34,9 @@ export function Claims({ client, path, list, tabs }) {
           : html`<${OneClaim} key=${claim.id} claim=${claim} ...${actions} />`))}
       </tbody>
     </table></div>
-    ${!claims.length && !adding && html`<div class="empty"><strong>No claims yet</strong>Click New claim to start.</div>`}</main>
-    <div class="soft">Add the months claimed before using this tool, so the same month is never claimed twice.</div>
+    ${!claims.length && !adding && html`<div class="empty"><strong>No claims yet</strong></div>`}</main>
     ${removing && html`<${Pop} title=${removing.claim.title} anchor=${removing.anchor} onClose=${() => setRemoving(null)}
-      items=${[{ text: "Remove this draft", sub: "Its files and changes go too", go: removing.go }]} />`}`;
+      items=${[{ text: "Remove this draft and its files", go: removing.go }]} />`}`;
 }
 
 function OneClaim({ claim, client, path, send, setRemoving }) {
@@ -85,7 +84,7 @@ function EarlierClaim({ claim, path, send, again, onDone }) {
   return html`
     <tr>
       <td><div class="group" style="padding-left: 0">${box("first", "From month")}<span>to</span>${box("last", "To month")}</div></td>
-      <td class="status">${claim || error ? html`<${Status} error=${error} text="Claimed earlier" />` : html`<span class="line">Pick both months</span>`}</td>
+      <td class="status">${claim || error ? html`<${Status} error=${error} text="Claimed earlier" />` : ""}</td>
       <td class="right"><${Remove} label="Remove this claim" onClick=${remove} /></td>
     </tr>`;
 }

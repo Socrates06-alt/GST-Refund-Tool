@@ -91,11 +91,10 @@ function Screen({ client, about, screen: first }) {
   const months = screen?.months ?? [];
   return html`
     <div class="page narrow">
-      <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files"
-        lead=${locked ? "These files can't be changed, as the claim is already exported." : "Add the 2B of each month you're claiming, and the purchase register if you have it."} />
+      <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files" />
       <main class="stack">
         ${!locked && html`<${DropBox} dark=${!screen?.files.length && !working.length} disabled=${Boolean(filling)} onFiles=${(files) => upload(files)}
-          title="Drop your files here" sub="2B and purchase register together. The months are read from the 2B" />`}
+          title="Drop the 2B and purchase register here" />`}
         ${(screen?.files.length > 0 || working.length > 0) && html`
           <section class="card padded" aria-label="Files">
             ${screen && html`<${List} screen=${screen} working=${working} busy=${busy} upload=${upload} remove=${remove} />`}
@@ -108,7 +107,7 @@ function Screen({ client, about, screen: first }) {
           </section>`}
         ${months.length > 0 && html`<${ClaimBy} months=${months} disabled=${busy} onChange=${changeDue} />`}
       </main>
-      <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${filling || (locked ? "" : whatsLeft(screen, working))}</span>
+      <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${filling || (working.length ? "Reading the files" : "")}</span>
         <button type="button" class="b dark" disabled=${busy || !screen?.ready} onClick=${goOn}>Continue to review<${Icon} name="next" /></button></div>
     </div>`;
 }
@@ -155,7 +154,7 @@ function ClaimBy({ months, disabled, onChange }) {
   return html`
     <section class="card padded" aria-label="Time limit">
       <div class="bar">
-        <div><strong>${first && !wrong ? `Claim by ${writeDate(first)}` : "Time limit"}</strong><div class="soft small">2 years from the 3B due date</div></div>
+        <strong>${first && !wrong ? `Claim by ${writeDate(first)}` : "Time limit"}</strong>
         ${!opened && html`<button type="button" class="b" disabled=${disabled} onClick=${() => setOpened(true)}>Change due date</button>`}
       </div>
       ${opened && months.map(({ month, due_date: due, error }) => html`
@@ -166,18 +165,4 @@ function ClaimBy({ months, disabled, onChange }) {
           <${ErrorLine} error=${error} />
         </div>`)}
     </section>`;
-}
-
-function whatsLeft(screen, working) {
-  if (working.length) return "Reading the files";
-  if (screen?.ready) return "Everything is ready";
-  const left = [
-    !screen?.months.length && "add a 2B",
-    screen?.months.some((one) => one.missing) && "add the missing 2B",
-    screen?.files.some((file) => file.error) && "correct the files in red",
-    screen?.months.some((one) => one.error) && "correct the due date",
-    screen?.final_2b.error && "tick that the 2B is final",
-    screen?.register_is_for_client.error && "tick whose register it is",
-  ].filter(Boolean);
-  return `Left: ${left.join(", ")}`;
 }

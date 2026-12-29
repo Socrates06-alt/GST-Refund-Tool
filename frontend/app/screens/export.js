@@ -52,13 +52,12 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
     setStep("");
   };
 
-  const state = done ? "JSON created. The claim is now " + (claim.status === "Filed" ? "Filed" : "Exported") : step ? `${step}…` : problem ? "" : "No errors left";
+  const state = done ? "JSON created. The claim is now " + (claim.status === "Filed" ? "Filed" : "Exported") : step ? `${step}…` : "";
   const wrong = refused?.errors.filter((error) => !FIELDS.includes(error.field)) ?? [];
   return html`
     <div class="page narrow">
       <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export"
-        links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }}
-        lead=${!done && summary ? "Check the totals, fill the reversals, then create the JSON." : ""} />
+        links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }} />
       <main class="stack">
         ${problem && html`<section class="card empty"><strong>${problem.errors[0].name}</strong>${problem.errors[0].line}</section>`}
         ${summary && html`<${Totals} summary=${summary} /><${GoodToKnow} summary=${summary} />`}
@@ -101,7 +100,8 @@ function Totals({ summary }) {
 
 function GoodToKnow({ summary }) {
   const [open, setOpen] = useState(null);
-  const { found, nothing } = goodToKnow(summary);
+  const found = goodToKnow(summary);
+  if (!found.length) return null;
   return html`
     <section class="card" aria-label="Good to know" style="padding: 24px 16px 16px">
       <h2 style="margin: 0 16px 8px">Good to know</h2>
@@ -110,7 +110,6 @@ function GoodToKnow({ summary }) {
           <button type="button" aria-expanded=${open === title} onClick=${() => setOpen(open === title ? null : title)}><span>${title}</span><span>${number}<${Icon} name="down" size="14" /></span></button>
           ${open === title && html`<ul>${lines.map((line) => html`<li>${line}</li>`)}</ul>`}
         </div>`)}
-      ${nothing && html`<div class="soft small" style="padding: 8px 16px">${nothing}</div>`}
     </section>`;
 }
 
@@ -119,7 +118,7 @@ function Reversals({ typed, refused, onType, disabled }) {
   return html`
     <section class="card padded">
       <div class="bar" style="margin-bottom: 16px">
-        <div><h2>Reversals in GSTR-3B</h2><div class="soft small">Table 4(B). The JSON needs all eight amounts</div></div>
+        <h2>Reversals in GSTR-3B</h2>
         <button type="button" class="b" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>
       </div>
       <div class="scroll"><div class="reversals">

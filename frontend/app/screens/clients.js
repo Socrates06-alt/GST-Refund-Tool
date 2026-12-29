@@ -20,7 +20,7 @@ export function Clients() {
   const shown = list.value?.filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
   return html`
     <div class="page">
-      <${Top} title="Clients" lead="Open a client to start or continue a claim.">
+      <${Top} title="Clients">
         <${Search} label="Search name or GSTIN" value=${search} onInput=${setSearch} />
         <button type="button" class="b dark" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add client</button>
       <//>
@@ -28,8 +28,8 @@ export function Clients() {
       <main class="card">
         ${shown?.length > 0 && html`<${Table} clients=${shown} />`}
         ${shown?.length === 0 && (list.value.length
-          ? html`<div class="empty">No client matches your search.</div>`
-          : html`<div class="empty"><strong>No clients yet</strong>Click Add client to start.</div>`)}
+          ? html`<div class="empty"><strong>No match</strong></div>`
+          : html`<div class="empty"><strong>No clients yet</strong></div>`)}
       </main>
     </div>`;
 }
