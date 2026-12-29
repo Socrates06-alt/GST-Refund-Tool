@@ -610,6 +610,15 @@ def test_the_steps(screen):
     expect(steps.locator("[aria-current=step]")).to_have_text("1Files")
 
 
+def test_recheck(screen):
+    screen.to_review()
+    screen.type("HF-118", "HSN/SAC", "640620")
+    expect(screen.status("HF-118")).to_have_text("Category missing")
+    screen.button("Recheck").click()
+    screen.message("Rechecked 9 rows. 5 rows have errors")
+    expect(screen.button("Recheck")).to_be_enabled()
+
+
 def test_adding_an_item(screen):
     """From the error of a mixed invoice: its GSTIN and number are there already."""
     screen.to_review()

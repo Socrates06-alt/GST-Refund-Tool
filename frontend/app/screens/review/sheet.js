@@ -100,6 +100,17 @@ export class Sheet {
     return work;
   }
 
+  /** Checks every row again, after the changes before it are done. Gives how many rows it filled. */
+  recheck() {
+    const work = this.queue.then(async () => {
+      const { filled } = await api.post(`${this.path}/recheck`);
+      await this.reload();
+      return filled;
+    });
+    this.queue = work.catch(() => {});
+    return work;
+  }
+
   async #apply({ rows, invoices, counts, statuses, last_change: lastChange }) {
     const moved = counts.All !== this.counts.All; // a row was added, removed or merged
     const byId = new Map(rows.map((row) => [row.id, row]));

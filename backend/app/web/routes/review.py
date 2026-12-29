@@ -86,6 +86,10 @@ class ChangedShape(PageShape):
     joined: bool  # with a row that has the same HSN, rate and category
 
 
+class Rechecked(BaseModel):
+    filled: int  # rows, from the master and the 17(5) list
+
+
 class Typed(Seen):
     column: Column
     typed: str
@@ -185,6 +189,12 @@ def check_again(box: Box, claim_id: int) -> None:
     """When the screen opens, as the master may have changed since."""
     with box() as (session, client):
         open_review(session, client, claim_id)
+
+
+@router.post("/recheck")
+def recheck_all(box: Box, claim_id: int) -> Rechecked:
+    with box() as (session, client):
+        return Rechecked(filled=actions.recheck_all(session, client, claim_id))
 
 
 @router.get("/rows")

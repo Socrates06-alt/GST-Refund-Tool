@@ -142,6 +142,28 @@ class Work:
         place = next(name for name, table in SAVED_IN.items() if isinstance(entry, table))
         self._answers.append({"in": place, "id": entry.id, "version": entry.version})
 
+    def fill_from_lists(self) -> int:
+        """Fills blank categories and 17(5) answers that the client's lists have by now.
+
+        Gives how many rows. A blank HSN stays, as the item may be another one of that supplier.
+        """
+        master = Master(usable_master(self.session, self.client))
+        answers = {a.hsn: a.answer for a in list_answers(self.session, self.client)}
+        query = (
+            select(InwardInvoice.id, InwardInvoice.gstin, InwardRow)
+            .join(InwardRow, InwardRow.invoice_id == InwardInvoice.id)
+            .where(InwardInvoice.claim_id == self.claim.id, InwardRow.hsn != "")
+            .where((InwardRow.category == "") | (InwardRow.blocked == ""))
+        )
+        known = {
+            invoice_id
+            for invoice_id, gstin, row in self.session.execute(query)
+            if (not row.category and master.category(gstin, row.hsn))
+            or (not row.blocked and row.hsn in answers)
+        }
+        lookups = Lookups(master, answers)
+        return sum(fill_blanks(invoice, lookups) for invoice in self.take(known))
+
     def _fill_others(self, *same: ColumnElement[bool]) -> None:
         query = (
             select(InwardInvoice.id)

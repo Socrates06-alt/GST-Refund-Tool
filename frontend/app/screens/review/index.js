@@ -35,6 +35,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
   const [current, setCurrent] = useState(null); // the row clicked last, for Add row
   const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [adding, setAdding] = useState(null); // the row whose invoice gets a new one, while that pop-up is open
+  const [checking, setChecking] = useState(false);
   const [search, setSearch] = useState("");
   const [problem, setProblem] = useState(null);
   const wanted = useRef(null); // the cell to go to, once it's drawn
@@ -109,6 +110,20 @@ function SheetScreen({ client, path, about, claim, columns }) {
     hover.clicked(next.pill);
     setOpen(open?.pill === next.pill && !open.hovered ? null : next); // a second click closes it
   };
+  const recheck = async () => {
+    setOpen(null);
+    setChecking(true);
+    try {
+      const filled = await sheet.recheck();
+      const wrong = sheet.counts.Errors;
+      say([`Rechecked ${count(sheet.counts.All, "row")}`, filled && `${count(filled, "row")} filled from the master and 17(5) list`,
+        wrong ? `${count(wrong, "row has an error", "rows have errors")}` : "No errors"].filter(Boolean).join(". "));
+    } catch (problem) {
+      sayProblem(problem);
+    }
+    setChecking(false);
+  };
+
   const errors = sheet.counts.Errors;
   const opened = open && sheet.row(open.id);
   const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} columns=${columns}
@@ -116,6 +131,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
   return html`
     <div class="page full">
       <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}>
+        <button type="button" class="b" disabled=${checking} onClick=${recheck}><${Icon} name="recheck" />${checking ? "Rechecking" : "Recheck"}</button>
         <button type="button" class="b" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>
         ${errors
           ? html`<button type="button" class="b" disabled>Export<${Icon} name="next" /></button>`

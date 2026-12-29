@@ -13,9 +13,10 @@ from app.inward.review.change import undo
 from app.inward.review.listing import Filter, open_review
 from app.inward.review.marks import Choice
 from app.lists.blocked_credit import BlockedAnswer
+from app.readers.master import MasterRow
 from app.setup.blocked_credit import list_answers, save_answer
 from app.setup.claims import NotAllowed, mark_exported
-from app.setup.master import upload_master
+from app.setup.master import add_to_master, upload_master
 from app.storage.records import NotFound, Outdated
 from app.storage.tables import Change, InwardInvoice
 from tests.inward.review import (
@@ -121,6 +122,23 @@ def test_leaving_out(review):
         review.leave_out("HF-118")
     review.leave_out("HF-118", out=False)
     assert review.row("HF-118").status == "HSN missing"
+
+
+def test_recheck_fills_only_what_is_blank(review):
+    review.type("BP/1", "hsn", "4819")
+    review.type("BP/3", "hsn", "8703")
+    review.type("BP/3", "category", "Capital Goods")
+    review.type("NS/2207", "category", "Capital Goods")  # typed, though the master has Inputs
+    add_to_master(review.session, review.client, MasterRow(BLUEFERN[1], "", "4819", "Inputs"))
+    save_answer(review.session, review.client, "8703", BlockedAnswer.YES)
+    args = (review.session, review.client, review.claim.id)
+    assert actions.recheck_all(*args) == 2
+    assert (review.row("BP/1").status, review.row("BP/1").row.category) == ("Ready", "Inputs")
+    assert (review.row("BP/3").status, review.row("BP/3").row.blocked) == ("Ready", "Yes")
+    assert review.row("NS/2207").row.category == "Capital Goods"
+    assert review.errors("HF-118") == ["HSN missing"]
+    review.undo()
+    assert (review.row("BP/1").row.category, review.row("BP/3").row.blocked) == ("", "")
 
 
 # --- Adding rows --------------------------------------------------------------------------

@@ -7,6 +7,7 @@ const ICONS = {
   upload: "M8 10.5V3M5 5.8L8 3l3 2.8M3 10.5V13h10v-2.5",
   download: "M8 3v7.5M5 7.7l3 2.8 3-2.8M3 10.5V13h10v-2.5",
   undo: "M6 3L3 6l3 3M3 6h6.5a3.5 3.5 0 010 7H7",
+  recheck: "M12.9 3v3.3H9.6M12.7 6.2A5 5 0 1 0 12.8 9.4",
   next: "M3 8h10M9 4l4 4-4 4",
   back: "M13 8H3M7 4L3 8l4 4",
   down: "M4 6.2l4 4 4-4",

@@ -120,7 +120,7 @@ def test_nothing_of_another_client(browser, claim):
             )
             assert answer.status_code == 404, (method, path, answer.text)
             tried += 1
-    assert tried == 26
+    assert tried == 27
     assert rows(browser, claim)[0] == row
     assert len(list(browser.store.folder.iterdir())) == 2
 
@@ -293,6 +293,23 @@ def test_adding_and_leaving_out(browser, claim):
     [row] = browser.ask("POST", path, json=sent)["rows"]
     assert (row["status"], row["choices"]) == ("Left out", ["Bring back"])
     assert browser.errors("POST", path, 409, json=sent)[0][0] == "Changed by someone else"
+
+
+def test_recheck(browser, claim):
+    """What was added to the master meanwhile is filled, and can be undone."""
+    client = claim.split("/claims")[0]
+    type_in(browser, claim, "HF-118", "hsn", "640620")
+    assert rows(browser, claim, search="HF-118")[0]["status"] == "Category missing"
+    new = {"gstin": samples.HARBOUR[1], "hsn": "640620", "category": "Inputs"}
+    browser.ask("POST", f"{client}/master", 201, json=new)
+    assert rows(browser, claim, search="HF-118")[0]["status"] == "Category missing"
+    assert browser.ask("POST", f"{claim}/inward/recheck") == {"filled": 1}
+    [row] = rows(browser, claim, search="HF-118")
+    assert (row["status"], row["cells"]["category"]) == ("Ready", "Inputs")
+    assert browser.ask("POST", f"{claim}/inward/recheck") == {"filled": 0}
+    last = browser.ask("GET", f"{claim}/inward/rows")["last_change"]
+    browser.ask("POST", f"{claim}/inward/undo", json={"change": last})
+    assert rows(browser, claim, search="HF-118")[0]["cells"]["category"] == ""
 
 
 def test_a_choice(browser, claim):

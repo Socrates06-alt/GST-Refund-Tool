@@ -16,7 +16,7 @@ from app.inward.review.check_invoice import alike_key
 from app.inward.review.check_row import check_row
 from app.inward.review.columns import DETAILS, read_cell
 from app.inward.review.marks import Choice
-from app.inward.review.recheck import make_context
+from app.inward.review.recheck import make_context, recheck
 from app.inward.review.sheet import ADDED, SheetInvoice, SheetRow
 from app.setup.claims import NotAllowed
 from app.setup.wording import gstin_finding, hsn_finding
@@ -125,6 +125,19 @@ def _why_no_invoice(work: Work, typed: Mapping[str, str]) -> list[Finding]:
     if find_2b(work, SheetInvoice(gstin=gstin, number=number), left_out=True):
         return [Finding("Left out", "Bring this invoice back first", "number")]
     return [Finding("Not in 2B", "Correct the GSTIN and number", "number")]
+
+
+def recheck_all(session: Session, client: Client, claim_id: int) -> int:
+    """Fills what the client's lists have by now, then checks every row. Gives how many it filled.
+
+    Each change is checked at once anyway. This is for what changed elsewhere, such as the master.
+    """
+    work = Work(session, client, claim_id)
+    filled = work.fill_from_lists()
+    if filled:
+        work.finish()
+    recheck(session, client, work.claim)
+    return filled
 
 
 def remove_row(session: Session, client: Client, claim_id: int, row_id: int, seen: int) -> Changed:
