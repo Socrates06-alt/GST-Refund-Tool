@@ -13,7 +13,7 @@ from app.inward.amounts import Amounts
 from app.inward.eligibility import PARTIALLY, answer_for, eligible_amount, fill_eligibility
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, fill_details
 from app.inward.review.check_invoice import alike_key
-from app.inward.review.columns import DETAILS, TAXES, read_cell
+from app.inward.review.columns import COLUMNS, DETAILS, TAXES, read_cell
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.inward.rows import Master, as_in_2b, equal_2b, find_category, make_rows
 from app.inward.totals import TWICE
@@ -38,6 +38,14 @@ def change_cell(
     invoice: SheetInvoice, row: SheetRow, name: str, typed: object, lookups: Lookups
 ) -> bool:
     """Puts in what was typed, and works out what follows. False if nothing changed."""
+    if not _type(invoice, row, name, typed, lookups):
+        return False
+    follow(invoice)
+    join_alike(invoice)
+    return True
+
+
+def _type(invoice: SheetInvoice, row: SheetRow, name: str, typed: object, lookups: Lookups) -> bool:
     target = invoice if name in DETAILS else row
     value, unreadable = read_cell(name, typed)
     same = value == getattr(target, name) and unreadable == target.unreadable.get(name, "")
@@ -61,8 +69,6 @@ def change_cell(
             follows = ("eligible", "eligible_itc") if name == "blocked" else ("eligible_itc",)
             for each in follows:
                 _let_go(row, each)
-    follow(invoice)
-    join_alike(invoice)
     return True
 
 
@@ -148,6 +154,16 @@ def add_row(invoice: SheetInvoice, after: SheetRow) -> SheetRow:
     invoice.rows.insert(place + 1, row)
     follow(invoice)
     return row
+
+
+def fill_row(
+    invoice: SheetInvoice, row: SheetRow, typed: Mapping[str, object], lookups: Lookups
+) -> None:
+    """Puts in all the client typed for a new row. It isn't joined with another row yet."""
+    for name in COLUMNS:  # in this order, as a cell can depend on those before it
+        if name not in DETAILS and typed.get(name):
+            _type(invoice, row, name, typed[name], lookups)
+    follow(invoice)
 
 
 def remove_row(invoice: SheetInvoice, row: SheetRow) -> None:

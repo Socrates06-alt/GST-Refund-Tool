@@ -4,7 +4,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sqlalchemy import ColumnElement, Select, func, literal, or_, select, true, union_all
+from sqlalchemy import ColumnElement, Select, and_, func, literal, or_, select, true, union_all
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
@@ -87,7 +87,7 @@ def list_rows(
     claim_id: int,
     *,
     only: Filter = Filter.ALL,
-    status: str = "",
+    statuses: Sequence[str] = (),
     search: str = "",
     start: int = 0,
     limit: int | None = PAGE,
@@ -107,7 +107,7 @@ def list_rows(
         select(InwardRow, InwardInvoice, numbered.c.serial)
         .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
         .join(numbered, numbered.c.id == InwardRow.id)
-        .where(*_FILTERS[only], *_has_status(status), *_matches(search))
+        .where(*_FILTERS[only], *_has_any(statuses), *_matches(search))
     )
     if of is not None:
         query = query.where(InwardInvoice.id.in_(of))
@@ -198,19 +198,21 @@ def count_statuses(session: Session, claim: Claim) -> dict[Filter, list[StatusCo
     }
 
 
-def _has_status(status: str) -> Sequence[ColumnElement[bool]]:
-    if not status:
-        return ()
+def _has_any(statuses: Sequence[str]) -> Sequence[ColumnElement[bool]]:
+    return (or_(*map(_has_status, statuses)),) if statuses else ()
+
+
+def _has_status(status: str) -> ColumnElement[bool]:
     if status == Kind.READY:
-        return _NOTHING
+        return and_(*_NOTHING)
     if status == Kind.LEFT_OUT:
-        return (InwardInvoice.left_out,)
+        return InwardInvoice.left_out
     has = [
         marks.contains([{key: status}])
         for marks in (InwardRow.errors, InwardRow.notes)
         for key in ("name", "group")
     ]
-    return ~InwardInvoice.left_out, or_(*has)
+    return and_(~InwardInvoice.left_out, or_(*has))
 
 
 def _matches(search: str) -> Sequence[ColumnElement[bool]]:

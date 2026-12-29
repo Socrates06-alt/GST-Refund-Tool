@@ -7,7 +7,7 @@ const PAGE = 200; // rows loaded at once
 
 export class Sheet {
   constructor(path, redraw) {
-    Object.assign(this, { path: `${path}/inward`, redraw, only: "All", status: "", search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null });
+    Object.assign(this, { path: `${path}/inward`, redraw, only: "All", picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null });
     this.view = [0, 1];
     this.loading = new Set(); // pages asked for
     this.asked = 0; // goes up when the rows shown must be loaded afresh
@@ -20,7 +20,7 @@ export class Sheet {
   }
 
   async #page(number) {
-    return api.get(`${this.path}/rows`, { only: this.only, status: this.status, search: this.search, start: number * PAGE, limit: PAGE });
+    return api.get(`${this.path}/rows`, { only: this.only, status: this.picked, search: this.search, start: number * PAGE, limit: PAGE });
   }
 
   #take(number, page) {
@@ -63,8 +63,9 @@ export class Sheet {
     if (asked !== this.asked) return undefined;
     this.rows = new Map();
     pages.forEach((page, n) => this.#take(numbers[n], page));
-    // The last row with this status is corrected, so the rest of the tab is shown
-    if (this.status && !this.statuses[this.only].some((one) => one.name === this.status)) return this.filter({ status: "" });
+    // Once the last row with a status is corrected, it's no longer picked. With none left, the whole tab is shown
+    const left = this.picked.filter((name) => this.statuses[this.only].some((one) => one.name === name));
+    if (left.length < this.picked.length) return this.filter({ picked: left });
     this.redraw();
     return undefined;
   }
@@ -77,9 +78,10 @@ export class Sheet {
 
   /**
    * Sends one change, after the ones before it are done, so each has the newest version of its row.
-   * `request` gets the row as it is by then. Gives the answer, or null if it wasn't done.
+   * `request` gets the row as it is by then. Gives the answer, or null if it wasn't done. What went
+   * wrong is shown here, or if it's `tell`ing, by whoever asked.
    */
-  change(id, request) {
+  change(id, request, { tell = false } = {}) {
     const work = this.queue.then(async () => {
       try {
         const row = id === null ? null : this.row(id);
@@ -88,12 +90,13 @@ export class Sheet {
         await this.#apply(answer);
         return answer;
       } catch (problem) {
+        if (tell) throw problem;
         sayProblem(problem);
         if (problem.status) await this.reload(); // someone else may have changed it
         return null;
       }
     });
-    this.queue = work.catch(() => {});
+    this.queue = work.catch(() => {}); // the next one goes on
     return work;
   }
 
@@ -107,7 +110,7 @@ export class Sheet {
     }
     Object.assign(this, { counts, statuses, lastChange });
     // With a filter or a search, a corrected row may not belong here any more
-    if (moved || gone || this.only !== "All" || this.status || this.search) await this.reload();
+    if (moved || gone || this.only !== "All" || this.picked.length || this.search) await this.reload();
     else this.redraw();
   }
 }

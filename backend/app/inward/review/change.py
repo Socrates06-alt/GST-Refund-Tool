@@ -40,6 +40,8 @@ class Changed:
     invoices: set[int]  # to be shown again, with their new values, errors and notes
     saved_in: list[str] = field(default_factory=list)  # "master" or "17(5) list"
     also_filled: int = 0  # other rows filled with the same answer
+    row: int | None = None  # the one just added
+    joined: bool = False  # it became part of a row that has the same HSN, rate and category
 
 
 class Work:

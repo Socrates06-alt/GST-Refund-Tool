@@ -1,6 +1,8 @@
 """Screen 4, Review."""
 
+from collections.abc import Sequence
 from enum import StrEnum
+from typing import Annotated
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict
@@ -12,7 +14,8 @@ from app.inward.review.change import Changed, undo
 from app.inward.review.columns import COLUMNS, DETAILS, OPTIONS, write_cell
 from app.inward.review.listing import PAGE, Filter, Kind, Shown, list_rows, open_review
 from app.inward.review.marks import Choice
-from app.storage.tables import Client
+from app.inward.review.sheet import SheetRow
+from app.storage.tables import Client, InwardInvoice, InwardRow
 from app.web.needs import Box
 from app.web.shapes import Seen
 
@@ -79,6 +82,8 @@ class ChangedShape(PageShape):
     invoices: list[int]
     saved_in: list[str]
     also_filled: int
+    row: int | None  # the one just added
+    joined: bool  # with a row that has the same HSN, rate and category
 
 
 class Typed(Seen):
@@ -87,7 +92,17 @@ class Typed(Seen):
 
 
 class NewRow(BaseModel):
-    below: int | None = None
+    """`cells` is what the client typed. The invoice is the one they had clicked, if any."""
+
+    cells: dict[Column, str]
+    invoice_id: int | None = None
+
+
+class TriedRow(BaseModel):
+    """What the row would have. Blank until its invoice is found in 2B."""
+
+    invoice: str = ""  # in words, to see it's the right one
+    cells: dict[Column, str] = {}
 
 
 class LeaveOut(Seen):
@@ -103,7 +118,10 @@ class Undo(BaseModel):
 
 
 def _cell(shown: Shown, name: str) -> str:
-    record = shown.invoice if name in DETAILS else shown.row
+    return _text(shown.invoice if name in DETAILS else shown.row, name)
+
+
+def _text(record: InwardInvoice | InwardRow | SheetRow, name: str) -> str:
     return record.unreadable.get(name) or write_cell(name, getattr(record, name))
 
 
@@ -146,6 +164,8 @@ def _changed(
         invoices=sorted(changed.invoices),
         saved_in=changed.saved_in,
         also_filled=changed.also_filled,
+        row=changed.row,
+        joined=changed.joined,
     )
 
 
@@ -172,7 +192,7 @@ def show(
     box: Box,
     claim_id: int,
     only: Filter = Filter.ALL,
-    status: str = "",
+    status: Annotated[Sequence[str], Query()] = (),
     search: str = "",
     start: int = Query(0, ge=0),
     limit: int = Query(PAGE, ge=1, le=1000),
@@ -183,7 +203,7 @@ def show(
             client,
             claim_id,
             only=only,
-            status=status,
+            statuses=status,
             search=search,
             start=start,
             limit=limit,
@@ -209,8 +229,23 @@ def change(box: Box, claim_id: int, row_id: int, cell: Typed) -> ChangedShape:
 @router.post("/rows", status_code=201)
 def add_row(box: Box, claim_id: int, new: NewRow) -> ChangedShape:
     with box() as (session, client):
-        changed = actions.add_row(session, client, claim_id, new.below)
+        changed = actions.add_row(session, client, claim_id, new.cells, new.invoice_id)
         return _changed(session, client, claim_id, changed)
+
+
+@router.post("/rows/try")
+def try_row(box: Box, claim_id: int, new: NewRow) -> TriedRow:
+    """Fills what it can from what's typed so far. Nothing is saved."""
+    with box() as (session, client):
+        made = actions.try_row(session, client, claim_id, new.cells, new.invoice_id)
+        if made is None:
+            return TriedRow()
+        invoice, row = made
+        words = (invoice.name, invoice.document_type, write_cell("date", invoice.date))
+        return TriedRow(
+            invoice=", ".join(filter(None, words)),
+            cells={name: _text(row, name) for name in COLUMNS if name not in DETAILS},
+        )
 
 
 @router.delete("/rows/{row_id}")

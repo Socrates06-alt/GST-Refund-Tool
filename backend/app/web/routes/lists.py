@@ -14,7 +14,7 @@ from app.lists.blocked_credit import BlockedAnswer
 from app.readers.master import MasterRow
 from app.setup.blocked_credit import list_answers, remove_answer, save_answer
 from app.setup.master import (
-    add_to_master,
+    add_typed,
     change_master,
     list_master,
     remove_from_master,
@@ -91,9 +91,8 @@ def show_master(box: Box) -> list[MasterShape]:
 
 @router.post("/master", status_code=201)
 def add_master_row(box: Box, row: TypedMasterRow) -> list[MasterShape]:
-    """Every row comes back, as a new one can clash with another."""
     with box() as (session, client):
-        add_to_master(session, client, row.clean())
+        add_typed(session, client, row.clean())
         return _master(session, client)
 
 

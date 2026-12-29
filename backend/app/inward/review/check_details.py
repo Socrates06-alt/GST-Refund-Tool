@@ -23,7 +23,7 @@ def check_details(invoice: SheetInvoice, context: Context) -> list[Mark]:
         _gstin(invoice, context),
         _name(invoice),
         _document_type(invoice),
-        _number(invoice),
+        number_finding(invoice.number),
         _date(invoice, context),
         _period(invoice),
     ]
@@ -57,8 +57,8 @@ def _document_type(invoice: SheetInvoice) -> Mark | None:
     return Mark("Document type missing", line, "document_type")
 
 
-def _number(invoice: SheetInvoice) -> Mark | None:
-    problem = check_number(invoice.number)
+def number_finding(number: str) -> Mark | None:
+    problem = check_number(number)
     return Mark(*NUMBER_ERRORS[problem], "number") if problem else None
 
 

@@ -189,11 +189,8 @@ export function useDropped(onFiles, disabled) {
 
 // --- A dropdown ----------------------------------------------------------------------------
 
-/**
- * One of `options`, each a text or { value, text, dot, count }. With `icon` it's only that icon, black
- * once something is picked. The arrow keys and the first letters work too.
- */
-export function Select({ id, label, value, options, icon, bad, shown, width, disabled, onPick }) {
+/** One of `options`, each a text or { value, text }. The arrow keys and the first letters work too. */
+export function Select({ id, label, value, options, bad, shown, width, disabled, onPick }) {
   const button = useRef();
   const [open, setOpen] = useState(false);
   const all = options.map((option) => (option.text ? option : { value: option, text: option }));
@@ -206,13 +203,27 @@ export function Select({ id, label, value, options, icon, bad, shown, width, dis
   };
   return html`
     <button type="button" ref=${button} id=${id} role="combobox" aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} aria-invalid=${Boolean(bad)} disabled=${disabled}
-      title=${icon && text} class=${icon ? `b only-icon${value ? " dark" : ""}` : `f pick${bad ? " bad" : ""}${shown ? " shown" : ""}`}
-      style=${{ width, minWidth: width }} onClick=${() => setOpen(!open)} onKeyDown=${keys}>
-      ${icon
-        ? html`<${Icon} name=${icon} /><span class="hidden">${text}</span>`
-        : html`<span class=${text ? "" : "none"}>${text || "Pick one"}</span><${Icon} name="down" size="14" />`}</button>
+      class=${`f pick${bad ? " bad" : ""}${shown ? " shown" : ""}`} style=${{ width, minWidth: width }} onClick=${() => setOpen(!open)} onKeyDown=${keys}>
+      <span class=${text ? "" : "none"}>${text || "Pick one"}</span><${Icon} name="down" size="14" /></button>
     ${open && html`<${Pop} anchor=${button.current} choices onClose=${() => setOpen(false)}
-      items=${all.map(({ value: one, ...option }) => ({ ...option, picked: one === value, go: () => pick(one) }))} />`}`;
+      items=${all.map(({ value: one, text: name }) => ({ text: name, picked: one === value, go: () => pick(one) }))} />`}`;
+}
+
+/**
+ * An icon that opens a list to tick several of. It's black while something is ticked. Each option:
+ * { name, dot, count }. `every` is the line that clears them. `onPick` gets the names ticked.
+ */
+export function Filter({ label, every, options, picked, onPick }) {
+  const button = useRef();
+  const [open, setOpen] = useState(false);
+  const text = picked.join(", ") || every;
+  const tick = (name) => onPick(picked.includes(name) ? picked.filter((one) => one !== name) : [...picked, name]);
+  return html`
+    <button type="button" ref=${button} class=${`b only-icon${picked.length ? " dark" : ""}`} aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} title=${text}
+      disabled=${!options.length} onClick=${() => setOpen(!open)}><${Icon} name="filter" /><span class="hidden">${text}</span></button>
+    ${open && html`<${Pop} anchor=${button.current} choices="several" onClose=${() => setOpen(false)}
+      items=${[{ text: every, picked: !picked.length, go: () => onPick([]) },
+        ...options.map(({ name, dot, count }) => ({ text: name, dot, count, picked: picked.includes(name), go: () => tick(name) }))]} />`}`;
 }
 
 /** A month, as 032025, picked from a calendar. It opens at `start` if there's none yet. */
@@ -269,7 +280,9 @@ export function Cell({ id, label, value, bad, options, calendar, start, last, pl
   const keys = (event) => {
     if (event.key === "Enter") {
       if (bad && typed === null && value) save(value); // checked with the bill, and it's right
+      const { form } = event.target;
       event.target.blur();
+      form?.requestSubmit(); // in a pop-up, it's the same as its Add button
     }
     if (event.key === "Escape") setTyped(null);
   };

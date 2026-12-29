@@ -40,7 +40,7 @@ export function useHover(show, hide) {
  * With `beside` it opens to the right if there's room, so the buttons below stay in reach.
  * With `hover`, from useHover, it also closes once the mouse leaves it.
  */
-export function Float({ box, kind, role, label, anchor, minWidth, beside, hover, onKeys, onClose, children }) {
+export function Float({ box, kind, role, label, anchor, minWidth, beside, several, hover, onKeys, onClose, children }) {
   const place = () => {
     const { top, right, bottom, left } = anchor.getBoundingClientRect();
     const { style, scrollHeight, offsetWidth } = box.current;
@@ -93,7 +93,7 @@ export function Float({ box, kind, role, label, anchor, minWidth, beside, hover,
     event.preventDefault();
     event.stopPropagation();
   };
-  return html`<div class=${`float ${kind}${hover ? " hovered" : ""}`} role=${role} aria-label=${label} ref=${box} tabindex="-1" style=${{ minWidth }} onKeyDown=${keys} onWheel=${wheel}
+  return html`<div class=${`float ${kind}${hover ? " hovered" : ""}`} role=${role} aria-label=${label} aria-multiselectable=${several} ref=${box} tabindex="-1" style=${{ minWidth }} onKeyDown=${keys} onWheel=${wheel}
     onPointerEnter=${hover?.stay} onPointerLeave=${hover?.leave}>${children}</div>`;
 }
 
@@ -107,7 +107,9 @@ function inView(anchor) {
   return at.bottom > Math.max(0, top + headings) && at.top < Math.min(innerHeight, bottom) && at.right > left && at.left < right;
 }
 
-/** A list. Each item: { text, sub, then, dot, count, picked, go }. With `choices` it's the list of a dropdown. */
+/**
+ * A list. Each item: { text, sub, then, dot, count, picked, go }. With `choices` it's the list of a dropdown,
+ * or with "several" one to tick many in. */
 export function Pop({ title, label = title, anchor, items, choices, beside, hover, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
@@ -140,7 +142,7 @@ export function Pop({ title, label = title, anchor, items, choices, beside, hove
   };
   return html`
     <${Float} box=${list} kind=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
-      minWidth=${choices ? `${anchor.offsetWidth}px` : null} beside=${beside} hover=${hover} onKeys=${keys} onClose=${onClose}>
+      minWidth=${choices ? `${anchor.offsetWidth}px` : null} several=${choices === "several" || null} beside=${beside} hover=${hover} onKeys=${keys} onClose=${onClose}>
       ${title && html`<div>${title}</div>`}
       ${items.map(({ text, sub, then, dot, count, picked, go }) => html`
         <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>

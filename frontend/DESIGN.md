@@ -50,6 +50,7 @@ No shadows and no colour blends.
 - Every box to type or pick in looks the same, the search included: white, with a grey border that turns black while it's used. Nothing is blue.
 - Whatever opens under a button never stops the page: it moves along with its row, and closes on a click elsewhere or once the row is out of view.
 - An error opens beside its name, so the names below stay in reach.
+- Every Add button opens the same pop-up, with a cross to close it. Nothing in it is wrong until Add is pressed, and then each error is below its own box.
 - In a list that opens, nothing is grey until the mouse is on it, or the arrow keys are used.
 - The three steps of a claim are always shown: Files, Review, Export.
 - Buttons say what they do in words, with the same icon each time. Only the bin, the filter and the calendar have no words. The filter is black while it's on.
@@ -62,4 +63,4 @@ No shadows and no colour blends.
 | Cards have 20px corners | 12px | Everything is to look rounded |
 | Red and green | None | It has no screens with errors |
 | Less space between parts | 88px | Tables need the room |
-| Tables, steps, dropdown lists, calendars, ticks | None | Made from the same parts |
+| Tables, steps, dropdown lists, calendars, pop-ups, ticks | None | Made from the same parts |

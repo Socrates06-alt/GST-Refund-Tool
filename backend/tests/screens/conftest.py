@@ -97,11 +97,16 @@ class Screen:
             self.button(button).first.click()
         chooser.value.set_files({"name": name, "mimeType": "", "buffer": content})
 
+    @property
+    def box(self):
+        """The pop-up an Add button opens."""
+        return self.page.get_by_role("dialog").first
+
     def add_client(self):
         self.button("Add client").click()
         self.page.get_by_label("GST name").fill("Sample Footwear Exports")
         self.page.get_by_label("GSTIN", exact=True).fill(samples.CLIENT)
-        self.button("Save").click()
+        self.button("Add").click()
         self.link("Open Sample Footwear Exports").click()
         self.title("Sample Footwear Exports")
 

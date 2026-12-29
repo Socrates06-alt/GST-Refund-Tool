@@ -1,4 +1,5 @@
 // The claims of a client, and the months claimed before using the tool
+import { AddBox, useTyped } from "../../add.js";
 import { api, Problem } from "../../api.js";
 import { html, useState } from "../../lib.js";
 import { Icon, MonthRange, Pop, Remove, Status, say, sayProblem } from "../../parts.js";
@@ -20,21 +21,30 @@ export function Claims({ client, path, list, tabs }) {
   };
   const actions = { client, path: `${path}/claims`, send, setRemoving, again: list.again };
   const claims = list.value;
+  const added = async () => { setAdding(false); say("Earlier claim added"); await list.again(); };
   return html`
     <div class="bar">${tabs}
-      <button type="button" class="b" disabled=${adding} onClick=${() => setAdding(true)}><${Icon} name="plus" />Add earlier claim</button></div>
+      <button type="button" class="b" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add earlier claim</button></div>
     <main class="card long"><div class="scroll"><table class="t" style="min-width: 760px">
       <thead><tr><th scope="col">Months</th><th scope="col">Status</th><th scope="col"><span class="hidden">Actions</span></th></tr></thead>
       <tbody>
-        ${adding && html`<${EarlierClaim} key="new" ...${actions} onDone=${() => setAdding(false)} />`}
         ${claims.map((claim) => (claim.is_earlier
           ? html`<${EarlierClaim} key=${claim.id} claim=${claim} ...${actions} />`
           : html`<${OneClaim} key=${claim.id} claim=${claim} ...${actions} />`))}
       </tbody>
     </table></div>
-    ${!claims.length && !adding && html`<div class="empty"><strong>No claims yet</strong></div>`}</main>
+    ${!claims.length && html`<div class="empty"><strong>No claims yet</strong></div>`}</main>
     ${removing && html`<${Pop} title=${removing.claim.title} anchor=${removing.anchor} onClose=${() => setRemoving(null)}
-      items=${[{ text: "Remove this draft and its files", go: removing.go }]} />`}`;
+      items=${[{ text: "Remove this draft and its files", go: removing.go }]} />`}
+    ${adding && html`<${AddEarlier} path=${`${path}/claims/earlier`} onAdded=${added} onClose=${() => setAdding(false)} />`}`;
+}
+
+function AddEarlier({ path, onAdded, onClose }) {
+  const { typed, type, now } = useTyped({});
+  const add = async () => { await api.post(path, now()); await onAdded(); };
+  return html`
+    <${AddBox} title="Add earlier claim" onClose=${onClose} onAdd=${add}>
+      ${(problem) => html`<div class="group"><${MonthRange} months=${typed} error=${problem} onPick=${type} /></div>`}<//>`;
 }
 
 function OneClaim({ claim, client, path, send, setRemoving }) {
@@ -56,29 +66,27 @@ function OneClaim({ claim, client, path, send, setRemoving }) {
 }
 
 /** Saved as soon as both months are right. Until then its error is shown. */
-function EarlierClaim({ claim, path, send, again, onDone }) {
-  const [months, setMonths] = useState({ first: claim?.first, last: claim?.last });
+function EarlierClaim({ claim, path, send, again }) {
+  const [months, setMonths] = useState({ first: claim.first, last: claim.last });
   const [error, setError] = useState(null);
   const change = async (name, month) => {
     const next = { ...months, [name]: month };
     setMonths(next);
     try {
-      if (claim) await api.put(`${path}/earlier/${claim.id}`, { ...next, seen: claim.version });
-      else await api.post(`${path}/earlier`, next);
+      await api.put(`${path}/earlier/${claim.id}`, { ...next, seen: claim.version });
       setError(null);
       say("Earlier claim saved");
-      onDone?.();
       await again();
     } catch (problem) {
       if (problem instanceof Problem && problem.status === 422) setError(problem.errors[0]);
       else sayProblem(problem);
     }
   };
-  const remove = () => (claim ? send(() => api.remove(`${path}/${claim.id}`, claim.version), "Earlier claim removed") : onDone());
+  const remove = () => send(() => api.remove(`${path}/${claim.id}`, claim.version), "Earlier claim removed");
   return html`
     <tr>
       <td><div class="group" style="padding-left: 0"><${MonthRange} months=${months} error=${error} onPick=${change} /></div></td>
-      <td class="status">${claim || error ? html`<${Status} errors=${error ? [error] : []} text="Claimed earlier" />` : ""}</td>
+      <td class="status"><${Status} errors=${error ? [error] : []} text="Claimed earlier" /></td>
       <td class="right"><${Remove} label="Remove this claim" onClick=${remove} /></td>
     </tr>`;
 }

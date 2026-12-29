@@ -75,8 +75,10 @@ class Hard:
         path = f"{self.claim}/inward/invoices/{row['invoice_id']}/left-out"
         self.browser.ask("POST", path, json={"seen": row["invoice_version"], "out": True})
 
-    def add_row(self, number):
-        sent = {"below": self.rows(number)[0]["id"]}
+    def add_row(self, number, **typed):
+        row = self.rows(number)[0]
+        cells = {name: row["cells"][name] for name in ("gstin", "number")} | typed
+        sent = {"cells": cells, "invoice_id": row["invoice_id"]}
         self.browser.ask("POST", f"{self.claim}/inward/rows", 201, json=sent)
 
     def export(self):
@@ -125,11 +127,8 @@ def test_no_register_and_an_empty_master(hard):
         hard.type(number, "rate", "12")
         for tax in ("cgst", "sgst"):
             hard.type(number, tax, "480")
-        hard.add_row(number)
         assert "Doesn't add up to 2B" in hard.errors(number)[0]
-        new = {"hsn": "6406", "value": "2000", "rate": "18", "cgst": "180", "sgst": "180"}
-        for column, typed in (new | {"category": "Inputs"}).items():
-            hard.type(number, column, typed, place=-1)
+        hard.add_row(number, hsn="6406", value="2000", rate="18", category="Inputs")
     hard.type("K/1", "hsn", "350691")
     hard.type("K/1", "category", "Inputs")
     hard.type("N/4", "hsn", "640620")

@@ -1,10 +1,15 @@
 // Screen 1: Clients
-import { api, Problem } from "../api.js";
-import { html, useEffect, useRef, useState } from "../lib.js";
-import { Field, Icon, NoScreen, Search, Select, Status, Top, say, sayProblem, useLoaded } from "../parts.js";
+import { AddBox, Fields, useTyped } from "../add.js";
+import { api } from "../api.js";
+import { html, useState } from "../lib.js";
+import { Icon, NoScreen, Search, Status, Top, say, useLoaded } from "../parts.js";
 import { places } from "../places.js";
 
-const EMPTY = { name: "", gstin: "", filing: "Monthly" };
+const COLUMNS = [
+  { name: "name", label: "GST name" },
+  { name: "gstin", label: "GSTIN" },
+  { name: "filing", label: "Files returns", options: ["Monthly", "Quarterly"] },
+];
 
 export function Clients() {
   const [search, setSearch] = useState("");
@@ -24,7 +29,7 @@ export function Clients() {
         <${Search} label="Search name or GSTIN" value=${search} onInput=${setSearch} />
         <button type="button" class="b dark" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add client</button>
       <//>
-      ${adding && html`<${AddClient} onAdded=${added} onCancel=${() => setAdding(false)} />`}
+      ${adding && html`<${AddClient} onAdded=${added} onClose=${() => setAdding(false)} />`}
       <main class="card">
         ${shown?.length > 0 && html`<${Table} clients=${shown} />`}
         ${shown?.length === 0 && (list.value.length
@@ -45,36 +50,9 @@ const Table = ({ clients }) => html`
       </tr>`)}</tbody>
   </table></div>`;
 
-function AddClient({ onAdded, onCancel }) {
-  const [typed, setTyped] = useState(EMPTY);
-  const [problem, setProblem] = useState(null);
-  const [saving, setSaving] = useState(false);
-  const first = useRef();
-  useEffect(() => first.current.focus(), []);
-  const add = async (event) => {
-    event.preventDefault();
-    setSaving(true);
-    try {
-      onAdded(await api.post("/clients", typed));
-    } catch (error) {
-      if (error instanceof Problem && error.status === 422) setProblem(error);
-      else sayProblem(error);
-      setSaving(false);
-    }
-  };
-  const box = (name) => ({
-    id: name, value: typed[name], class: `f${problem?.of(name) ? " bad" : ""}`,
-    onInput: (event) => setTyped({ ...typed, [name]: event.target.value }),
-  });
+function AddClient({ onAdded, onClose }) {
+  const { typed, type, now } = useTyped({ filing: "Monthly" });
   return html`
-    <form class="card padded" noValidate onSubmit=${add} style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
-      <${Field} id="name" label="GST name" error=${problem?.of("name")} style="flex: 1 1 260px"><input ref=${first} autocomplete="off" ...${box("name")} /><//>
-      <${Field} id="gstin" label="GSTIN" error=${problem?.of("gstin")} style="flex: 1 1 220px"><input autocomplete="off" ...${box("gstin")} /><//>
-      <${Field} id="filing" label="Files returns" error=${problem?.of("filing")} style="flex: 0 1 200px">
-        <${Select} id="filing" bad=${problem?.of("filing")} value=${typed.filing} options=${["Monthly", "Quarterly"]} onPick=${(filing) => setTyped({ ...typed, filing })} /><//>
-      <div class="group" style="padding-top: 30px">
-        <button type="submit" class="b dark" disabled=${saving}>Save</button>
-        <button type="button" class="b" onClick=${onCancel}>Cancel</button>
-      </div>
-    </form>`;
+    <${AddBox} title="Add client" names=${COLUMNS.map((one) => one.name)} onClose=${onClose} onAdd=${async () => onAdded(await api.post("/clients", now()))}>
+      ${(problem) => html`<${Fields} columns=${COLUMNS} values=${typed} problem=${problem} onType=${type} />`}<//>`;
 }

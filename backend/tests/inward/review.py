@@ -4,11 +4,13 @@ from dataclasses import replace
 
 from app.core.dates import Month
 from app.core.file_kind import FileKind
+from app.core.finding import Refused
 from app.inward.claim import fill_claim
 from app.inward.review import actions
-from app.inward.review.change import undo
+from app.inward.review.change import Work, undo
 from app.inward.review.columns import COLUMNS, DETAILS
 from app.inward.review.listing import list_rows
+from app.inward.review.sheet import SheetRow
 from app.setup.blocked_credit import list_answers
 from app.setup.claims import start_claim
 from app.setup.master import list_master
@@ -67,9 +69,17 @@ class Review:
             self.session, self.client, self.claim.id, shown.row.id, seen, name, typed
         )
 
-    def add_row(self, number=None):
-        below = self.row(number).row.id if number else None
-        return actions.add_row(self.session, self.client, self.claim.id, below)
+    def add_row(self, to, **typed):
+        """One more item for this invoice. It's right unless `typed` says otherwise."""
+        invoice = self.row(to).invoice
+        cells = NEW_ITEM | {"gstin": invoice.gstin, "number": invoice.number} | typed
+        return actions.add_row(self.session, self.client, self.claim.id, cells, invoice.id)
+
+    def add_old_row(self):
+        """A blank row at the end, which only older drafts can have."""
+        work = Work(self.session, self.client, self.claim.id)
+        work.add(SheetRow(added=True))
+        return work.finish()
 
     def leave_out(self, number, out=True):
         invoice = self.row(number).invoice
@@ -101,14 +111,23 @@ class Review:
         return rows, [(a.hsn, a.answer) for a in list_answers(self.session, self.client)]
 
 
+NEW_ITEM = {"hsn": "4819", "rate": "12", "category": "Inputs", "value": "1000"}
+
+
 def random_change(review, random):
     """Any change a client could make, right or wrong."""
     shown = random.choice(review.page().rows)
     number = shown.invoice.number
     kind = random.randrange(10)
     if kind == 0:
-        return actions.add_row(review.session, review.client, review.claim.id,
-                               random.choice([None, shown.row.id]))  # fmt: skip
+        if random.random() < 0.3:
+            return review.add_old_row()
+        if shown.invoice.left_out or not shown.invoice.number:
+            return None
+        try:
+            return review.add_row(number, hsn=random.choice(["4819", "8703", "640620"]))
+        except Refused:
+            return None
     if kind == 1:
         return review.leave_out(number, out=not shown.invoice.left_out)
     if kind == 2:

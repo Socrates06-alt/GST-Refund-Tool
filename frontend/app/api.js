@@ -40,7 +40,11 @@ async function ask(method, path, body) {
 }
 
 export const api = {
-  get: (path, filters) => ask("GET", filters ? `${path}?${new URLSearchParams(filters)}` : path),
+  /** A filter that's a list is sent once for each of its values. */
+  get(path, filters = {}) {
+    const each = Object.entries(filters).flatMap(([name, value]) => [value].flat().map((one) => [name, one]));
+    return ask("GET", each.length ? `${path}?${new URLSearchParams(each)}` : path);
+  },
   post: (path, body) => ask("POST", path, body),
   put: (path, body) => ask("PUT", path, body),
   patch: (path, body) => ask("PATCH", path, body),

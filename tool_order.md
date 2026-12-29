@@ -314,7 +314,7 @@ Each row shows one status:
 
 The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a note show under Ready, and invoices left out under All.
 
-**Status filter:** the filter icon beside them shows the rows with one status. It lists only what the claim has, with how many rows, those with the most first:
+**Status filter:** the filter icon beside them shows only the rows with the statuses picked. It lists only what the claim has, with how many rows, those with the most first:
 
 | Under | It lists |
 |---|---|
@@ -324,9 +324,10 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 - A row is found by any of its errors, not only the first one in Status.
 - All unusual rates are one line, "Unusual rate".
-- Once the last row with that status is corrected, the rest of the tab is shown again.
+- Several can be ticked, and rows with any of them are shown. The list stays open meanwhile, and its first line clears them all.
+- Once the last row with a status is corrected, it's no longer ticked. With none left, the whole tab is shown again.
 - Picking another tab clears it.
-- The icon is black while a status is picked, and resting the mouse on it shows which.
+- The icon is black while any is picked, and resting the mouse on it shows which.
 
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
@@ -361,17 +362,20 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 
 2B's original values are always kept, for matching and for the export summary. **Undo** takes back any change, one at a time, with what it saved and filled. Uploading another file starts it afresh.
 
-**Adding rows:** the button is **Add row**, at the top of the sheet beside the search. For a mixed invoice, it's also in the Status list, and works the same way. It's used when an invoice has more than one HSN or rate, and every invoice can have more rows.
+**Adding rows:** **Add row**, at the top of the sheet beside the search, opens a pop-up for the whole row. For a mixed invoice, it's also in the Status list. It's used when an invoice has more than one HSN or rate, and every invoice can have more rows.
 
-1. The client clicks any cell of the invoice, then **Add row**. The new row comes just below it, with that invoice's supplier, number, date and other details filled in.
-2. The client types the HSN/SAC, Tax Rate, Category and Taxable Value from the bill, and corrects the value and rate on the first row.
-3. Once an invoice has more than one row, each row's taxes are calculated as value × rate, as IGST or CGST + SGST, whichever 2B shows. They can be changed.
-4. Until the rows equal 2B, the invoice shows "Doesn't add up to 2B". Clicking it shows how much the value and tax are less or more than 2B.
+1. The client types the GSTIN and number of an invoice in 2B. If they had clicked a row, those are there already. The supplier's name, the type of document and the date show below, to see it's the right one.
+2. The client types the HSN/SAC, Tax Rate and Taxable Value from the bill. The tool fills the rest as they type: the category from the master, the taxes as value × rate (IGST or CGST + SGST, whichever 2B shows), the total, 17(5) and eligibility. All of them can be changed.
+3. **Add** checks the row. Until then no error is shown. If something is wrong, it shows below its box, and nothing is added until it's right.
+4. The row comes below the invoice's other rows. The tab, filter and search stay as they were. **Undo** takes it back in one go.
+5. The client then corrects the value and rate on the first row. Until the rows equal 2B, the invoice shows "Doesn't add up to 2B", with how much the value and tax are less or more.
 
-- If no row was clicked, a blank row comes at the end. Once the GSTIN and number of an invoice in 2B are typed, it joins that invoice and takes its details.
-- The master and 17(5) list have the same **Add row** button in the [client box](#screen-2-client-box). It's checked by the same rules as an upload.
+- If a row of that invoice has the same HSN, rate and category, the amounts are added to it, and there's no new row.
+- A category or 17(5) answer typed here is [saved](#what-is-saved) as from the sheet.
+- **An invoice that isn't in 2B can't be added.** It's refused, with "Not in 2B". A draft made earlier can still have such a row. It stops the export until its GSTIN or number is corrected, or it's removed.
+- An invoice that was left out must be brought back first.
+- The master and 17(5) list have the same **Add row** pop-up in the [client box](#screen-2-client-box), checked by the same rules. **Add earlier claim** and **Add client** work the same way.
 - After adding a row, the invoice must still equal 2B, within ₹1.
-- **An invoice that isn't in 2B can't be added.** The row shows the error "Not in 2B" and stops the export until its GSTIN or number is corrected, or the row is removed.
 - "In 2B" means the B2B and B2B-CDNR sheets of the 2Bs uploaded for this claim.
 
 ### Errors in each column
@@ -432,7 +436,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts". If not, adds rows for its other items |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, uses 2B's amounts if there's only one row, or leaves the invoice out |
 | Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, or uses 2B's amounts |
-| Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B | Corrects them, or removes the row |
+| Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B. A new row is refused, so only an earlier draft can have it | Corrects them, or removes the row |
 | Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. Also when it's in another claim of this client and wasn't left out there. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
 | Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
 | Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one |
@@ -600,6 +604,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Master | Category missing | Pick Inputs, or Capital Goods if it's a machine or other asset. For SAC 99: Pick Input Services, as an HSN that starts with 99 is a service |
 | Master | Wrong category | Pick Input Services. For goods: Pick Inputs, or Capital Goods if it's a machine or other asset |
 | Master | Two categories | Keep the row with the right category, and remove the others |
+| Master, Add row | Already in the master | This supplier's HSN is there as Inputs. Change that row instead |
 | 17(5) list | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
 | 17(5) list | Answer missing | Pick Yes if this ITC can't be claimed, No if it can, or Partially if only some of it can |
 | 17(5) list | Already in the list | Change the answer in that row instead |
@@ -628,6 +633,8 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | New claim | Final 2B not ticked | Tick it, or upload the final 2B |
 | New claim | Uploaded twice (register) | Remove one, so its items don't double |
 | New claim | Client not ticked | Tick it, or remove the register |
+| Review, Add row | Not in 2B | Correct the GSTIN and number |
+| Review, Add row | Left out | Bring this invoice back first |
 | Export | Errors still open | Correct 3 rows in Review |
 | Export | Nothing to export | Every invoice was left out. If there were none: The 2B has no invoices |
 | Export | Reversals missing | Type all eight amounts, or click No reversals |

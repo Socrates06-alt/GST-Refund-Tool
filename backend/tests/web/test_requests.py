@@ -101,7 +101,8 @@ def test_nothing_of_another_client(browser, claim):
         "{claim_id}": {"seen": 1, "first": "012025", "last": "012025"},
         "{row_id}": {"seen": 1, "column": "hsn", "typed": "4819"},
         "files": {"seen": 1, "reversals": dict.fromkeys(FIELDS, "0")},
-        "rows": {},
+        "rows": {"cells": {}},
+        "try": {"cells": {}},
     }
     tried = 0
     for path, methods in browser.http.get("/openapi.json").json()["paths"].items():
@@ -119,7 +120,7 @@ def test_nothing_of_another_client(browser, claim):
             )
             assert answer.status_code == 404, (method, path, answer.text)
             tried += 1
-    assert tried == 25
+    assert tried == 26
     assert rows(browser, claim)[0] == row
     assert len(list(browser.store.folder.iterdir())) == 2
 
@@ -145,8 +146,16 @@ def test_the_master(browser):
     client, _ = start(browser)
     master = f"{client}/master"
     row = {"gstin": samples.BLUEFERN[1], "name": "Bluefern", "hsn": "48 19", "category": "x"}
+    assert browser.errors("POST", master, json=row)[0][0] == "Category missing"
+    assert len(browser.ask("GET", master)) == 3  # not added until it's right
+    row["category"] = "capital goods"
     added = browser.ask("POST", master, 201, json=row)[-1]
-    assert [e["name"] for e in added["errors"]] == ["Category missing"]
+    assert browser.errors("POST", master, json=row | {"category": "Inputs"}) == [
+        (
+            "Already in the master",
+            "This supplier's HSN is there as Capital Goods. Change that row instead",
+        )
+    ]
     path = f"{master}/{added['id']}"
     changed = row | {"category": "inputs", "seen": added["version"]}
     saved = browser.ask("PUT", path, json=changed)[-1]
@@ -259,13 +268,24 @@ def test_what_was_typed_wrongly_is_shown(browser, claim):
 
 def test_adding_and_leaving_out(browser, claim):
     below = rows(browser, claim, search="BP/2")[0]
-    done = browser.ask("POST", f"{claim}/inward/rows", 201, json={"below": below["id"]})
+    typed = {"gstin": samples.BLUEFERN[1], "number": "BP/2", "hsn": "4819", "value": "4000"}
+    tried = browser.ask("POST", f"{claim}/inward/rows/try", json={"cells": typed | {"rate": "12"}})
+    assert tried["invoice"] == "Bluefern Packaging, Invoice/Bill of Entry, 05-03-2025"
+    assert (tried["cells"]["value"], tried["cells"]["cgst"]) == ("4,000.00", "240.00")
+    nothing = browser.ask("POST", f"{claim}/inward/rows/try", json={"cells": {}})
+    assert nothing == {"invoice": "", "cells": {}}
+    refused = browser.errors("POST", f"{claim}/inward/rows", json={"cells": typed})
+    assert [name for name, _ in refused] == ["Rate missing", "Category missing"]
+    typed |= {"rate": "12", "category": "Inputs"}
+    done = browser.ask("POST", f"{claim}/inward/rows", 201, json={"cells": typed})
+    done["rows"] = [r for r in done["rows"] if r["cells"]["number"] == "BP/2"]
+    assert (done["row"], done["joined"]) == (done["rows"][1]["id"], False)
     assert [r["added"] for r in done["rows"]] == [False, True]
     new = done["rows"][1]
     path = f"{claim}/inward/rows/{new['id']}"
     assert new["choices"] == ["Remove this row"]
     done = browser.ask("DELETE", path, params={"seen": new["version"]})
-    assert [r["id"] for r in done["rows"]] == [below["id"]]
+    assert below["id"] in [r["id"] for r in done["rows"]]
 
     invoice = rows(browser, claim, search="BP/2")[0]
     path = f"{claim}/inward/invoices/{invoice['invoice_id']}/left-out"

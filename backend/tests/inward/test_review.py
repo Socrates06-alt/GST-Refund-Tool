@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.core.dates import Month
+from app.core.finding import Refused
 from app.inward.review import actions
 from app.inward.review.change import undo
 from app.inward.review.listing import Filter, open_review
@@ -78,9 +79,15 @@ def test_the_status_filter(review):
     assert statuses(review, Filter.READY) == [("Ready", 4)]
 
     # Found though it's the second error of its row, and its name has a rate in it
-    found = review.page(only=Filter.ERRORS, status="Unusual rate")
+    found = review.page(only=Filter.ERRORS, statuses=["Unusual rate"])
     assert [(r.invoice.number, r.status) for r in found.rows] == [("BP/2", "HSN missing")]
-    assert review.page(status="Unusual rate", search="harbour").rows == []
+    assert review.page(statuses=["Unusual rate"], search="harbour").rows == []
+
+    # Several at once: rows with any of them
+    several = ["Unusual rate", "Ready"]
+    assert [r.invoice.number for r in review.page(statuses=several).rows] == [
+        "NS/2207", "NS/2215", "NS/2215", "KA/5481", "BP/2",
+    ]  # fmt: skip
 
     # A note is under Ready, but not for a row with an error too
     review.type("NS/2207", "name", "Northgate")
@@ -92,7 +99,7 @@ def test_the_status_filter(review):
     assert changed not in dict(statuses(review, Filter.ERRORS))
     for only in Filter:
         for name, count in statuses(review, only):
-            assert review.page(only=only, status=name).found == count, (only, name)
+            assert review.page(only=only, statuses=[name]).found == count, (only, name)
 
 
 def test_errors_clear_one_by_one(review):
@@ -119,23 +126,92 @@ def test_leaving_out(review):
 # --- Adding rows --------------------------------------------------------------------------
 
 
-def test_a_row_added_below_another(review):
-    review.add_row("NS/2207")
-    assert [r.serial for r in review.page().rows if r.invoice.number == "NS/2215"] == [3, 4]
+def test_adding_an_item(review):
+    changed = review.add_row("NS/2207")
     added = review.row("NS/2207", 1)
-    assert (added.serial, added.choices) == (2, (Choice.REMOVE_ROW,))
+    assert (added.row.id, added.serial, added.choices) == (changed.row, 2, (Choice.REMOVE_ROW,))
+    row = added.row
+    assert (row.cgst, row.sgst, row.total_tax, row.eligible) == (60, 60, 120, "Yes")
     assert added.invoice.gstin == NORTHGATE[1]
-    actions.remove_row(
-        review.session, review.client, review.claim.id, added.row.id, added.row.version
-    )
+    # Its category is new for this supplier, so it's kept for next time
+    assert changed.saved_in == ["master"]
+    assert (NORTHGATE[1], "4819", "Inputs") in review.lists()[0]
+    review.undo()
     assert len(review.page().rows) == 9
+    assert (NORTHGATE[1], "4819", "Inputs") not in review.lists()[0]
+
+
+def test_an_added_row_can_be_removed(review):
+    review.add_row("NS/2207")
+    added = review.row("NS/2207", 1).row
+    args = (review.session, review.client, review.claim.id)
+    actions.remove_row(*args, added.id, added.version)
     first = review.row("NS/2207").row
     with pytest.raises(NotAllowed):
-        actions.remove_row(review.session, review.client, review.claim.id, first.id, first.version)
+        actions.remove_row(*args, first.id, first.version)
 
 
-def test_a_blank_row_joins_its_invoice(review):
-    review.add_row()
+@pytest.mark.parametrize(
+    ("typed", "expected"),
+    [
+        ({"hsn": ""}, ["HSN missing"]),
+        ({"hsn": "48", "category": ""}, ["HSN invalid"]),
+        ({"category": ""}, ["Category missing"]),
+        ({"rate": "x", "value": ""}, ["Tax Rate invalid", "Value missing"]),
+        ({"hsn": "8703"}, ["17(5) not answered"]),
+        ({"number": "NS/99"}, ["Not in 2B"]),
+        ({"gstin": "", "number": ""}, ["GSTIN missing", "Number missing"]),
+    ],
+)
+def test_a_new_row_is_refused_until_it_is_right(review, typed, expected):
+    before = review.everything(), review.lists()
+    with pytest.raises(Refused) as refused:
+        review.add_row("NS/2207", **typed)
+    assert [finding.name for finding in refused.value.findings] == expected
+    assert (review.everything(), review.lists()) == before
+    assert review.page().last_change is None
+
+
+def test_a_new_row_for_an_invoice_left_out(review):
+    review.leave_out("NS/2207")
+    with pytest.raises(Refused) as refused:
+        review.add_row("NS/2207")
+    assert [finding.name for finding in refused.value.findings] == ["Left out"]
+
+
+def test_a_new_row_never_reaches_another_claim(session, store, client, review):
+    """Even if the id of its invoice is sent."""
+    bill = replace(BOXES, number="FEB/1", date="10/02/2025")
+    february = Review(session, store, client, Month(2025, 2), [bill])
+    invoice = february.row("FEB/1").invoice
+    typed = {"gstin": invoice.gstin, "number": "FEB/1"}
+    assert actions.try_row(session, client, review.claim.id, typed, invoice.id) is None
+    assert actions.try_row(session, client, february.claim.id, typed, invoice.id)
+
+
+def test_a_new_row_like_another_joins_it(review):
+    first = review.row("NS/2207").row
+    like = {"hsn": first.hsn, "rate": str(first.rate), "category": first.category}
+    value = first.value
+    changed = review.add_row("NS/2207", **like)
+    assert (changed.row, changed.joined) == (first.id, True)
+    assert review.row("NS/2207").row.value == value + 1000
+    assert len(review.page().rows) == 9
+
+
+def test_trying_a_row_saves_nothing(review):
+    before = review.everything(), review.lists()
+    args = (review.session, review.client, review.claim.id)
+    typed = {"gstin": NORTHGATE[1].lower(), "number": "ns/2207"}
+    invoice, row = actions.try_row(*args, typed | {"hsn": "640620", "rate": "18", "value": "500"})
+    assert (invoice.name, row.category, row.cgst, row.blocked) == (NORTHGATE[0], "Inputs", 45, "No")
+    assert actions.try_row(*args, typed | {"number": "NS/99"}) is None
+    review.session.flush()
+    assert (review.everything(), review.lists()) == before
+
+
+def test_an_old_blank_row_joins_its_invoice(review):
+    review.add_old_row()
     assert review.errors("") == ["GSTIN missing", "Number missing"]
     for name, typed in (("hsn", "4819"), ("rate", 12), ("value", 5000), ("gstin", BLUEFERN[1])):
         review.type("", name, typed)
@@ -148,7 +224,7 @@ def test_a_blank_row_joins_its_invoice(review):
 
 
 def test_an_invoice_not_in_2b_stays_an_error(review):
-    review.add_row()
+    review.add_old_row()
     review.type("", "gstin", BLUEFERN[1])
     review.type("", "number", "BP/77")
     for name, typed in (("hsn", "4819"), ("rate", 12), ("value", 5000), ("category", "Inputs"),
@@ -159,7 +235,7 @@ def test_an_invoice_not_in_2b_stays_an_error(review):
 
 
 def test_an_added_row_stays_after_a_new_2b_and_joins_if_it_can(review):
-    review.add_row()
+    review.add_old_row()
     review.type("", "gstin", BLUEFERN[1])
     review.type("", "number", "BP/77")
     review.replace_2b(INVOICES[:-1])
@@ -402,12 +478,12 @@ def test_only_a_filled_draft_can_be_edited(review):
     review.claim.needs_filling = True
     review.session.flush()
     with pytest.raises(NotAllowed):
-        review.add_row()
+        review.add_row("NS/2207")
     review.claim.needs_filling = False
     review.session.flush()
     mark_exported(review.session, review.client, review.claim.id, review.claim.version)
     with pytest.raises(NotAllowed):
-        review.add_row()
+        review.add_row("NS/2207")
 
 
 def test_filling_again_ends_undo_but_keeps_the_changes(review):
@@ -420,7 +496,7 @@ def test_filling_again_ends_undo_but_keeps_the_changes(review):
     assert review.session.scalar(select(func.count()).select_from(InwardInvoice)) == 9
 
 
-def test_a_blank_added_row_is_kept_after_a_new_2b(review):
+def test_an_added_row_is_kept_after_a_new_2b(review):
     review.add_row("BP/1")
     review.replace_2b([*INVOICES, replace(BOXES, number="BP/9")])
     assert review.row("BP/1", 1).row.added

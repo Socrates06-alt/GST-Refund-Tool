@@ -59,16 +59,21 @@ def test_a_full_claim(screen):
 def test_adding_a_client(screen):
     screen.sees("No clients yet")
     screen.button("Add client").click()
-    screen.button("Save").click()
+    expect(screen.page.get_by_label("GST name")).to_be_focused()
+    expect(screen.box.locator(".error")).to_have_count(0)
+    screen.button("Close").click()
+    expect(screen.box).to_have_count(0)
+    screen.button("Add client").click()
+    screen.button("Add").click()
     screen.sees("Type the GST name")
     screen.sees("Type all 15 characters")
     screen.page.get_by_label("GST name").fill("Maple Bag Makers")
     screen.page.get_by_label("GSTIN", exact=True).fill(samples.OTHER_CLIENT)
     screen.pick(screen.page.get_by_label("Files returns"), "Quarterly")
-    screen.button("Save").click()
+    screen.button("Add").click()
     screen.sees("Only clients who file monthly can be added")
     screen.pick(screen.page.get_by_label("Files returns"), "Monthly")
-    screen.button("Save").click()
+    screen.button("Add").click()
     screen.message("Maple Bag Makers added")
     screen.page.get_by_role("searchbox").fill("shoe")
     screen.sees("No match")
@@ -84,22 +89,31 @@ def test_the_master(screen):
 
     screen.button("Add row").click()
     cell = screen.page.get_by_label
-    cell("Supplier GSTIN, row 1").fill(samples.BLUEFERN[1])
-    cell("HSN, row 1").fill("48 19")  # typed at once, without waiting for the answer
+    expect(cell("Supplier GSTIN", exact=True)).to_be_focused()
+    cell("Supplier GSTIN", exact=True).fill(samples.BLUEFERN[1])
+    cell("HSN", exact=True).fill("48 19")
+    expect(screen.box.locator(".error")).to_have_count(0)  # nothing is wrong until Add
+    screen.button("Add").click()
+    expect(screen.box.locator(".error")).to_have_count(1)
+    screen.box.get_by_text("Category missing").click()
+    screen.pick(cell("Category", exact=True), "Inputs")
+    screen.button("Add").click()
+    screen.message("Row added to the master")
+    expect(screen.box).to_have_count(0)
+    expect(cell("HSN, row 1")).to_have_value("4819")
+    expect(screen.button("Master 4")).to_be_visible()
+
     screen.pick(cell("Category, row 1"), "Input Services")
     screen.button("Wrong category").hover()
     screen.sees("The category here is Input Services, but this HSN is for goods, not a service")
     screen.page.mouse.move(700, 20)
     expect(screen.page.locator(".pop")).to_have_count(0)
     screen.button("Wrong category").click()
-    screen.sees("The category here is Input Services, but this HSN is for goods, not a service")
     screen.sees("Pick Inputs, or Capital Goods if it's a machine or other asset")
     screen.page.locator(".pop button").click()
     expect(cell("Category, row 1")).to_be_focused()
-    expect(cell("HSN, row 1")).to_have_value("4819")
     screen.pick(cell("Category, row 1"), "Inputs")
     expect(screen.page.locator("tbody .pill.red")).to_have_count(0)
-    expect(screen.button("Master 4")).to_be_visible()
     screen.button("Remove row 1").click()
     expect(screen.button("Master 3")).to_be_visible()
 
@@ -109,17 +123,27 @@ def test_the_17_5_list(screen):
     screen.button("17(5) list 0").click()
     screen.button("Add row").click()
     cell = screen.page.get_by_label
-    cell("HSN/SAC, new row").fill("87")
-    cell("HSN/SAC, new row").press("Enter")
-    screen.button("HSN invalid +1").click()
-    expect(screen.page.locator(".pop button")).to_have_count(2)
-    screen.sees("Type 4, 6 or 8 digits")
-    screen.page.keyboard.press("Escape")
-    screen.pick(cell("17(5) answer, 87"), "Yes")
-    cell("HSN/SAC, 87").fill("8703")
-    cell("HSN/SAC, 87").press("Enter")
+    cell("HSN/SAC", exact=True).fill("87")
+    screen.button("Add").click()
+    expect(screen.box.locator(".error")).to_have_text(
+        [
+            "HSN invalid. Type 4, 6 or 8 digits",
+            "Answer missing. Pick Yes if this ITC can't be claimed, No if it can, "
+            "or Partially if only some of it can",
+        ]
+    )
+    screen.pick(cell("17(5) answer", exact=True), "Yes")
+    cell("HSN/SAC", exact=True).fill("8703")
+    cell("HSN/SAC", exact=True).press("Enter")  # the same as Add
     screen.message("Answer added")
     screen.sees("Added by hand")
+    cell("HSN/SAC, 8703").fill("87")
+    cell("HSN/SAC, 8703").press("Enter")
+    screen.button("HSN invalid").click()
+    screen.sees("Type 4, 6 or 8 digits")
+    screen.page.keyboard.press("Escape")
+    cell("HSN/SAC, 87").fill("8703")
+    cell("HSN/SAC, 87").press("Enter")
     screen.pick(cell("17(5) answer, 8703"), "Partially")
     screen.page.reload()
     screen.button("17(5) list 1").click()
@@ -133,13 +157,19 @@ def test_earlier_claims_and_months(screen):
     screen.button("Add earlier claim").click()
     screen.pick_month(screen.page.get_by_label("From month"), "February 2025")
     screen.pick_month(screen.page.get_by_label("To month"), "January 2025")
-    expect(screen.page.locator("td .line")).to_have_count(0)
+    expect(screen.box.locator(".error")).to_have_count(0)
+    screen.button("Add").click()
+    screen.sees("The first month must come before the last")
+    screen.pick_month(screen.page.get_by_label("From month"), "December 2024")
+    screen.button("Add").click()
+    screen.message("Earlier claim added")
+    screen.sees("Claimed earlier")
+    screen.pick_month(screen.page.get_by_label("From month"), "February 2025")
     screen.button("Months are reversed").click()
     screen.sees("The first month must come before the last")
     screen.page.keyboard.press("Escape")
     screen.pick_month(screen.page.get_by_label("From month"), "December 2024")
     screen.message("Earlier claim saved")
-    screen.sees("Claimed earlier")
 
     screen.start_claim()
     expect(screen.page.get_by_label("From month")).to_have_text("February 2025")
@@ -214,7 +244,8 @@ def test_picking_the_months(screen):
     screen.button("Add earlier claim").click()
     screen.pick_month(screen.page.get_by_label("From month"), "January 2025")
     screen.pick_month(screen.page.get_by_label("To month"), "January 2025")
-    screen.message("Earlier claim saved")
+    screen.button("Add").click()
+    screen.message("Earlier claim added")
     screen.start_claim()
     first, last = screen.page.get_by_label("From month"), screen.page.get_by_label("To month")
     expect(first).to_have_text("February 2025")  # the next one to claim
@@ -251,7 +282,8 @@ def test_a_place_for_the_suggested_month(screen):
     screen.button("Add earlier claim").click()
     screen.pick_month(screen.page.get_by_label("From month"), "January 2025")
     screen.pick_month(screen.page.get_by_label("To month"), "January 2025")
-    screen.message("Earlier claim saved")
+    screen.button("Add").click()
+    screen.message("Earlier claim added")
     screen.start_claim()
     screen.pick_file("Upload the 2B of February 2025", "mar.xlsx", TWO_B)
     screen.title("February 2025")
@@ -540,7 +572,7 @@ def test_every_box_looks_the_same_in_use(screen):
 def test_nothing_is_square(screen):
     """No part the browser draws itself, and every button and box has round corners."""
     square = """() => [...document.querySelectorAll(
-        "button, input, .b, .card, .file, .pill, .float")]
+        "button, input, .b, .card, .file, .pill, .float, dialog")]
         .filter((part) => part.checkVisibility()
             && parseFloat(getComputedStyle(part).borderRadius) < 18)
         .map((part) => part.outerHTML.slice(0, 80))"""
@@ -552,7 +584,7 @@ def test_nothing_is_square(screen):
 
     screen.button("Add client").click()
     look()
-    screen.button("Cancel").click()
+    screen.button("Close").click()
     screen.to_review()
     screen.status("BP/2").click()
     look()
@@ -563,6 +595,7 @@ def test_nothing_is_square(screen):
     screen.link("Sample Footwear Exports").click()
     screen.button("Add earlier claim").click()
     look()
+    screen.button("Close").click()
     screen.link("New claim").click()
     screen.title("New claim")
     look()
@@ -577,31 +610,57 @@ def test_the_steps(screen):
     expect(steps.locator("[aria-current=step]")).to_have_text("1Files")
 
 
-def test_adding_rows(screen):
+def test_adding_an_item(screen):
+    """From the error of a mixed invoice: its GSTIN and number are there already."""
     screen.to_review()
+    cell = screen.page.get_by_label
     screen.choose("BP/2", "Add row")
-    screen.message("Row added to BP/2")
-    expect(screen.cell("BP/2", "HSN/SAC", 1)).to_be_focused()
+    expect(cell("GSTIN of Supplier", exact=True)).to_have_value(samples.BLUEFERN[1])
+    expect(cell("No./B/E No.", exact=True)).to_have_value("BP/2")
+    screen.box.get_by_text("Bluefern Packaging, Invoice/Bill of Entry, 05-03-2025").click()
+    cell("HSN/SAC", exact=True).fill("4819")
+    cell("Tax Rate", exact=True).fill("12")
+    cell("Taxable Value", exact=True).fill("4000")
+    cell("Taxable Value", exact=True).press("Tab")
+    expect(cell("Central Tax", exact=True)).to_have_value("240.00")  # filled by the tool
+    expect(cell("Total Tax Paid", exact=True)).to_have_value("480.00")
+    expect(screen.box.locator(".error")).to_have_count(0)
+    screen.button("Add").click()
+    expect(screen.box.locator(".error")).to_have_count(1)
+    screen.pick(cell("Category", exact=True), "Inputs")
+    screen.button("Add").click()
+    screen.message("Row added to BP/2. Saved to the master")
+    expect(screen.box).to_have_count(0)
+    expect(screen.cell("BP/2", "Taxable Value", 1)).to_have_value("4,000.00")
     screen.choose("BP/2", "Remove this row", 1)
     screen.message("Row removed")
     expect(screen.row("BP/2", 1)).to_have_count(0)
 
-    screen.button("Ready 4").click()
-    screen.cell("NS/2207", "HSN/SAC").click()
-    screen.button("Add row").click()
-    expect(screen.button("All 10")).to_have_attribute("aria-pressed", "true")
-    expect(screen.cell("NS/2207", "HSN/SAC", 1)).to_be_focused()
-    screen.button("Undo").click()
-    expect(screen.button("All 9")).to_be_visible()
 
-
-def test_a_row_at_the_end(screen):
+def test_the_add_row_button(screen):
+    """Blank if no row was clicked, and the tab stays as it was."""
     screen.to_review()
+    screen.button("Ready 4").click()
     screen.button("Add row").click()
-    screen.message("Row added at the end")
-    new = screen.page.locator("tbody tr").last
-    expect(new.get_by_label("GSTIN of Supplier")).to_be_focused()
-    expect(new.locator("button.pill")).to_contain_text("GSTIN missing")
+    cell, keys = screen.page.get_by_label, screen.page.keyboard
+    gstin = cell("GSTIN of Supplier", exact=True)
+    expect(gstin).to_be_focused()
+    expect(gstin).to_have_value("")
+    gstin.fill(samples.BLUEFERN[1])
+    cell("No./B/E No.", exact=True).fill("BP/99")
+    screen.button("Add").click()
+    screen.sees("Not in 2B")
+
+    # Escape closes only a list that's open in it, then the pop-up
+    cell("Category", exact=True).click()
+    expect(screen.page.get_by_role("option")).to_have_count(3)
+    keys.press("Escape")
+    expect(screen.page.get_by_role("option")).to_have_count(0)
+    expect(screen.box).to_be_visible()
+    keys.press("Escape")
+    expect(screen.box).to_have_count(0)
+    expect(screen.button("Ready 4")).to_have_attribute("aria-pressed", "true")
+    expect(screen.page.locator("tbody tr")).to_have_count(4)
 
 
 def test_fast_typing(screen):
@@ -657,6 +716,25 @@ def test_the_status_filter(screen):
     expect(options).to_have_text(["All statuses", "HSN missing5", "Unusual rate1", "Ready4"])
     screen.page.keyboard.press("Escape")
 
+    # Several at once. The list stays open meanwhile
+    status.click()
+    options.filter(has_text="Unusual rate").click()
+    expect(rows).to_have_count(1)
+    options.filter(has_text="Ready").click()
+    expect(rows).to_have_count(5)
+    expect(status).to_have_text("Unusual rate, Ready")
+    expect(options.and_(screen.page.locator("[aria-selected=true]"))).to_have_count(2)
+    options.filter(has_text="Unusual rate").click()  # a second click takes it off
+    expect(rows).to_have_count(4)
+    options.filter(has_text="All statuses").click()
+    expect(rows).to_have_count(9)
+    options.filter(has_text="HSN missing").click()
+    screen.page.mouse.click(700, 60)
+    expect(options).to_have_count(0)
+    expect(rows).to_have_count(5)
+    screen.button("Errors 5").click()  # another tab clears it
+    expect(status).to_have_text("All errors")
+
     screen.button("Ready 4").click()
     expect(status).to_have_text("All ready")
     status.click()
@@ -666,6 +744,7 @@ def test_the_status_filter(screen):
     screen.button("Errors 5").click()
     status.click()
     options.filter(has_text="Unusual rate").click()
+    screen.page.keyboard.press("Escape")
     expect(status).to_have_text("Unusual rate")
     expect(status).to_have_class("b only-icon dark")  # black while it's on
     expect(rows).to_have_count(1)
@@ -674,19 +753,6 @@ def test_the_status_filter(screen):
     expect(status).to_have_text("All errors")
     expect(status).to_have_class("b only-icon")
     expect(rows).to_have_count(5)
-
-    # Another tab clears it, and a new row is never hidden by it
-    status.click()
-    options.filter(has_text="HSN missing").click()
-    screen.button("All 9").click()
-    expect(status).to_have_text("All statuses")
-    expect(rows).to_have_count(9)
-    status.click()
-    options.filter(has_text="HSN missing").click()
-    expect(rows).to_have_count(5)
-    screen.cell("BP/1", "Taxable Value").click()
-    screen.button("Add row").click()
-    expect(rows).to_have_count(10)
 
 
 def test_a_long_sheet(screen):

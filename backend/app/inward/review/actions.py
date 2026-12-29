@@ -3,17 +3,23 @@
 Seen is the version on the client's screen: the invoice's, or the row's for a row's own columns.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.finding import Finding, Refused, refuse_if
 from app.inward.review import edit
 from app.inward.review.change import Changed, Work
-from app.inward.review.columns import DETAILS
+from app.inward.review.check_details import number_finding
+from app.inward.review.check_invoice import alike_key
+from app.inward.review.check_row import check_row
+from app.inward.review.columns import DETAILS, read_cell
 from app.inward.review.marks import Choice
+from app.inward.review.recheck import make_context
 from app.inward.review.sheet import ADDED, SheetInvoice, SheetRow
 from app.setup.claims import NotAllowed
+from app.setup.wording import gstin_finding, hsn_finding
 from app.storage.records import NotFound, check_version
 from app.storage.tables import Claim, Client, InwardInvoice, InwardRow
 
@@ -44,16 +50,81 @@ def change_cell(
     return work.finish()
 
 
-def add_row(session: Session, client: Client, claim_id: int, below: int | None = None) -> Changed:
-    """Below the row the client clicked, for the same invoice. Without one, blank at the end."""
+def try_row(
+    session: Session,
+    client: Client,
+    claim_id: int,
+    typed: Mapping[str, str],
+    invoice_id: int | None = None,
+) -> tuple[SheetInvoice, SheetRow] | None:
+    """The new row as it would be, with what the tool fills. Nothing is saved.
+
+    None until the GSTIN and number are of an invoice in 2B.
+    """
+    return _new_row(Work(session, client, claim_id), typed, invoice_id)
+
+
+def add_row(
+    session: Session,
+    client: Client,
+    claim_id: int,
+    typed: Mapping[str, str],
+    invoice_id: int | None = None,
+) -> Changed:
+    """Adds an item to an invoice in 2B. It's refused until every cell of it is right."""
     work = Work(session, client, claim_id)
-    if below is None:
-        work.add(SheetRow(added=True))
-    else:
-        invoice, row = _take(work, below)
-        _allow(not invoice.left_out)
-        edit.add_row(invoice, row)
-    return work.finish()
+    made = _new_row(work, typed, invoice_id)
+    if made is None:
+        raise Refused(*_why_no_invoice(work, typed))
+    invoice, row = made
+    wrong = check_row(invoice, row, make_context(session, client, work.claim, [invoice.gstin]))
+    if not row.hsn:
+        wrong = [hsn_finding(""), *(mark for mark in wrong if mark.field != "hsn")]
+    refuse_if(wrong)
+    key = alike_key(row)
+    edit.join_alike(invoice)
+    work.save_answers(invoice, row)
+    changed = work.finish()
+    changed.row = next(each.id for each in invoice.rows if alike_key(each) == key)
+    changed.joined = not any(each is row for each in invoice.rows)
+    return changed
+
+
+def _new_row(
+    work: Work, typed: Mapping[str, str], invoice_id: int | None
+) -> tuple[SheetInvoice, SheetRow] | None:
+    invoice = _invoice_typed(work, typed, invoice_id)
+    if invoice is None:
+        return None
+    row = edit.add_row(invoice, invoice.rows[-1])
+    edit.fill_row(invoice, row, typed, work.lookups(invoice))
+    return invoice, row
+
+
+def _invoice_typed(
+    work: Work, typed: Mapping[str, str], invoice_id: int | None
+) -> SheetInvoice | None:
+    """The one the client had clicked, while its GSTIN and number are still those typed."""
+    wanted = SheetInvoice(gstin=_read(typed, "gstin"), number=_read(typed, "number"))
+    for invoice in work.take([invoice_id]) if invoice_id else ():
+        same = (invoice.gstin, invoice.number.upper()) == (wanted.gstin, wanted.number.upper())
+        if same and not invoice.left_out and not invoice.is_added:
+            return invoice
+    return find_2b(work, wanted)
+
+
+def _read(typed: Mapping[str, str], name: str) -> str:
+    return read_cell(name, typed.get(name, ""))[0]
+
+
+def _why_no_invoice(work: Work, typed: Mapping[str, str]) -> list[Finding]:
+    gstin, number = _read(typed, "gstin"), _read(typed, "number")
+    found = [gstin_finding(gstin, work.client.gstin), number_finding(number)]
+    if found := [finding for finding in found if finding]:
+        return found
+    if find_2b(work, SheetInvoice(gstin=gstin, number=number), left_out=True):
+        return [Finding("Left out", "Bring this invoice back first", "number")]
+    return [Finding("Not in 2B", "Correct the GSTIN and number", "number")]
 
 
 def remove_row(session: Session, client: Client, claim_id: int, row_id: int, seen: int) -> Changed:
@@ -138,7 +209,10 @@ def _join_2b(work: Work, added: SheetInvoice) -> None:
 
 
 def join_added_rows(session: Session, client: Client, claim: Claim) -> None:
-    """After new files, a row the client added may be of an invoice that's now in 2B."""
+    """After new files, a row not in 2B may be of an invoice that's now in it.
+
+    Only older drafts can have such rows, as a new row must be of an invoice in 2B.
+    """
     query = select(InwardInvoice.id).where(
         InwardInvoice.claim_id == claim.id, InwardInvoice.identity[0].astext == ADDED
     )
@@ -149,7 +223,7 @@ def join_added_rows(session: Session, client: Client, claim: Claim) -> None:
         work.finish()
 
 
-def find_2b(work: Work, added: SheetInvoice) -> SheetInvoice | None:
+def find_2b(work: Work, added: SheetInvoice, *, left_out: bool = False) -> SheetInvoice | None:
     """If an invoice and a note have the same number, the client's type of document decides."""
     if not (added.gstin and added.number):
         return None
@@ -160,7 +234,7 @@ def find_2b(work: Work, added: SheetInvoice) -> SheetInvoice | None:
             InwardInvoice.gstin == added.gstin,
             func.upper(InwardInvoice.number) == added.number.upper(),
             InwardInvoice.identity[0].astext != ADDED,
-            ~InwardInvoice.left_out,
+            InwardInvoice.left_out == left_out,
         )
         .order_by(InwardInvoice.document_type != added.document_type, InwardInvoice.position)
         .limit(1)

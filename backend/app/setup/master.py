@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.category import read_category
-from app.core.finding import Finding
+from app.core.finding import Finding, Refused, refuse_if
 from app.readers.master import MasterRow, read_master
 from app.readers.table import UnreadCell
 from app.setup.wording import category_finding, gstin_finding, hsn_finding
@@ -81,6 +81,17 @@ def add_to_master(session: Session, client: Client, row: MasterRow) -> MasterEnt
     session.add(entry)
     session.flush()
     return entry
+
+
+def add_typed(session: Session, client: Client, row: MasterRow) -> MasterEntry:
+    """Adds a row the client typed. It's refused until it's right."""
+    refuse_if(check_master([row], client.gstin)[0])
+    for entry in _entries(session, client):
+        if (entry.gstin, entry.hsn) == (row.gstin, row.hsn):
+            has = f"as {entry.category}" if entry.category else "without a category"
+            line = f"This supplier's HSN is there {has}. Change that row instead"
+            raise Refused(Finding("Already in the master", line, "hsn"))
+    return add_to_master(session, client, row)
 
 
 def change_master(
