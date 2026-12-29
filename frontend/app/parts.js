@@ -259,15 +259,15 @@ export function LongTable({ kind = "", rows, row, head, columns, onView, control
       look();
     };
   }
-  const gap = (height) => height > 0 && html`<tr class="gap" aria-hidden="true"><td colspan=${columns} style=${{ height: `${height}px` }} /></tr>`;
+  const gap = (place, height) => height > 0 && html`<tr key=${place} class="gap" aria-hidden="true"><td colspan=${columns} style=${{ height: `${height}px` }} /></tr>`;
   return html`
     <div class="scroll" ref=${box} onScroll=${look}>
       <table class=${`t ${kind}`} style=${style}>
         <thead>${head}</thead>
         <tbody>
-          ${gap(first * ROW)}
+          ${gap("above", first * ROW)}
           ${Array.from({ length: Math.max(0, last - first) }, (_, n) => row(first + n))}
-          ${gap((rows - last) * ROW)}
+          ${gap("below", (rows - last) * ROW)}
         </tbody>
       </table>
     </div>`;

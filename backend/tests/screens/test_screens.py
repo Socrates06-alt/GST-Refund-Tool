@@ -396,6 +396,39 @@ def test_a_long_sheet(screen):
     expect(screen.status("L/750")).to_be_in_viewport()
 
 
+def test_scrolling_stays_where_it_is(screen):
+    """At the top, at the bottom and in between, the sheet moves only when the client moves it."""
+    many = [
+        samples.Invoice(samples.NORTHGATE, f"L/{n}", "05/03/2025", 1000 + n, igst=0, cgst=0)
+        for n in range(1200)
+    ]
+    screen.add_client()
+    screen.start_claim()
+    screen.fill(samples.to_bytes(samples.gstr_2b(many)), None)
+    expect(screen.button("All 1200")).to_be_visible()
+    sheet = screen.page.locator(".scroll")
+
+    def at():
+        return sheet.evaluate("box => box.scrollTop")
+
+    def move_to(place):
+        sheet.evaluate("(box, place) => { box.scrollTop = place }", place)
+        before = at()
+        screen.page.wait_for_timeout(250)
+        assert at() == before
+
+    end = sheet.evaluate("box => box.scrollHeight - box.clientHeight")
+    for place in (end, 0, 30_000, 700, 460, 440, 300, 100, 0, end, end - 500, 20_000, 0):
+        move_to(place)
+    screen.page.mouse.move(700, 600)
+    for wheel in [2500] * 4 + [-400] * 30:
+        screen.page.mouse.wheel(0, wheel)
+        screen.page.wait_for_timeout(40)
+    screen.page.wait_for_timeout(400)
+    assert at() == 0
+    expect(screen.status("L/0")).to_be_in_viewport()
+
+
 def test_when_the_tool_is_closed(screen):
     screen.add_client()
     screen.page.route("**/api/**", lambda route: route.abort())
