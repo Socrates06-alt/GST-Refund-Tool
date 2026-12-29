@@ -2,7 +2,7 @@
 import { Icon } from "./icon.js";
 import { html, useEffect, useLayoutEffect, useRef } from "./lib.js";
 
-const MOST = 400; // its greatest height
+const MOST = 480; // its greatest height
 const OPENS = 200; // how long the mouse rests on a button before its list opens, in milliseconds
 const CLOSES = 150; // and how long after it leaves. Enough to move from the button to the list
 

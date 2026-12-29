@@ -14,6 +14,12 @@ from app.lists.blocked_credit import BlockedAnswer, items_to_ask
 YES, NO, PARTIALLY = "Yes", "No", "Partially"
 ELIGIBLE = {BlockedAnswer.NO: YES, BlockedAnswer.YES: NO, BlockedAnswer.PARTIALLY: PARTIALLY}
 
+BLOCKED = {
+    BlockedAnswer.NO: "this ITC isn't blocked",
+    BlockedAnswer.YES: "this ITC is blocked",
+    BlockedAnswer.PARTIALLY: "only some of this ITC is blocked",
+}
+
 
 @dataclass(frozen=True)
 class Eligibility:
@@ -51,13 +57,15 @@ def expected_eligible(invoice: TwoBInvoice, answer: BlockedAnswer | None) -> Exp
         return Expected((NO,), "2B says ITC isn't available", Source.TWO_B)
     if answer is None:
         return Expected(())
-    usual, reason = ELIGIBLE[answer], f"17(5) is {answer}"
+    usual, reason = ELIGIBLE[answer], f"17(5) is {answer}, so {BLOCKED[answer]}"
     if available is None:
         return Expected(tuple(dict.fromkeys((usual, NO))), reason)
     if answer is BlockedAnswer.NO and _not_to_be_reduced(invoice):
-        return Expected((NO,), "2B says not to reduce ITC", Source.TWO_B)
+        return Expected((NO,), "2B says this note doesn't reduce the ITC", Source.TWO_B)
     if answer is BlockedAnswer.NO and _smaller_reduction(invoice):
-        return Expected((PARTIALLY,), "2B shows a smaller ITC reduction", Source.TWO_B)
+        return Expected(
+            (PARTIALLY,), "2B says only some of this note's tax reduces the ITC", Source.TWO_B
+        )
     return Expected((usual,), reason)
 
 

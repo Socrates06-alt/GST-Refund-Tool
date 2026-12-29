@@ -80,7 +80,10 @@ def check_earlier_claim(
 def _claimed(month: Month, claims: Sequence[Period]) -> Finding | None:
     for claim in claims:
         if month in claim:
-            return Finding("Already claimed", f"Pick other months, or check the {claim} claim")
+            why = f"{month} is already in the {claim} claim, and a month can be claimed only once."
+            return Finding(
+                "Already claimed", f"Pick other months, or check the {claim} claim", why=why
+            )
     return None
 
 

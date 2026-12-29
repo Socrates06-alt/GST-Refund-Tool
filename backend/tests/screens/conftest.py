@@ -163,7 +163,8 @@ class Screen:
 
     def choose(self, number: str, choice: str, place: int = 0):
         self.status(number, place).click()
-        self.page.locator(".pop button").filter(has_text=choice).first.click()
+        name = self.page.locator("strong").filter(has_text=re.compile(f"^{re.escape(choice)}$"))
+        self.page.locator(".pop button").filter(has=name).first.click()
 
     def errors(self, count: int):
         """The number on the Errors button, once it's this."""

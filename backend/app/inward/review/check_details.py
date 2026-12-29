@@ -9,6 +9,7 @@ from app.inward.review.marks import Mark
 from app.inward.review.sheet import SheetInvoice
 from app.setup.wording import gstin_finding
 
+CORRECT_DATE = "Correct the date from the bill, or leave the invoice out"
 NUMBER_ERRORS = {
     Problem.MISSING: ("Number missing", "Type it from the bill"),
     Problem.TOO_LONG: ("Number too long", f"Use up to {MAX_LENGTH} characters"),
@@ -32,7 +33,8 @@ def check_details(invoice: SheetInvoice, context: Context) -> list[Mark]:
 def _supply_type(invoice: SheetInvoice) -> Mark | None:
     if invoice.supply_type:
         return None
-    return Mark("Supply type missing", "Pick the type", "supply_type")
+    line = "Pick Registered Persons if the bill has GST on it, or Reverse Charge if it doesn't"
+    return Mark("Supply type missing", line, "supply_type")
 
 
 def _gstin(invoice: SheetInvoice, context: Context) -> Mark | None:
@@ -64,14 +66,16 @@ def _date(invoice: SheetInvoice, context: Context) -> Mark | None:
     date = invoice.date
     if date is None:
         name = "Date invalid" if "date" in invoice.unreadable else "Date missing"
-        return Mark(name, "Type it as dd-mm-yyyy", "date")
+        return Mark(name, "Type it from the bill, as dd-mm-yyyy", "date")
     if date < GST_START:
-        return Mark("Date before GST", f"GST began on {write_date(GST_START)}", "date")
+        return Mark("Date before GST", CORRECT_DATE, "date")
     if date > context.today:
         return Mark("Date in the future", "Correct it from the bill", "date")
-    if date > context.last_month.last_day:
-        line = "Correct the date, or leave the invoice out"
-        return Mark("Date after the claim", line, "date")
+    last_day = context.last_month.last_day
+    if date > last_day:
+        ends = write_date(last_day)
+        why = f"This invoice is dated {write_date(date)}, but the claim ends on {ends}."
+        return Mark("Date after the claim", CORRECT_DATE, "date", why)
     return None
 
 
@@ -79,5 +83,5 @@ def _period(invoice: SheetInvoice) -> Mark | None:
     try:
         Month.read(invoice.return_period)
     except Unreadable:
-        return Mark("2B period invalid", "Type it as mm-yyyy", "return_period")
+        return Mark("2B period invalid", "Type it as mm-yyyy, such as 03-2025", "return_period")
     return None

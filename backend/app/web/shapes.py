@@ -88,5 +88,5 @@ def as_error(finding: Finding | None, value: str = "") -> Error | None:
     """`value` is what's in its cell, for an error in a sheet."""
     if finding is None:
         return None
-    why = explain(finding.name, value)
+    why = finding.why or explain(finding.name, value)
     return Error(name=finding.name, line=finding.line, field=finding.field, why=why)

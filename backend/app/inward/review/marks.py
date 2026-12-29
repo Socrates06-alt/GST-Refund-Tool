@@ -19,7 +19,7 @@ class Choice(StrEnum):
     BRING_BACK = "Bring back"
 
 
-ROW = "{row}"  # in a line: the Sr. No. of the other row, known only when it's shown
+ROW = "{row}"  # in the wording: the Sr. No. of the other row, known only when it's shown
 
 
 @dataclass(frozen=True)

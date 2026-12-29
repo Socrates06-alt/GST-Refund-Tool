@@ -88,12 +88,12 @@ def test_the_master(screen):
     cell("HSN, row 1").fill("48 19")  # typed at once, without waiting for the answer
     screen.pick(cell("Category, row 1"), "Input Services")
     screen.button("Wrong category").hover()
-    screen.sees("The category here doesn't match the HSN")
+    screen.sees("The category here is Input Services, but this HSN is for goods, not a service")
     screen.page.mouse.move(700, 20)
     expect(screen.page.locator(".pop")).to_have_count(0)
     screen.button("Wrong category").click()
-    screen.sees("The category here doesn't match the HSN")
-    screen.sees("Pick Inputs or Capital Goods for goods")
+    screen.sees("The category here is Input Services, but this HSN is for goods, not a service")
+    screen.sees("Pick Inputs, or Capital Goods if it's a machine or other asset")
     screen.page.locator(".pop button").click()
     expect(cell("Category, row 1")).to_be_focused()
     expect(cell("HSN, row 1")).to_have_value("4819")
@@ -294,7 +294,7 @@ def test_the_status_list(screen):
     screen.choose("BP/2", "Unusual rate 15%")
     expect(screen.cell("BP/2", "Tax Rate")).to_be_focused()
     screen.status("BP/2").click()
-    screen.sees("GST has no such rate for this item on this date")
+    screen.sees("There was no such GST rate on the invoice's date")
     screen.page.keyboard.press("Escape")
     expect(screen.page.locator(".pop")).to_have_count(0)
 
@@ -465,8 +465,8 @@ def test_leaving_out_and_undoing(screen):
 
     screen.type("KA/5481", "Name of Supplier", "Kestrel")
     screen.status("KA/5481").click()
-    screen.sees("2B has Kestrel Adhesives")
-    screen.page.locator(".pop button").filter(has_text="Put 2B's details back").click()
+    screen.sees("Name of Supplier is Kestrel Adhesives in 2B")
+    screen.page.get_by_role("button", name="Put 2B's details back", exact=True).click()
     expect(screen.cell("KA/5481", "Name of Supplier")).to_have_value("Kestrel Adhesives")
 
 

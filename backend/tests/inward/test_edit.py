@@ -44,7 +44,7 @@ def test_a_mixed_invoice_is_split():
         change(made, "rate", f"{rate}%", row)
         change(made, "value", "4,800" if row else "5,000", row)
     [found] = [m for m in marks(made)[0].errors if m.name == "Doesn't add up to 2B"]
-    assert found.line == "Value is 200.00 less. Tax is 36.00 less"
+    assert found.why.endswith("So the value is 200.00 less and the tax is 36.00 less.")
     change(made, "value", 5000, 1)
     assert amounts(made) == [(5000, None, 300, 300, 600), (5000, None, 450, 450, 900)]
     assert [row.eligible_itc for row in made.rows] == [600, 900]

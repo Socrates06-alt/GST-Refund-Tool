@@ -96,5 +96,8 @@ def _broke(request: Request, error: Exception) -> JSONResponse:
 
 
 def _answer(status: int, findings: list[Finding], reference: int | None = None) -> JSONResponse:
-    errors = [Error(name=f.name, line=f.line, field=f.field, why=explain(f.name)) for f in findings]
+    errors = [
+        Error(name=f.name, line=f.line, field=f.field, why=f.why or explain(f.name))
+        for f in findings
+    ]
     return JSONResponse(Errors(errors=errors, reference=reference).model_dump(), status)

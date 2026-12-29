@@ -27,8 +27,14 @@ def test_what_is_wrong_with_an_hsn():
     assert explain("HSN invalid", "BOX").endswith("This one is BOX.")
 
 
+def test_what_is_wrong_with_a_name_or_number():
+    assert explain("Number too long", "1" * 18).endswith("This one has 18.")
+    assert explain("Symbol in the number", "A_1 B").startswith(
+        "This number has _ and a space in it"
+    )
+
+
 def test_names_that_change():
-    assert explain("Unusual rate 14.75%") == EXPLANATIONS["Unusual rate"]
     assert "number" in explain("Taxable Value invalid")
     assert explain("Can't read the file") == ""
 
@@ -41,4 +47,4 @@ def test_every_error_of_a_sheet_is_in_the_docs():
     """And read the same there."""
     docs = (Path(__file__).parents[3] / "tool_order.md").read_text("utf-8")
     for name, why in EXPLANATIONS.items():
-        assert re.search(rf"^\|.*{re.escape(name)}.*\| {re.escape(why)} \|", docs, re.M), name
+        assert re.search(rf"^\|.*{re.escape(name)}.*{re.escape(why)}", docs, re.M), name

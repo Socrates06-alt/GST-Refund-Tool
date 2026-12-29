@@ -279,7 +279,8 @@ def test_a_choice(browser, claim):
     type_in(browser, claim, "BP/1", "name", "Bluefern")
     row = rows(browser, claim, search="BP/1")[0]
     [note] = row["notes"]
-    assert (note["name"], note["line"]) == ("Changed from 2B", "2B has Bluefern Packaging")
+    why = "Name of Supplier is Bluefern Packaging in 2B, and was changed here to Bluefern."
+    assert (note["name"], note["why"]) == ("Changed from 2B", why)
     path = f"{claim}/inward/invoices/{row['invoice_id']}/choice"
     sent = {"seen": row["invoice_version"], "choice": note["choices"][0]}
     [row] = browser.ask("POST", path, json=sent)["rows"]

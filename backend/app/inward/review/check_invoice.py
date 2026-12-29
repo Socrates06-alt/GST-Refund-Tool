@@ -1,7 +1,7 @@
 """Every check on one invoice: its details, each row, and all its rows together."""
 
 from collections.abc import Hashable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -73,29 +73,31 @@ def _totals(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
     only_row = len(invoice.rows) == 1
     as_filled = not invoice.use_2b and _is_as_filled(invoice)
     if as_filled and invoice.totals == Totals.DOUBLE:
-        line = "The register has double the 2B amount"
-        return [Mark("Entered twice?", line, "value", choices=(Choice.ENTERED_TWICE,))]
+        why = (
+            f"The register has a value of {write_amount(invoice.register_value)} for this invoice. "
+            f"That's exactly double 2B's {write_amount(two_b.amounts.value)}, so it may be entered "
+            "twice there."
+        )
+        line = f"If it is, click {Choice.ENTERED_TWICE}. If not, correct the rows from the bill"
+        return [Mark("Entered twice?", line, "value", why, choices=(Choice.ENTERED_TWICE,))]
 
     if as_filled and only_row and invoice.totals == Totals.DIFFERENT:
         # The row has 2B's amounts, but the register has something else
-        value = _less_or_more("Register's value", two_b.amounts.value - invoice.register_value)
-        tax = _less_or_more("Register's tax", two_b.amounts.tax - invoice.register_tax)
-        line = ". ".join(filter(None, [value, tax])) or f"2B has {_heads(two_b.amounts)}"
-        return [Mark("Doesn't add up to 2B", line, "value", choices=(Choice.USE_2B,))]
-    # With several rows, one of them may be an item of the register that isn't on the bill
-    return _difference(invoice, two_b, (Choice.USE_2B if only_row else Choice.REMOVE_ROW,))
+        why = _against_2b("The register has", invoice.register_value, invoice.register_tax, two_b)
+        line = f"1A must match 2B. Click {Choice.USE_2B}, or leave the invoice out"
+        return [Mark("Doesn't add up to 2B", line, "value", why, choices=(Choice.USE_2B,))]
+    return _difference(invoice, two_b, only_row=only_row)
 
 
-def _difference(
-    invoice: SheetInvoice, two_b: TwoBInvoice, choices: tuple[Choice, ...]
-) -> list[Mark]:
+def _difference(invoice: SheetInvoice, two_b: TwoBInvoice, *, only_row: bool) -> list[Mark]:
     rows, cess = Amounts.of(*invoice.rows), add_up(*(row.cess for row in invoice.rows))
     two_b_cess = two_b.cess or ZERO
+    found = []
     if two_b_cess and not cess:
-        line = f"2B has {write_amount(two_b_cess)}. Type it on the right item's row"
-        found = [Mark("Cess missing", line, "cess")]
-    else:
-        found = []
+        has = write_amount(two_b_cess)
+        why = f"2B has {has} of cess on this invoice, but no row here has any."
+        line = "Type it on the row of the item that has cess"
+        found = [Mark("Cess missing", line, "cess", why)]
     names = ("value", *TAXES)
     ours, theirs = (*rows.each, cess), (*two_b.amounts.each, two_b_cess)
     differ = [n for n, a, b in zip(names, ours, theirs, strict=True) if not agree(a, b)]
@@ -103,19 +105,40 @@ def _difference(
         differ.remove("cess")
     if not differ:
         return found
-    parts = [
-        _less_or_more("Value", two_b.amounts.value - rows.value),
-        _less_or_more("Tax", two_b.amounts.tax - rows.tax),
-        _less_or_more("Cess", two_b_cess - cess) if "cess" in differ else "",
+    parts = []
+    if differ != ["cess"]:
+        who = "This row has" if only_row else "The rows of this invoice add up to"
+        parts.append(_against_2b(who, rows.value, rows.tax, two_b))
+    if "cess" in differ:
+        parts.append(f"Cess is {write_amount(cess)} here and {write_amount(two_b_cess)} in 2B.")
+    if only_row:
+        choice, line = Choice.USE_2B, f"Correct it from the bill, or click {Choice.USE_2B}"
+    else:
+        # One of them may be an item of the register that isn't on the bill
+        choice = Choice.REMOVE_ROW
+        line = (
+            "Correct the amounts from the bill, or add the item that's missing. "
+            f"If this item isn't on the bill, click {Choice.REMOVE_ROW}"
+        )
+    why = " ".join(parts)
+    return [*found, Mark("Doesn't add up to 2B", line, differ[0], why, choices=(choice,))]
+
+
+def _against_2b(who_has: str, value: Decimal, tax: Decimal, two_b: TwoBInvoice) -> str:
+    """Both amounts, and by how much they differ."""
+    theirs = two_b.amounts
+    differ = [
+        f"the {name} is {write_amount(abs(less))} {'less' if less > 0 else 'more'}"
+        for name, less in (("value", theirs.value - value), ("tax", theirs.tax - tax))
+        if not agree(less, ZERO)
     ]
-    line = ". ".join(filter(None, parts)) or f"2B has {_heads(two_b.amounts)}"
-    return [*found, Mark("Doesn't add up to 2B", line, differ[0], choices=choices)]
-
-
-def _less_or_more(what: str, less: Decimal) -> str:
-    if agree(less, ZERO):
-        return ""
-    return f"{what} is {write_amount(abs(less))} {'less' if less > 0 else 'more'}"
+    if not differ:
+        return f"{who_has} the same value and tax as 2B, but 2B has the tax as {_heads(theirs)}."
+    return (
+        f"{who_has} a value of {write_amount(value)} and tax of {write_amount(tax)}. "
+        f"2B has a value of {write_amount(theirs.value)} and tax of {write_amount(theirs.tax)}. "
+        f"So {' and '.join(differ)}."
+    )
 
 
 def _heads(amounts: Amounts) -> str:
@@ -161,8 +184,11 @@ def _alike(invoice: SheetInvoice, row: SheetRow) -> list[Mark]:
     key = alike_key(row)
     for other in invoice.rows:
         if key and other is not row and alike_key(other) == key:
-            line = f"Row {ROW} has the same HSN, rate and category"
-            return [Mark("Duplicate row", line, "hsn", other_row=other.id)]
+            why = (
+                f"This row and row {ROW} have the same HSN, rate and category, so they must be one."
+            )
+            line = "Add this row's amounts to that one, then remove this row"
+            return [Mark("Duplicate row", line, "hsn", why, other_row=other.id)]
     return []
 
 
@@ -176,21 +202,25 @@ def _clashes(invoice: SheetInvoice, others: Sequence[Other]) -> list[Mark]:
             continue
         if financial_year(invoice.date) != financial_year(other.date):
             continue
+        place = f"the {other.claim} claim" if other.claim else f"row {ROW}"
+        other_row = None if other.claim else other.first_row
         if invoice.document_type == other.document_type:
-            line = f"Leave one out. Row {ROW} has it too"
-            mark = Mark("Same invoice twice", line, "number", other_row=other.first_row)
-            if other.claim:
-                line = f"Leave it out. It's in the {other.claim} claim"
-                mark = replace(mark, line=line, other_row=None)
+            why = (
+                f"The same invoice, with this GSTIN and number, is also in {place}. "
+                "It can be claimed only once."
+            )
+            line = f"Leave {'this one' if other.claim else 'one of them'} out"
+            mark = Mark("Same invoice twice", line, "number", why, other_row=other_row)
         elif {invoice.document_type, other.document_type} == {
             DocumentType.CREDIT_NOTE,
             DocumentType.DEBIT_NOTE,
         }:
-            line = f"Correct one, or leave it out. Row {ROW} has it too"
-            mark = Mark("Same note number", line, "number", other_row=other.first_row)
+            ours, theirs = invoice.document_type.lower(), other.document_type.lower()
+            why = f"This {ours} has the same number as the {theirs} in {place}, from this supplier."
+            line = "Correct the number that's wrong, or leave one of them out"
             if other.claim:
-                line = f"Correct it, or leave it out. It's in the {other.claim} claim"
-                mark = replace(mark, line=line, other_row=None)
+                line = "Correct this number, or leave this one out"
+            mark = Mark("Same note number", line, "number", why, other_row=other_row)
         else:
             continue
         found.setdefault(mark.name, mark)
@@ -203,22 +233,48 @@ def _clashes(invoice: SheetInvoice, others: Sequence[Other]) -> list[Mark]:
 def _notes(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
     notes = []
     if invoice.match == MatchKind.CLOSE:
-        line = f"Register has {invoice.register_number or 'no number'}, same date and amounts"
-        notes.append(Mark("Close match", line, "hsn", choices=(Choice.REMOVE_MATCH,)))
-    if len(invoice.old_rates) > 1:
+        why = (
+            f"2B has this invoice as {two_b.document.number}. The register has "
+            f"{invoice.register_number or 'no number'} from the same supplier, with the same date "
+            "and amounts, so the tool took them as the same bill."
+        )
+        line = f"If they're two different bills, click {Choice.REMOVE_MATCH}. If not, do nothing"
+        notes.append(Mark("Close match", line, "hsn", why, choices=(Choice.REMOVE_MATCH,)))
+    if len(invoice.old_rates) > 1 and (used := _rate_used(invoice)):
         rates = [f"{write_rate(Decimal(r))}%" if r else "no rate" for r in invoice.old_rates]
-        line = f"Register has {', '.join(rates[:-1])} and {rates[-1]}. Check the bill"
-        notes.append(Mark("2B's rate used", line, "rate"))
+        why = (
+            "The tax is different in the register and in 2B. The register has "
+            f"{write_amount(invoice.register_tax)}, with items at {', '.join(rates[:-1])} and "
+            f"{rates[-1]}. 2B has {write_amount(two_b.amounts.tax)}, which is {used} on "
+            f"everything. 1A must match 2B, so the tool put {used} on every item."
+        )
+        line = (
+            f"Check the bill. If every item is at {used}, do nothing. "
+            "If not, ask the supplier to correct their GSTR-1"
+        )
+        notes.append(Mark("2B's rate used", line, "rate", why))
     original = fill_details(two_b)
     changed = [name for name in DETAILS if getattr(invoice, name) != getattr(original, name)]
     if changed:
-        first = getattr(original, changed[0])
-        line = f"2B has {write_date(first) if isinstance(first, date) else first or 'it blank'}"
-        if len(changed) > 1:
-            line += f", and {len(changed) - 1} more"
+        was, now = (_as_text(getattr(one, changed[0])) for one in (original, invoice))
+        why = f"{COLUMNS[changed[0]]} is {was} in 2B, and was changed here to {now}."
+        if more := len(changed) - 1:
+            why += f" {more} more {'details were' if more > 1 else 'detail was'} changed too."
+        line = f"If that's right, do nothing. If not, click {Choice.PUT_BACK_DETAILS}"
         choices = (Choice.PUT_BACK_DETAILS,)
-        notes.append(Mark("Changed from 2B", line, changed[0], choices=choices))
+        notes.append(Mark("Changed from 2B", line, changed[0], why, choices=choices))
     return notes
+
+
+def _rate_used(invoice: SheetInvoice) -> str:
+    """2B's rate, from a row that still has it."""
+    rates = (row.rate for row in invoice.rows if row.sources.get("rate") == Source.TWO_B)
+    rate = next(rates, None)
+    return "" if rate is None else f"{write_rate(rate)}%"
+
+
+def _as_text(value: date | str | None) -> str:
+    return (write_date(value) if isinstance(value, date) else value) or "blank"
 
 
 def _is_for(note: Mark, row: SheetRow) -> bool:

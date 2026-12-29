@@ -109,7 +109,7 @@ def _cell(shown: Shown, name: str) -> str:
 
 def _marks(marks: list[dict], cells: dict[str, str]) -> list[dict]:
     return [
-        mark | {"why": explain(mark["name"], cells.get(mark.get("field"), ""))} for mark in marks
+        {"why": explain(mark["name"], cells.get(mark.get("field"), ""))} | mark for mark in marks
     ]
 
 

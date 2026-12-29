@@ -3,6 +3,7 @@ import pytest
 from app.core.finding import Refused
 from app.lists.blocked_credit import BlockedAnswer
 from app.setup.blocked_credit import list_answers, remove_answer, save_answer
+from app.setup.wording import BLOCKED_OR_NOT
 from app.storage.records import NotFound, Outdated
 
 NO, YES = BlockedAnswer.NO, BlockedAnswer.YES
@@ -31,10 +32,10 @@ def test_an_hsn_not_on_the_built_in_list(session, client):
     [
         ("", NO, ["HSN missing: Type 4, 6 or 8 digits"]),
         ("87", NO, ["HSN invalid: Type 4, 6 or 8 digits"]),
-        ("8702", None, ["Answer missing: Pick No, Yes or Partially"]),
-        ("8703", NO, ["Already in the list: Edit the row that has this HSN"]),
+        ("8702", None, [f"Answer missing: {BLOCKED_OR_NOT}"]),
+        ("8703", NO, ["Already in the list: Change the answer in that row instead"]),
         ("87", None, ["HSN invalid: Type 4, 6 or 8 digits",
-                      "Answer missing: Pick No, Yes or Partially"]),
+                      f"Answer missing: {BLOCKED_OR_NOT}"]),
     ],
 )  # fmt: skip
 def test_errors(session, client, hsn, answer, expected):

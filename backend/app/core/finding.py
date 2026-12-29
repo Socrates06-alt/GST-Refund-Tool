@@ -1,4 +1,4 @@
-"""An error or note as the client reads it: a short name, and one plain line."""
+"""An error or note as the client reads it: a short name, and one plain line on what to do."""
 
 from dataclasses import dataclass
 
@@ -8,6 +8,7 @@ class Finding:
     name: str
     line: str
     field: str = ""
+    why: str = ""  # what's wrong, with its own figures. If blank, core/explain.py has it
 
 
 class Refused(Exception):

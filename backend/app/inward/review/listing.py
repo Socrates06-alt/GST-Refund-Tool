@@ -239,4 +239,5 @@ def _show(row: InwardRow, invoice: InwardInvoice, serial: int, serials: dict[int
 def _with_serial(mark: dict, serials: dict[int, int]) -> dict:
     if "other_row" not in mark:
         return mark
-    return mark | {"line": mark["line"].replace(ROW, str(serials[mark["other_row"]]))}
+    serial = str(serials[mark["other_row"]])
+    return mark | {key: mark[key].replace(ROW, serial) for key in ("why", "line")}

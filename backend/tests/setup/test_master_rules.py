@@ -2,6 +2,7 @@ import pytest
 
 from app.readers.master import MasterRow
 from app.setup.master import check_master, remove_repeats
+from app.setup.wording import PICK_GOODS, PICK_SERVICE
 from tests.samples.workbooks import CLIENT, KESTREL, NORTHGATE
 
 NAME, GSTIN = NORTHGATE
@@ -24,18 +25,18 @@ def test_a_good_row():
         (CLIENT, "6406", "Inputs", {"Client's own GSTIN": "Type the supplier's GSTIN instead"}),
         (GSTIN, "", "Inputs", {"HSN missing": "Type 4, 6 or 8 digits"}),
         (GSTIN, "64", "Inputs", {"HSN invalid": "Type 4, 6 or 8 digits"}),
-        (GSTIN, "6406", "", {"Category missing": "Pick Inputs or Capital Goods"}),
-        (GSTIN, "6406", "Raw", {"Category missing": "Pick Inputs or Capital Goods"}),
-        (GSTIN, "9965", "", {"Category missing": "Pick Input Services"}),
-        (GSTIN, "9965", "Inputs", {"Wrong category": "Pick Input Services for a service"}),
+        (GSTIN, "6406", "", {"Category missing": PICK_GOODS}),
+        (GSTIN, "6406", "Raw", {"Category missing": PICK_GOODS}),
+        (GSTIN, "9965", "", {"Category missing": PICK_SERVICE}),
+        (GSTIN, "9965", "Inputs", {"Wrong category": "Pick Input Services"}),
         (GSTIN, "6406", "Input Services",
-         {"Wrong category": "Pick Inputs or Capital Goods for goods"}),
+         {"Wrong category": PICK_GOODS}),
         ("", "64", "", {
             "GSTIN missing": "Type the supplier's GSTIN", "HSN invalid": "Type 4, 6 or 8 digits",
         }),
         ("", "6406", "", {
             "GSTIN missing": "Type the supplier's GSTIN",
-            "Category missing": "Pick Inputs or Capital Goods",
+            "Category missing": PICK_GOODS,
         }),
     ],
 )  # fmt: skip

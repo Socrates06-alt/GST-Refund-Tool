@@ -6,6 +6,12 @@ from app.core.gstin import check_gstin
 from app.core.hsn import check_hsn, is_service
 from app.core.problems import Problem
 
+BLOCKED_OR_NOT = (
+    "Pick Yes if this ITC can't be claimed, No if it can, or Partially if only some of it can"
+)
+PICK_GOODS = "Pick Inputs, or Capital Goods if it's a machine or other asset"
+PICK_SERVICE = "Pick Input Services, as an HSN that starts with 99 is a service"
+
 
 def gstin_finding(gstin: str, client_gstin: str) -> Finding | None:
     problem = check_gstin(gstin)
@@ -29,14 +35,12 @@ def hsn_finding(hsn: str) -> Finding | None:
 def category_finding(category: str, hsn: str) -> Finding | None:
     """Only for an HSN that's right, as the category depends on it."""
     service, known = is_service(hsn), read_category(category)
+    line = PICK_SERVICE if service else PICK_GOODS
     if known is None:
-        line = "Pick Input Services" if service else "Pick Inputs or Capital Goods"
         return Finding("Category missing", line, "category")
     if not category_fits(known, hsn):
-        line = (
-            "Pick Input Services for a service"
-            if service
-            else "Pick Inputs or Capital Goods for goods"
-        )
-        return Finding("Wrong category", line, "category")
+        means = "starts with 99, so it's a service" if service else "is for goods, not a service"
+        why = f"The category here is {known}, but this HSN {means}."
+        line = "Pick Input Services" if service else PICK_GOODS
+        return Finding("Wrong category", line, "category", why)
     return None

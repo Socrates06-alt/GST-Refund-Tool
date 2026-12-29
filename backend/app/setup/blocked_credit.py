@@ -9,11 +9,11 @@ from app.core.finding import Finding, Refused, refuse_if
 from app.core.hsn import clean_hsn
 from app.core.text import clean_text
 from app.lists.blocked_credit import BlockedAnswer, items_to_ask
-from app.setup.wording import hsn_finding
+from app.setup.wording import BLOCKED_OR_NOT, hsn_finding
 from app.storage.records import check_version, get_own
 from app.storage.tables import BlockedCreditAnswer, Claim, Client
 
-ALREADY_LISTED = Finding("Already in the list", "Edit the row that has this HSN", "hsn")
+ALREADY_LISTED = Finding("Already in the list", "Change the answer in that row instead", "hsn")
 
 
 def check_answer(hsn: str, answer: BlockedAnswer | None, others: set[str]) -> list[Finding]:
@@ -24,7 +24,7 @@ def check_answer(hsn: str, answer: BlockedAnswer | None, others: set[str]) -> li
     elif hsn in others:
         findings.append(ALREADY_LISTED)
     if answer is None:
-        findings.append(Finding("Answer missing", "Pick No, Yes or Partially", "answer"))
+        findings.append(Finding("Answer missing", BLOCKED_OR_NOT, "answer"))
     return findings
 
 

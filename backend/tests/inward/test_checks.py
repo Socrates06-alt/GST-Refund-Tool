@@ -13,6 +13,7 @@ from app.inward.review.check_invoice import Other, check_invoice
 from app.inward.review.marks import Choice
 from app.inward.review.sheet import SheetRow
 from app.lists.blocked_credit import BlockedAnswer
+from app.setup.wording import BLOCKED_OR_NOT
 from tests.inward.common import (
     CREDIT,
     DAY,
@@ -65,9 +66,21 @@ def split_again():
     return made
 
 
+SECTION = "### What the client reads"
+SUPPLY = "Pick Registered Persons if the bill has GST on it, or Reverse Charge if it doesn't"
+MIXED = (
+    "Check the bill. If it has items at different rates, click Add row and enter each one. "
+    "If it has only one rate, type it"
+)
+GOODS = "Pick Inputs, or Capital Goods if it's a machine or other asset"
+SEVERAL_ROWS = (
+    "Correct the amounts from the bill, or add the item that's missing. "
+    "If this item isn't on the bill, click Remove this row"
+)
+
 # Name, line, cell, what causes it, and what just avoids it
 ERRORS = [
-    ("Supply type missing", "Pick the type", "supply_type",
+    ("Supply type missing", SUPPLY, "supply_type",
      sheet(invoice(reverse_charge=None)), sheet(invoice(reverse_charge=True))),
     ("GSTIN missing", "Type the supplier's GSTIN", "gstin", with_details(gstin=""), None),
     ("GSTIN invalid", "Correct it from the bill", "gstin",
@@ -85,93 +98,122 @@ ERRORS = [
      with_details(number="1" * 17), with_details(number="1" * 16)),
     ("Symbol in the number", "Use only letters, digits, / and -", "number",
      with_details(number="A_1"), with_details(number="A-1")),
-    ("Date missing", "Type it as dd-mm-yyyy", "date", with_details(date=None), None),
-    ("Date invalid", "Type it as dd-mm-yyyy", "date",
+    ("Date missing", "Type it from the bill, as dd-mm-yyyy", "date", with_details(date=None), None),
+    ("Date invalid", "Type it from the bill, as dd-mm-yyyy", "date",
      with_details(date=None, unreadable={"date": "31-02-2025"}), None),
-    ("Date before GST", "GST began on 01-07-2017", "date",
+    ("Date before GST", "Correct the date from the bill, or leave the invoice out", "date",
      with_details(date=date(2017, 6, 30)), with_details(date=date(2017, 7, 1))),
     ("Date in the future", "Correct it from the bill", "date",
      with_details(date=date(2025, 6, 16)), None),
-    ("Date after the claim", "Correct the date, or leave the invoice out", "date",
+    ("Date after the claim", "Correct the date from the bill, or leave the invoice out", "date",
      with_details(date=date(2025, 4, 1)), with_details(date=date(2025, 3, 31))),
     ("HSN missing", "Type it from the bill", "hsn", sheet(invoice(), using=master()), None),
     ("HSN invalid", "Type 4, 6 or 8 digits", "hsn", with_row(hsn="64062"), with_row(hsn="6406")),
     ("Rate missing", "Type it from the bill", "rate", with_row(rate=None), None),
     ("Tax Rate invalid", "Type numbers only", "rate",
      with_row(rate=None, unreadable={"rate": "x"}), None),
-    ("CGST % and SGST % differ", "Type the total rate from the bill", "rate",
+    ("CGST % and SGST % differ", "Type the total of both from the bill, such as 18", "rate",
      sheet(invoice(), item(cgst_rate=D(9), sgst_rate=D(6))),
      sheet(invoice(), item(cgst_rate=D(9), sgst_rate=D(9)))),
-    ("Unusual rate 14.75%", "Check the bill, as this isn't a normal GST rate", "rate",
+    ("Unusual rate 14.75%", MIXED, "rate",
      sheet(invoice(tax=7375)), typed_rate(18)),
-    ("Category missing", "Pick Inputs or Capital Goods", "category", with_row(category=""), None),
-    ("Wrong category", "Pick Inputs or Capital Goods for goods", "category",
+    ("Category missing", GOODS, "category", with_row(category=""), None),
+    ("Wrong category", GOODS, "category",
      with_row(category="Input Services"), with_row(category="Capital Goods")),
-    ("Wrong category", "Pick Input Services for a service", "category",
+    ("Wrong category", "Pick Input Services", "category",
      with_row(hsn="996511"), with_row(hsn="996511", category="Input Services")),
-    ("Inputs or Capital Goods?", "Pick one. Tally says Fixed Asset, but the master says Inputs",
+    ("Inputs or Capital Goods?", "Pick the right one",
      "category",
      sheet(invoice(), item(group="Fixed Asset")), sheet(invoice(), item(group="Fixed"))),
     ("Value missing", "Type it from the bill", "value", with_row(value=None), None),
     ("Tax is more than value", "Correct them from the bill", "value",
      sheet(invoice(value=100, tax=D("100.02"))), sheet(invoice(value=100, tax=100))),
-    ("Tax missing", "Type the tax, or leave the invoice out", "igst", sheet(invoice(tax=0)), None),
-    ("Tax missing", "Type the tax, or leave the invoice out", "sgst", with_row(sgst=None), None),
-    ("Tax missing", "Type the tax, or leave the invoice out", "cgst", with_row(cgst=None), None),
-    ("IGST with CGST or SGST", "Keep IGST, or CGST and SGST", "igst",
+    ("Tax missing", "Type the tax from the bill, or leave the invoice out", "igst",
+     sheet(invoice(tax=0)), None),
+    ("Tax missing", "Type the tax from the bill, or leave the invoice out", "sgst",
+     with_row(sgst=None), None),
+    ("Tax missing", "Type the tax from the bill, or leave the invoice out", "cgst",
+     with_row(cgst=None), None),
+    ("IGST with CGST or SGST", "Remove the one that isn't on the bill", "igst",
      with_row(igst=D(1)), sheet(invoice(tax=0, igst=9000))),
-    ("CGST and SGST differ", "Make both the same amount", "cgst",
+    ("CGST and SGST differ", "Correct them from the bill, or leave the invoice out", "cgst",
      sheet(invoice(cgst=D(4500), sgst=D("4501.01"))),
      sheet(invoice(cgst=D(4500), sgst=D(4501)))),
-    ("Tax doesn't match rate", "At 12%, the tax should be 6,000.00, not 9,000.00", "cgst",
+    ("Tax doesn't match rate", "Correct the rate, the value or the tax from the bill", "cgst",
      typed_rate(12), typed_rate(18)),
-    ("Cess missing", "2B has 500.00. Type it on the right item's row", "cess",
+    ("Cess missing", "Type it on the row of the item that has cess", "cess",
      sheet(invoice(cess=500), *TWO), sheet(invoice(cess=500), item())),
     ("Taxable Value invalid", "Type numbers only", "value",
      with_row(value=None, unreadable={"value": "abc"}), None),
-    ("Amount too long", "Use up to 15 digits", "value",
+    ("Amount too long", "Correct it from the bill", "value",
      with_row(value=D(10**15)), with_row(value=D(10**15 - 1))),
-    ("Minus amount", "Remove the minus sign", "value", sheet(invoice(value=-1)), None),
-    ("Total tax is wrong", "It should be 9,000.00", "total_tax",
+    ("Minus amount", "Type it without the minus sign", "value", sheet(invoice(value=-1)), None),
+    ("Total tax is wrong", "Type 9,000.00", "total_tax",
      with_row(total_tax=D("9000.01"), eligible_itc=D(1)), with_row(total_tax=D(9000))),
-    ("17(5) not answered", "Pick whether this ITC is blocked", "blocked",
+    ("17(5) not answered", BLOCKED_OR_NOT, "blocked",
      sheet(invoice(), item(hsn="8703"), using=CARS),
      sheet(invoice(), item(hsn="8703"), using=CARS, answers={"8703": BlockedAnswer.NO})),
     ("Eligible for ITC missing", "Pick Yes, No or Partially", "eligible",
      with_row(eligible=""), None),
-    ("ITC availability unclear", "Pick Yes or No, as 2B doesn't say", "eligible",
+    ("ITC availability unclear", "Pick Yes if this ITC can be claimed, or No if it can't",
+     "eligible",
      sheet(invoice(itc_available=None)),
      with_row(two_b=invoice(itc_available=None), eligible="No", eligible_itc=D(0))),
-    ("Eligible for ITC is wrong", "Pick Yes, as 17(5) is No", "eligible",
+    ("Eligible for ITC is wrong", "Pick Yes", "eligible",
      with_row(eligible="No", eligible_itc=D(0)), None),
-    ("Eligible for ITC is wrong", "Pick No, as 2B says ITC isn't available", "eligible",
+    ("Eligible for ITC is wrong", "Pick No", "eligible",
      with_row(two_b=invoice(itc_available=False), eligible="Yes"),
      sheet(invoice(itc_available=False))),
-    ("Eligible for ITC is wrong", "Pick No, as 2B says not to reduce ITC", "eligible",
+    ("Eligible for ITC is wrong", "Pick No", "eligible",
      with_row(two_b=note(itc_to_be_reduced=False), eligible="Yes"),
      sheet(note(itc_to_be_reduced=False))),
-    ("Eligible for ITC is wrong", "Pick Partially, as 2B shows a smaller ITC reduction",
+    ("Eligible for ITC is wrong", "Pick Partially",
      "eligible", with_row(two_b=note(declared_reduction=D(1000)), eligible="Yes"),
      sheet(note(declared_reduction=D(1000)))),
-    ("Eligible ITC missing", "Type how much ITC can be claimed", "eligible_itc",
+    ("Eligible ITC missing", "Type the amount that can be claimed", "eligible_itc",
      with_row(blocked="Partially", eligible="Partially", eligible_itc=None),
      with_row(blocked="Partially", eligible="Partially", eligible_itc=D(0))),
     ("Eligible ITC too high", "Type 9,000.00 or less", "eligible_itc",
      with_row(eligible_itc=D("9000.01")), with_row(eligible_itc=D(9000))),
-    ("Eligible ITC too high", "Type 0, as it isn't eligible", "eligible_itc",
+    ("Eligible ITC too high", "Type 0", "eligible_itc",
      with_row(blocked="Yes", eligible="No", eligible_itc=D("0.01")),
      with_row(blocked="Yes", eligible="No", eligible_itc=D(0))),
-    ("2B period invalid", "Type it as mm-yyyy", "return_period",
+    ("2B period invalid", "Type it as mm-yyyy, such as 03-2025", "return_period",
      with_details(return_period="13-2025"), with_details(return_period="02-2025")),
-    ("Entered twice?", "The register has double the 2B amount", "value",
+    ("Entered twice?",
+     "If it is, click Yes, use 2B's amounts. If not, correct the rows from the bill", "value",
      sheet(invoice(), item(value=40000), item(value=60000, hsn="6402")),
      sheet(invoice(), *TWO)),
-    ("Doesn't add up to 2B", "Value is 200.00 less. Tax is 36.00 less", "value",
+    ("Doesn't add up to 2B", SEVERAL_ROWS, "value",
      sheet(invoice(value=50200, tax=9036), *TWO), sheet(invoice(value=50001, tax=9000), *TWO)),
-    ("Doesn't add up to 2B", "Register's value is 20,000.00 less. Register's tax is 3,600.00 less",
+    ("Doesn't add up to 2B", "1A must match 2B. Click Use 2B's amounts, or leave the invoice out",
      "value", sheet(invoice(), item(value=30000)), sheet(invoice(), item(value=50001))),
-    ("Duplicate row", "Row {row} has the same HSN, rate and category", "hsn", split_again(), None),
+    ("Duplicate row", "Add this row's amounts to that one, then remove this row", "hsn",
+     split_again(), None),
 ]  # fmt: skip
+
+
+def docs_rows():
+    """Each row of "What the client reads" in tool_order.md, by its name."""
+    text = (Path(__file__).parents[3] / "tool_order.md").read_text("utf-8")
+    rows = [
+        line.strip("| ").split(" | ")
+        for line in text.split(SECTION)[1].split("\n### ")[0].splitlines()
+    ]
+    rows = [no_figures(" | ".join(row)) for row in rows if len(row) == 3]
+    return {re.split(" [|] |, with", row)[0]: row for row in rows}
+
+
+def no_figures(text):
+    """Figures in the docs are examples."""
+    return re.sub(r"\d[\d,.]*\d|\d|{row}", "#", text)
+
+
+def in_the_docs(name, *texts):
+    if name in ("Taxable Value invalid", "Tax Rate invalid"):
+        name = "Amount invalid"
+    row = docs_rows()[no_figures(name)]
+    return all(no_figures(text) in row for text in texts)
 
 
 @pytest.mark.parametrize(
@@ -184,7 +226,8 @@ def test_error(name, line, cell, cause, avoid):
         using = master()
     found = {(m.name, m.line, m.field) for m in marks(cause, using=using)[0].errors}
     assert (name, line, cell) in found
-    assert explain(name)
+    whys = [mark.why for mark in marks(cause, using=using)[0].errors if mark.name == name]
+    assert in_the_docs(name, *(why or explain(name) for why in whys), line)
     # A filled invoice with nothing wrong is the usual way to avoid it
     assert name not in errors(avoid or sheet(invoice(), item()), using=using)
 
@@ -202,7 +245,7 @@ def test_several_in_the_master():
     [mark] = marks(sheet(invoice(), using=several), using=several)[0].errors
     assert (mark.name, mark.line) == (
         "Choose the HSN",
-        "Pick one. This supplier has several in the master",
+        "Pick the one on the bill, or type another",
     )
     assert mark.options == ("6402", "640620")
 
@@ -214,9 +257,9 @@ def test_several_in_the_master():
     ("other", "name", "line"),
     [
         (Other("Invoice/Bill of Entry", DAY, 7), "Same invoice twice",
-         "Leave one out. Row {row} has it too"),
+         "is also in row {row}. It can be claimed only once."),
         (Other("Invoice/Bill of Entry", DAY, 7, "February 2025"), "Same invoice twice",
-         "Leave it out. It's in the February 2025 claim"),
+         "is also in the February 2025 claim. It can be claimed only once."),
         (Other("Invoice/Bill of Entry", date(2025, 4, 1), 7), None, ""),
         (Other("Invoice/Bill of Entry", date(2024, 4, 1), 7), "Same invoice twice", None),
         (Other(CREDIT, DAY, 7), None, ""),
@@ -226,7 +269,8 @@ def test_same_invoice_twice(other, name, line):
     found = marks(sheet(invoice(), item()), other)[0].errors
     assert [mark.name for mark in found] == ([name] if name else [])
     if line:
-        assert found[0].line == line
+        assert found[0].why.endswith(line)
+        assert in_the_docs(name, found[0].why, found[0].line)
         assert found[0].other_row == (None if other.claim else 7)
 
 
@@ -234,7 +278,7 @@ def test_same_note_number():
     [mark] = marks(sheet(note()), Other(DEBIT, DAY, 7))[0].errors
     assert (mark.name, mark.line, mark.other_row) == (
         "Same note number",
-        "Correct one, or leave it out. Row {row} has it too",
+        "Correct the number that's wrong, or leave one of them out",
         7,
     )
 
@@ -244,20 +288,28 @@ def test_same_note_number():
 
 def only_note(made, row=0):
     [found] = marks(made)[row].notes
-    return found.name, found.line, found.field, found.choices
+    assert in_the_docs(found.name, found.why.split(", and was changed")[0], found.line)
+    return found.name, found.why, found.field, found.choices
 
 
 def test_close_match():
     made = sheet(invoice(), item("B/9"))
-    line = "Register has B/9, same date and amounts"
-    assert only_note(made) == ("Close match", line, "hsn", (Choice.REMOVE_MATCH,))
+    why = (
+        "2B has this invoice as A/1. The register has B/9 from the same supplier, with the same "
+        "date and amounts, so the tool took them as the same bill."
+    )
+    assert only_note(made) == ("Close match", why, "hsn", (Choice.REMOVE_MATCH,))
     assert marks(sheet(invoice("SF/7"), item("SF-7")))[0].notes == []
 
 
 def test_2b_rate_used():
     made = sheet(invoice(), item(value=20000, rate=5), item(value=30000, hsn="6402"))
-    line = "Register has 5% and 18%. Check the bill"
-    assert only_note(made) == ("2B's rate used", line, "rate", ())
+    why = (
+        "The tax is different in the register and in 2B. The register has 6,400.00, with items at "
+        "5% and 18%. 2B has 9,000.00, which is 18% on everything. 1A must match 2B, so the tool "
+        "put 18% on every item."
+    )
+    assert only_note(made) == ("2B's rate used", why, "rate", ())
     # One wrong rate is only in the export summary. A typed rate clears the note on its row
     assert marks(sheet(invoice(), item(rate=5)))[0].notes == []
     made.rows[0].sources["rate"] = Source.TYPED
@@ -267,10 +319,12 @@ def test_2b_rate_used():
 def test_changed_from_2b():
     put_back = (Choice.PUT_BACK_DETAILS,)
     made = with_details(date=date(2025, 3, 5))
-    assert only_note(made) == ("Changed from 2B", "2B has 04-03-2025", "date", put_back)
+    why = "Date is 04-03-2025 in 2B, and was changed here to 05-03-2025."
+    assert only_note(made) == ("Changed from 2B", why, "date", put_back)
     made = with_details(number="A/2", port_code="X")
-    assert only_note(made)[1] == "2B has A/1, and 1 more"
-    assert only_note(with_details(port_code="X"))[1] == "2B has it blank"
+    assert only_note(made)[1].endswith("changed here to A/2. 1 more detail was changed too.")
+    why = "Port Code is blank in 2B, and was changed here to X."
+    assert only_note(with_details(port_code="X"))[1] == why
 
 
 # --- One error waits for another ----------------------------------------------------------
@@ -343,7 +397,8 @@ def test_wrong_head():
     made = sheet(invoice(), item())
     row = made.rows[0]
     row.igst, row.cgst, row.sgst = D(9000), None, None
-    assert [mark.line for mark in marks(made)[0].errors] == ["2B has CGST and SGST"]
+    [mark] = marks(made)[0].errors
+    assert mark.why.endswith("the same value and tax as 2B, but 2B has the tax as CGST and SGST.")
 
 
 def test_a_missing_rate_on_a_split_row_comes_before_its_tax():
@@ -376,21 +431,15 @@ def test_nothing_blank_is_ever_ready():
 # --- The rule files -----------------------------------------------------------------------
 
 
-def test_the_wording_is_as_in_the_rule_files():
+def test_every_name_is_in_the_rule_files():
     """Every name in tool_order.md is tested here, and every name tested is in tool_order.md."""
-    text = (Path(__file__).parents[3] / "tool_order.md").read_text()
-    section = text.split("### What the client reads")[1].split("\n### ")[0]
-    names = set()
-    for line in section.splitlines():
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) == 3 and cells[0] not in ("Name", "Note", "---"):
-            names |= {re.sub(r" [0-9.]+%$|: 18%$", "", name) for name in cells[0].split(", ")}
-    tested = {re.sub(r" [0-9.]+%$", "", case[0]) for case in ERRORS}
-    tested = {"Amount invalid" if t in ("Taxable Value invalid", "Tax Rate invalid") else t
-              for t in tested}  # fmt: skip
-    tested |= {"Choose the HSN", "Not in 2B", "Same invoice twice", "Same note number"}
-    tested |= {"Close match", "2B's rate used", "Changed from 2B"}
-    assert names - {"with the column's name"} == tested
+    tested = {no_figures(case[0]) for case in ERRORS} - {
+        "Taxable Value invalid",
+        "Tax Rate invalid",
+    }
+    tested |= {"Choose the HSN", "Not in #B", "Same invoice twice", "Same note number"}
+    tested |= {"Close match", "#B's rate used", "Changed from #B", "Amount invalid"}
+    assert docs_rows().keys() - {"Name", "Note", "---"} == tested
 
 
 def test_check_gives_one_result_for_each_row():
