@@ -3,6 +3,7 @@ import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
 import { Cell, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem } from "../../parts.js";
 import { go, places } from "../../places.js";
+import { useHover } from "../../pop.js";
 import { count, readMonth, today } from "../../write.js";
 import { pathOf, useClaim } from "../claim.js";
 import { itemsOf } from "./choices.js";
@@ -29,7 +30,7 @@ export function Review({ client, claim }) {
 function SheetScreen({ client, path, about, claim, columns }) {
   const sheet = useSheet(path);
   const [current, setCurrent] = useState(null); // the row clicked last, for Add row
-  const [open, setOpen] = useState(null); // whose Status list is open: { id, pill }
+  const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [search, setSearch] = useState("");
   const [problem, setProblem] = useState(null);
   const wanted = useRef(null); // the cell to go to, once it's drawn
@@ -43,6 +44,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
     wanted.current = null;
     cell.focus();
   });
+  const hover = useHover((pill) => setOpen({ id: Number(pill.dataset.row), pill, hovered: true }), () => setOpen((now) => (now?.hovered ? null : now)));
   const inView = useCallback((first, last) => { sheet.show(first, last).catch(sayProblem); }, []);
   if (problem) return html`<${NoScreen} problem=${problem} />`;
   if (!sheet.counts) return html`<div class="page" />`;
@@ -102,11 +104,14 @@ function SheetScreen({ client, path, about, claim, columns }) {
     tell(await sheet.change(null, () => api.post(`${sheet.path}/undo`, { change: sheet.lastChange })), "Undone");
   };
 
-  const openList = (next) => setOpen(open?.pill === next.pill ? null : next); // a second click closes it
+  const openList = (next) => {
+    hover.clicked(next.pill);
+    setOpen(open?.pill === next.pill && !open.hovered ? null : next); // a second click closes it
+  };
   const errors = sheet.counts.Errors;
   const opened = open && sheet.row(open.id);
   const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} columns=${columns}
-    on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${openList} start=${readMonth(claim.last)} />`;
+    on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${openList} hover=${hover} start=${readMonth(claim.last)} />`;
   return html`
     <div class="page full">
       <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}>
@@ -127,7 +132,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
           onView=${inView} control=${bringIntoView} />
         ${!sheet.found && html`<div class="empty"><strong>${sheet.search ? "No match" : sheet.only === "Errors" ? "No errors" : "No rows"}</strong></div>`}
       </main>
-      ${opened && html`<${Pop} key=${open.id} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} anchor=${open.pill}
+      ${opened && html`<${Pop} key=${open.id} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} anchor=${open.pill} beside hover=${open.hovered ? hover : null}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}
     </div>`;
 }
@@ -140,7 +145,7 @@ const Head = ({ columns }) => html`
     })}</tr>`;
 
 /** `start` is the month a calendar opens at, if its cell is blank. */
-function Row({ row, columns, on, start, onPick, onType, onOpen }) {
+function Row({ row, columns, on, start, hover, onPick, onType, onOpen }) {
   if (!row) return html`<tr><td /><td><span class="line">Loading…</span></td><td colspan=${columns.length} /></tr>`;
   const { id, cells, errors, notes, status, more } = row;
   const explains = !row.left_out && errors.length + notes.length > 0; // otherwise it only offers choices
@@ -152,6 +157,7 @@ function Row({ row, columns, on, start, onPick, onType, onOpen }) {
     <tr class=${`${on ? "on" : ""} ${row.left_out ? "out" : ""}`} onClick=${() => onPick(id)} onFocusIn=${() => onPick(id)}>
       <td>${row.serial}</td>
       <td><button type="button" class=${`pill ${colour}`} aria-haspopup="true" aria-label=${`Status ${who}, ${status}${extra}`}
+        data-row=${id} onPointerMove=${explains ? hover.over : null} onPointerLeave=${explains ? hover.leave : null}
         onClick=${(event) => onOpen({ id, pill: event.currentTarget })}>
         <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Icon} name=${explains ? "info" : "down"} size="14" /></button></td>
       ${columns.map(({ column, name, options }) => {

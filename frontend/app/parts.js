@@ -4,7 +4,7 @@ import { Calendar } from "./calendar.js";
 import { Icon } from "./icon.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { places } from "./places.js";
-import { Pop } from "./pop.js";
+import { Pop, useHover } from "./pop.js";
 import { monthName, readDate, readMonth, today, writeDate } from "./write.js";
 
 export { Icon, Pop };
@@ -114,23 +114,26 @@ export const Pill = ({ colour = "", text }) => html`<span class=${`pill ${colour
 
 const STATUS_COLOURS = { Exported: "green", Filed: "green", Ready: "green" };
 /**
- * The first of a row's errors, or a status. The icon opens what each error means and what to do.
+ * The first of a row's errors, or a status. Pointing at it, or a click, opens what each error means
+ * and what to do. After a click it stays open.
  * Each cell of the row says its column in data-field, to go to it from there.
  */
 export function Status({ errors = [], text }) {
   const button = useRef();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(""); // or "hover" or "click"
+  const hover = useHover(() => setOpen("hover"), () => setOpen((now) => (now === "hover" ? "" : now)));
   if (!errors.length) return html`<${Pill} colour=${STATUS_COLOURS[text]} text=${text} />`;
   const more = errors.length > 1 ? ` +${errors.length - 1}` : "";
   const goTo = (field) => {
     const cell = field && button.current.closest("tr").querySelector(`[data-field="${field}"] .f`);
-    setOpen(false);
+    setOpen("");
     (cell || button.current).focus();
   };
   return html`
-    <button type="button" ref=${button} class="pill red" aria-haspopup="true" onClick=${() => setOpen(!open)}>
+    <button type="button" ref=${button} class="pill red" aria-haspopup="true" onPointerMove=${hover.over} onPointerLeave=${hover.leave}
+      onClick=${() => { hover.clicked(button.current); setOpen(open === "click" ? "" : "click"); }}>
       <span class="dot red" aria-hidden="true" />${errors[0].name}${more}<${Icon} name="info" size="14" /></button>
-    ${open && html`<${Pop} label=${errors[0].name} anchor=${button.current} onClose=${() => setOpen(false)}
+    ${open && html`<${Pop} label=${errors[0].name} anchor=${button.current} beside hover=${open === "hover" ? hover : null} onClose=${() => setOpen("")}
       items=${errors.map((error) => ({ ...explained(error), dot: "red", go: () => goTo(error.field) }))} />`}`;
 }
 

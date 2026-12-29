@@ -426,7 +426,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 An error between two invoices shows on **both**, with the row it clashes with.
 
 ### What the client reads
-Status shows the name, with a small info icon. Clicking it opens what the error means and what to do. For a GSTIN or HSN, it also says what's wrong with that one, such as "A GSTIN has 15 characters. This one has 14." Figures, rates and row numbers are examples.
+Status shows the name, with a small info icon. Resting the mouse on it, or clicking it, opens what the error means and what to do. After a click it stays open. For a GSTIN or HSN, it also says what's wrong with that one, such as "A GSTIN has 15 characters. This one has 14." Figures, rates and row numbers are examples.
 
 | Name | What it means | What to do |
 |---|---|---|
@@ -619,7 +619,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Export | Reversals missing | Type all eight amounts, or click No reversals |
 | Export | Reversal invalid | Type an amount, such as 1500.00 |
 
-**In a sheet of the client box,** Status shows only the name, and clicking it opens what it means and the line above. What these mean, besides [those of the review](#what-the-client-reads):
+**In a sheet of the client box,** Status shows only the name, and resting the mouse on it, or clicking it, opens what it means and the line above. What these mean, besides [those of the review](#what-the-client-reads):
 
 | Name | What it means |
 |---|---|

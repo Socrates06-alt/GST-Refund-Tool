@@ -1,17 +1,54 @@
 // What opens under a button: a list here, and the calendar in calendar.js
 import { Icon } from "./icon.js";
-import { html, useLayoutEffect, useRef } from "./lib.js";
+import { html, useEffect, useLayoutEffect, useRef } from "./lib.js";
 
 const MOST = 400; // its greatest height
+const OPENS = 200; // how long the mouse rests on a button before its list opens, in milliseconds
+const CLOSES = 150; // and how long after it leaves. Enough to move from the button to the list
+
+/**
+ * Opens a list while the mouse is on its button. `show(button)` opens it and `hide()` closes it.
+ * Give `over` to the button's onPointerMove, `leave` to its onPointerLeave, call `clicked` when it's
+ * clicked, and give the whole to the Pop as `hover`. A list opened by a click is never replaced.
+ */
+export function useHover(show, hide) {
+  const timer = useRef();
+  const on = useRef(null); // the button already dealt with, until the mouse leaves it
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const stay = () => clearTimeout(timer.current);
+  const clicked = (button) => { stay(); on.current = button; };
+  const over = ({ currentTarget: button, pointerType, buttons, movementX, movementY }) => {
+    // While scrolling, buttons pass under a mouse that hasn't moved
+    if (pointerType !== "mouse" || buttons || !(movementX || movementY) || on.current === button) return;
+    clicked(button);
+    timer.current = setTimeout(() => {
+      if (button.matches(":hover") && !document.querySelector(".float:not(.hovered)")) show(button);
+      else on.current = null;
+    }, OPENS);
+  };
+  const leave = () => {
+    stay();
+    on.current = null;
+    timer.current = setTimeout(hide, CLOSES);
+  };
+  return { over, leave, clicked, stay };
+}
 
 /**
  * Opens under `anchor`, or above it if there's more room, and moves with it while the page or its
  * sheet is scrolled. Escape, a click elsewhere, or the anchor leaving the view closes it.
+ * With `beside` it opens to the right if there's room, so the buttons below stay in reach.
+ * With `hover`, from useHover, it also closes once the mouse leaves it.
  */
-export function Float({ box, kind, role, label, anchor, minWidth, onKeys, onClose, children }) {
+export function Float({ box, kind, role, label, anchor, minWidth, beside, hover, onKeys, onClose, children }) {
   const place = () => {
-    const { top, bottom, left } = anchor.getBoundingClientRect();
+    const { top, right, bottom, left } = anchor.getBoundingClientRect();
     const { style, scrollHeight, offsetWidth } = box.current;
+    if (beside && right + offsetWidth + 18 <= innerWidth) {
+      const height = Math.min(MOST, scrollHeight + 2, innerHeight - 24);
+      Object.assign(style, { top: `${Math.max(12, Math.min(top, innerHeight - height - 12))}px`, bottom: "auto", left: `${right + 6}px`, maxHeight: `${height}px` });
+      return;
+    }
     const below = innerHeight - bottom - 18;
     const above = top - 18;
     const under = below >= Math.min(MOST, scrollHeight + 2) || below >= above;
@@ -29,10 +66,14 @@ export function Float({ box, kind, role, label, anchor, minWidth, onKeys, onClos
     };
     // A click, and not a press, so dragging a scrollbar or a finger only scrolls
     const clicked = ({ target }) => { if (!box.current.contains(target) && !anchor.contains(target)) onClose(); };
+    // The keys are elsewhere while it's only hovered
+    const pressed = ({ key }) => { if (hover && key === "Escape") onClose(); };
+    addEventListener("keydown", pressed);
     addEventListener("scroll", moved, true);
     addEventListener("resize", place);
     addEventListener("click", clicked, true);
     return () => {
+      removeEventListener("keydown", pressed);
       removeEventListener("scroll", moved, true);
       removeEventListener("resize", place);
       removeEventListener("click", clicked, true);
@@ -52,7 +93,8 @@ export function Float({ box, kind, role, label, anchor, minWidth, onKeys, onClos
     event.preventDefault();
     event.stopPropagation();
   };
-  return html`<div class=${`float ${kind}`} role=${role} aria-label=${label} ref=${box} tabindex="-1" style=${{ minWidth }} onKeyDown=${keys} onWheel=${wheel}>${children}</div>`;
+  return html`<div class=${`float ${kind}${hover ? " hovered" : ""}`} role=${role} aria-label=${label} ref=${box} tabindex="-1" style=${{ minWidth }} onKeyDown=${keys} onWheel=${wheel}
+    onPointerEnter=${hover?.stay} onPointerLeave=${hover?.leave}>${children}</div>`;
 }
 
 /** If any of it is on the screen, and not scrolled out of its sheet or under the headings. */
@@ -66,15 +108,16 @@ function inView(anchor) {
 }
 
 /** A list. Each item: { text, sub, then, dot, picked, go }. With `choices` it's the list of a dropdown. */
-export function Pop({ title, label = title, anchor, items, choices, onClose }) {
+export function Pop({ title, label = title, anchor, items, choices, beside, hover, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
   useLayoutEffect(() => {
+    if (hover) return; // the client may be typing in a cell
     const box = list.current;
     box.focus({ preventScroll: true }); // and not its first item, so none looks picked
     const picked = box.querySelector("[aria-selected=true]");
     if (picked) box.scrollTop = picked.offsetTop - box.clientHeight / 2;
-  }, []);
+  }, [Boolean(hover)]);
   /** Gives true if the key was for the list. */
   const keys = ({ key, timeStamp }) => {
     const all = [...list.current.querySelectorAll("button")];
@@ -97,7 +140,7 @@ export function Pop({ title, label = title, anchor, items, choices, onClose }) {
   };
   return html`
     <${Float} box=${list} kind=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
-      minWidth=${choices ? `${anchor.offsetWidth}px` : null} onKeys=${keys} onClose=${onClose}>
+      minWidth=${choices ? `${anchor.offsetWidth}px` : null} beside=${beside} hover=${hover} onKeys=${keys} onClose=${onClose}>
       ${title && html`<div>${title}</div>`}
       ${items.map(({ text, sub, then, dot, picked, go }) => html`
         <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>

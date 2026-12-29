@@ -45,9 +45,10 @@ No shadows and no colour blends.
 ## Clear without a guide
 
 - No lines that explain. Names, buttons and errors must be clear by themselves.
-- In a sheet, an error shows only its name, with a small info icon. Clicking it opens what the error means and what to do. Outside a sheet, the line stays below the error.
+- In a sheet, an error shows only its name, with a small info icon. Resting the mouse on it opens what the error means and what to do, and a click keeps that open. Outside a sheet, the line stays below the error.
 - Every date and month is picked from the same calendar, and a date can be typed too.
 - Whatever opens under a button never stops the page: it moves along with its row, and closes on a click elsewhere or once the row is out of view.
+- An error opens beside its name, so the names below stay in reach.
 - In a list that opens, nothing is grey until the mouse is on it, or the arrow keys are used.
 - The three steps of a claim are always shown: Files, Review, Export.
 - Buttons say what they do in words, with the same icon each time. Only the bin has no words.

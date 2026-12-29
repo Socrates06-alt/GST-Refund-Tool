@@ -87,6 +87,10 @@ def test_the_master(screen):
     cell("Supplier GSTIN, row 1").fill(samples.BLUEFERN[1])
     cell("HSN, row 1").fill("48 19")  # typed at once, without waiting for the answer
     screen.pick(cell("Category, row 1"), "Input Services")
+    screen.button("Wrong category").hover()
+    screen.sees("The category here doesn't match the HSN")
+    screen.page.mouse.move(700, 20)
+    expect(screen.page.locator(".pop")).to_have_count(0)
     screen.button("Wrong category").click()
     screen.sees("The category here doesn't match the HSN")
     screen.sees("Pick Inputs or Capital Goods for goods")
@@ -317,30 +321,71 @@ def test_scrolling_with_a_list_open(screen):
     top = "box => box.scrollTop"
 
     def apart():
-        """How far the list is from its Status, whichever side it's on."""
+        """How far the list is from its Status, to the right and down."""
         status, box = screen.status("BP/2").bounding_box(), pop.bounding_box()
-        if box["y"] > status["y"]:
-            return round(box["y"] - status["y"] - status["height"])
-        return round(status["y"] - box["y"] - box["height"])
+        across = box["x"] - status["x"] - status["width"]
+        # Moved up if it doesn't fit below
+        fits = min(status["y"], 560 - box["height"] - 12)
+        return round(across), round(box["y"] - fits)
 
     sheet.evaluate("box => { box.scrollTop = 120 }")
     screen.status("BP/2").click()
-    assert apart() == 4
+    assert apart() == (6, 0)
     pop.hover()  # the wheel works with the mouse on the list itself
     screen.page.mouse.wheel(0, 40)
     screen.page.wait_for_timeout(200)
     assert sheet.evaluate(top) == 160
-    assert apart() == 4
+    assert apart() == (6, 0)
     screen.page.mouse.move(1200, 400)  # and on the sheet
     screen.page.mouse.wheel(0, -60)
     screen.page.wait_for_timeout(200)
     assert sheet.evaluate(top) == 100
-    assert apart() == 4
+    assert apart() == (6, 0)
 
     screen.status("NS/2207").click()  # another opens at once, without closing the first
     expect(pop).to_have_count(1)
     expect(pop).to_contain_text("NS/2207")
     sheet.evaluate("box => { box.scrollTop = box.scrollHeight }")  # until its row is gone
+    expect(pop).to_have_count(0)
+
+
+def test_pointing_at_a_status(screen):
+    """An error opens without a click, and the client can go on typing meanwhile."""
+    screen.to_review()
+    mouse, pop = screen.page.mouse, screen.page.locator(".pop")
+    cell = screen.cell("NS/2207", "Taxable Value")
+    cell.focus()
+    screen.status("BP/2").hover()
+    expect(pop).to_contain_text("Unusual rate 15%")
+    expect(cell).to_be_focused()
+    pop.hover()  # the mouse can go to it, as its errors can be clicked
+    screen.page.wait_for_timeout(400)
+    expect(pop).to_have_count(1)
+    mouse.move(1200, 60)
+    expect(pop).to_have_count(0)
+
+    screen.status("BP/2").hover()
+    expect(pop).to_have_count(1)
+    screen.page.keyboard.press("Escape")
+    expect(pop).to_have_count(0)
+
+    # Down the column, one after another
+    for number in ("BP/1", "BP/2", "BP/3"):
+        screen.status(number).hover()
+        expect(pop).to_have_count(1)
+        expect(pop).to_contain_text(number)
+
+    # A click keeps it open, and nothing opens over it
+    mouse.move(1200, 60)
+    screen.status("BP/2").hover()
+    expect(pop).to_have_count(1)
+    screen.status("BP/2").click()
+    screen.status("BP/3").hover()
+    screen.page.wait_for_timeout(500)
+    expect(pop).to_have_count(1)
+    expect(pop).to_contain_text("BP/2")
+    screen.status("BP/2").click()
+    screen.page.wait_for_timeout(400)
     expect(pop).to_have_count(0)
 
 
