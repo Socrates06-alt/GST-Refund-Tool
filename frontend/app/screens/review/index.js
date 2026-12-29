@@ -140,7 +140,8 @@ const Head = ({ columns }) => html`
 
 function Row({ row, columns, on, onPick, onType, onOpen }) {
   if (!row) return html`<tr><td /><td><span class="line">Loading…</span></td><td colspan=${columns.length} /></tr>`;
-  const { id, cells, errors, status, more } = row;
+  const { id, cells, errors, notes, status, more } = row;
+  const explains = !row.left_out && errors.length + notes.length > 0; // otherwise it only offers choices
   const wrong = row.left_out ? [] : errors.map((error) => error.field);
   const colour = row.left_out ? "" : errors.length ? "red" : status === "Ready" ? "green" : "";
   const who = `for ${cells.name || `row ${row.serial}`} ${cells.number}`;
@@ -150,7 +151,7 @@ function Row({ row, columns, on, onPick, onType, onOpen }) {
       <td>${row.serial}</td>
       <td><button type="button" class=${`pill ${colour}`} aria-haspopup="true" aria-label=${`Status ${who}, ${status}${extra}`}
         onClick=${(event) => onOpen({ id, pill: event.currentTarget })}>
-        <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Icon} name="down" size="14" /></button></td>
+        <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Icon} name=${explains ? "info" : "down"} size="14" /></button></td>
       ${columns.map(({ column, name, options }) => {
         const { heading, headingWidth, right, ...look } = LOOKS[column];
         return html`<td key=${column} class=${right ? "n" : ""}><${Cell} ...${look} id=${cellId(id, column)} label=${`${name} ${who}`} value=${cells[column]}

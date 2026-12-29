@@ -81,7 +81,7 @@ h2 { margin: 0; font: var(--heading); }
 .soft { color: var(--body); }
 .small { font: var(--small); }
 .line { font: var(--caption); color: var(--charcoal); }
-.line.red, .empty.wrong, .empty.wrong strong { color: var(--red); }
+.empty.wrong, .empty.wrong strong { color: var(--red); }
 .right, .t .right { text-align: right; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -150,9 +150,7 @@ button.pill { height: 32px; }
 .t .f:hover, .t .f.shown { border-color: var(--line-strong); background: var(--canvas); }
 .t .f:focus, .t .pick[aria-expanded="true"] { border-color: var(--ink); background: var(--canvas); }
 .t .f.bad { border-color: var(--red-line); background: var(--red-back); }
-/* A status with a line below it fits the same height, as LongTable counts on it */
 .t td.status { padding-block: 2px; }
-.t td.status .line { margin-top: 3px; }
 .t tr.gap > td { height: auto; padding: 0; border: 0; }
 .empty { padding: 48px 24px; text-align: center; color: var(--body); }
 .empty strong { display: block; margin-bottom: 4px; font: var(--heading); color: var(--ink); }
@@ -191,6 +189,8 @@ button.pill { height: 32px; }
 .pop button:hover, .pop button:focus { background: #f2f2f2; outline: 0; }
 .pop button strong { display: block; font: var(--small-strong); }
 .pop button small { display: block; font: var(--caption); color: var(--charcoal); }
+.pop button strong + small { margin-top: 2px; }
+.pop button small + small { margin-top: 6px; }
 .pop button.red, .pop button.red small { color: var(--red); }
 .pop.choices { width: max-content; }
 .pop.choices button { justify-content: space-between; white-space: nowrap; }

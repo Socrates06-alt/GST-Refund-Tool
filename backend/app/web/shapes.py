@@ -11,6 +11,7 @@ from pydantic import (
 )
 
 from app.core.dates import Month
+from app.core.explain import explain
 from app.core.finding import Finding
 from app.core.problems import Unreadable
 from app.storage.tables import Claim, ClaimStatus, Job, JobKind, JobStatus
@@ -83,5 +84,9 @@ class JobShape(Shape):
         return cls.model_validate(job)
 
 
-def as_error(finding: Finding | None) -> Error | None:
-    return finding and Error(name=finding.name, line=finding.line, field=finding.field)
+def as_error(finding: Finding | None, value: str = "") -> Error | None:
+    """`value` is what's in its cell, for an error in a sheet."""
+    if finding is None:
+        return None
+    why = explain(finding.name, value)
+    return Error(name=finding.name, line=finding.line, field=finding.field, why=why)

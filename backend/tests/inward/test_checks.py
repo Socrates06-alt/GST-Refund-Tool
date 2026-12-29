@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.explain import explain
 from app.core.source import Source
 from app.inward.review.check_invoice import Other, check_invoice
 from app.inward.review.marks import Choice
@@ -183,6 +184,7 @@ def test_error(name, line, cell, cause, avoid):
         using = master()
     found = {(m.name, m.line, m.field) for m in marks(cause, using=using)[0].errors}
     assert (name, line, cell) in found
+    assert explain(name)
     # A filled invoice with nothing wrong is the usual way to avoid it
     assert name not in errors(avoid or sheet(invoice(), item()), using=using)
 
@@ -381,7 +383,7 @@ def test_the_wording_is_as_in_the_rule_files():
     names = set()
     for line in section.splitlines():
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) == 2 and cells[0] not in ("Name", "Note", "---"):
+        if len(cells) == 3 and cells[0] not in ("Name", "Note", "---"):
             names |= {re.sub(r" [0-9.]+%$|: 18%$", "", name) for name in cells[0].split(", ")}
     tested = {re.sub(r" [0-9.]+%$", "", case[0]) for case in ERRORS}
     tested = {"Amount invalid" if t in ("Taxable Value invalid", "Tax Rate invalid") else t

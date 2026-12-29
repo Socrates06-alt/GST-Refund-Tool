@@ -77,7 +77,7 @@ class UploadedMaster(BaseModel):
 def _master(session: Session, client: Client) -> list[MasterShape]:
     return [
         MasterShape.model_validate(entry).model_copy(
-            update={"errors": [as_error(f) for f in found]}
+            update={"errors": [as_error(f, getattr(entry, f.field)) for f in found]}
         )
         for entry, found in list_master(session, client)
     ]

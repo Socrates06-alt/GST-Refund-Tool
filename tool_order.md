@@ -315,7 +315,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
-- Clicking it lists all of them, each with [one line explaining it](#what-the-client-reads). Clicking one goes to its cell. Any fixes are listed just below it.
+- Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are listed just below it.
 - Every wrong cell is coloured, so all of them are seen without opening the list.
 - The row stays red until its last error is cleared.
 - An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it. If the rate is blank or unusual, the tax isn't checked against it yet. If the invoice isn't in 2B, nothing else is shown.
@@ -425,63 +425,64 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 An error between two invoices shows on **both**, with the row it clashes with.
 
 ### What the client reads
-The name shows in Status. The line shows when it's clicked. Figures, rates and row numbers are examples.
+Status shows the name, with a small info icon. Clicking it opens what the error means and what to do. For a GSTIN or HSN, it also says what's wrong with that one, such as "A GSTIN has 15 characters. This one has 14." Figures, rates and row numbers are examples.
 
-| Name | Line |
-|---|---|
-| Supply type missing | Pick the type |
-| GSTIN missing | Type the supplier's GSTIN |
-| GSTIN invalid | Correct it from the bill |
-| Client's own GSTIN | Type the supplier's GSTIN instead |
-| Name missing | Type the supplier's name |
-| Name too long | Use up to 100 characters |
-| Document type missing | Pick invoice, credit note or debit note |
-| Number missing | Type it from the bill |
-| Number too long | Use up to 16 characters |
-| Symbol in the number | Use only letters, digits, / and - |
-| Date missing, Date invalid | Type it as dd-mm-yyyy |
-| Date before GST | GST began on 01-07-2017 |
-| Date in the future | Correct it from the bill |
-| Date after the claim | Correct the date, or leave the invoice out |
-| HSN missing | Type it from the bill |
-| Choose the HSN | Pick one. This supplier has several in the master |
-| HSN invalid | Type 4, 6 or 8 digits |
-| Rate missing | Type it from the bill |
-| CGST % and SGST % differ | Type the total rate from the bill |
-| Unusual rate 14.75% | Check the bill, as this isn't a normal GST rate |
-| Category missing | Pick Inputs or Capital Goods |
-| Wrong category | Pick Input Services for a service, or Pick Inputs or Capital Goods for goods |
-| Inputs or Capital Goods? | Pick one. Tally says Fixed Asset, but the master says Inputs |
-| Value missing | Type it from the bill |
-| Tax is more than value | Correct them from the bill |
-| Tax missing | Type the tax, or leave the invoice out |
-| IGST with CGST or SGST | Keep IGST, or CGST and SGST |
-| CGST and SGST differ | Make both the same amount |
-| Tax doesn't match rate | At 12%, the tax should be 5,784.00, not 8,676.00 |
-| Cess missing | 2B has 500.00. Type it on the right item's row |
-| Amount invalid, with the column's name | Type numbers only |
-| Amount too long | Use up to 15 digits |
-| Minus amount | Remove the minus sign |
-| Total tax is wrong | It should be 8,676.00 |
-| 17(5) not answered | Pick whether this ITC is blocked |
-| Eligible for ITC missing | Pick Yes, No or Partially |
-| ITC availability unclear | Pick Yes or No, as 2B doesn't say |
-| Eligible for ITC is wrong | Pick Yes, as 17(5) is No. Or: Pick No, as 2B says ITC isn't available |
-| Eligible ITC missing | Type how much ITC can be claimed |
-| Eligible ITC too high | Type 8,676.00 or less. Or: Type 0, as it isn't eligible |
-| 2B period invalid | Type it as mm-yyyy |
-| Entered twice? | The register has double the 2B amount |
-| Doesn't add up to 2B | Value is 200.00 less. Tax is 36.00 less. For one row with 2B's amounts: Register's value is 200.00 less |
-| Not in 2B | Correct the GSTIN and number, or remove the row |
-| Same invoice twice | Leave one out. Row 40 has it too. For another claim: Leave it out. It's in the February 2025 claim |
-| Same note number | Correct one, or leave it out. Row 40 has it too |
-| Duplicate row | Row 40 has the same HSN, rate and category |
+| Name | What it means | What to do |
+|---|---|---|
+| Supply type missing | 1A needs to know if this purchase is under reverse charge. 2B doesn't say. | Pick the type |
+| GSTIN missing | This row has no GSTIN, so the tool can't tell which supplier it's for. | Type the supplier's GSTIN |
+| GSTIN invalid | A GSTIN has 15 characters: 2 digits for the state, the 10 of the PAN, and 3 more. | Correct it from the bill |
+| Client's own GSTIN | This is the client's own GSTIN. A purchase needs the GSTIN of who sold it. | Type the supplier's GSTIN instead |
+| Name missing | 1A needs the supplier's name, and this cell is blank. | Type the supplier's name |
+| Name too long | 1A takes a name of up to 100 characters. This one is longer. | Use up to 100 characters |
+| Document type missing | 2B doesn't say if this is an invoice, a credit note or a debit note. | Pick invoice, credit note or debit note |
+| Number missing | This invoice has no number, or only zeros and symbols. | Type it from the bill |
+| Number too long | An invoice number can have up to 16 characters. This one is longer. | Use up to 16 characters |
+| Symbol in the number | This number has a symbol or a space that GST doesn't allow. | Use only letters, digits, / and - |
+| Date missing | This invoice has no date. Its tax rate and financial year depend on it. | Type it as dd-mm-yyyy |
+| Date invalid | What's in this cell isn't a real date. | Type it as dd-mm-yyyy |
+| Date before GST | An invoice from before GST can't be in a GST refund. | GST began on 01-07-2017 |
+| Date in the future | This date hasn't come yet, so it can't be right. | Correct it from the bill |
+| Date after the claim | This invoice is dated after the last month of this claim. | Correct the date, or leave the invoice out |
+| HSN missing | This row has no HSN, so the tool can't tell what the item is. | Type it from the bill |
+| Choose the HSN | The register gives no usable HSN, and the tool can't tell which one this is. | Pick one. This supplier has several in the master |
+| HSN invalid | An HSN has 4, 6 or 8 digits, and nothing else. | Type 4, 6 or 8 digits |
+| Rate missing | There's no rate in the register, and the tool couldn't work it out from the tax. | Type it from the bill |
+| CGST % and SGST % differ | Each is half of the total rate, so they must be equal in the register. | Type the total rate from the bill |
+| Unusual rate 14.75% | GST has no such rate for this item on this date. The bill may have items at different rates, or a wrong amount. | Check the bill, as this isn't a normal GST rate |
+| Category missing | Every row needs a category, and there's none yet for this supplier and HSN. | Pick Inputs or Capital Goods |
+| Wrong category | An HSN that starts with 99 is a service, and any other is goods. The category here doesn't match the HSN. | Pick Input Services for a service, or Pick Inputs or Capital Goods for goods |
+| Inputs or Capital Goods? | The register and the master don't agree on what this item is. | Pick one. Tally says Fixed Asset, but the master says Inputs |
+| Value missing | This row has no taxable value, so its tax can't be checked. | Type it from the bill |
+| Tax is more than value | Tax is a part of the value, so it can't be more. One of them is wrong. | Correct them from the bill |
+| Tax missing | A row needs IGST, or both CGST and SGST. Without tax there's no ITC to claim. | Type the tax, or leave the invoice out |
+| IGST with CGST or SGST | A sale between states has IGST. A sale within a state has CGST and SGST. One invoice can't have both. | Keep IGST, or CGST and SGST |
+| CGST and SGST differ | Each is half of the tax, so they must be equal. | Make both the same amount |
+| Tax doesn't match rate | The taxable value at this rate gives a different tax. | At 12%, the tax should be 5,784.00, not 8,676.00 |
+| Cess missing | 2B has cess on this invoice, but no row here has it. | 2B has 500.00. Type it on the right item's row |
+| Amount invalid, with the column's name | This cell must have a number, such as 1500.00. | Type numbers only |
+| Amount too long | 1A can't take an amount this long. | Use up to 15 digits |
+| Minus amount | 1A doesn't take minus amounts, even on a credit note. | Remove the minus sign |
+| Total tax is wrong | This must be IGST, CGST, SGST and cess added up. | It should be 8,676.00 |
+| 17(5) not answered | Section 17(5) can block the ITC on this HSN. It depends on what the item was used for, so the tool can't answer it. | Pick whether this ITC is blocked |
+| Eligible for ITC missing | 1A needs an answer here, and this cell is blank. | Pick Yes, No or Partially |
+| ITC availability unclear | 2B normally says if the ITC can be claimed. For this invoice it doesn't. | Pick Yes or No, as 2B doesn't say |
+| Eligible for ITC is wrong | This answer must agree with 2B and with the 17(5) answer. | Pick Yes, as 17(5) is No. Or: Pick No, as 2B says ITC isn't available |
+| Eligible ITC missing | Only a part of this ITC can be claimed, and the tool can't tell how much. | Type how much ITC can be claimed |
+| Eligible ITC too high | The ITC claimed can't be more than the tax that can be claimed on this row. | Type 8,676.00 or less. Or: Type 0, as it isn't eligible |
+| 2B period invalid | 1A needs the month of the 2B that has this invoice. This cell has no month. | Type it as mm-yyyy |
+| Entered twice? | The register's amount is exactly twice the bill, so it may be entered twice there. | The register has double the 2B amount |
+| Doesn't add up to 2B | The rows of an invoice must add up to its amounts in 2B. | Value is 200.00 less. Tax is 36.00 less. For one row with 2B's amounts: Register's value is 200.00 less |
+| Not in 2B | Only invoices in 2B can be claimed. 2B has none with this GSTIN and number. | Correct the GSTIN and number, or remove the row |
+| Same invoice twice | Claiming the same invoice twice would double its ITC. | Leave one out. Row 40 has it too. For another claim: Leave it out. It's in the February 2025 claim |
+| Same note number | A credit note and a debit note of this supplier have the same number. | Correct one, or leave it out. Row 40 has it too |
+| Duplicate row | Rows of one invoice with the same HSN, rate and category must be one row. | Row 40 has the same HSN, rate and category |
 
-| Note | Line |
-|---|---|
-| Close match | Register has OF2219A, same date and amounts |
-| 2B's rate used: 18% | Register has 5% and 18%. Check the bill |
-| Changed from 2B | 2B has 04-03-2025 |
+| Note | What it means | Details |
+|---|---|---|
+| Close match | The number in the register is different, but it's the same supplier. The tool took it as the same invoice. | Register has OF2219A, same date and amounts |
+| 2B's rate used: 18% | The value agrees with 2B, but the register's tax doesn't. The tool used 2B's rate. | Register has 5% and 18%. Check the bill |
+| Changed from 2B | This cell was typed over, so it's not what 2B has. | 2B has 04-03-2025 |
 
 ### Invoice not in the register
 The client fills it **in the sheet itself**, and only what's needed:
@@ -616,6 +617,19 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Export | Nothing to export | Every invoice was left out. If there were none: The 2B has no invoices |
 | Export | Reversals missing | Type all eight amounts, or click No reversals |
 | Export | Reversal invalid | Type an amount, such as 1500.00 |
+
+**In a sheet of the client box,** Status shows only the name, and clicking it opens what it means and the line above. What these mean, besides [those of the review](#what-the-client-reads):
+
+| Name | What it means |
+|---|---|
+| Two categories | The master has this supplier and HSN twice, with different categories. The tool can't tell which one to use. |
+| Answer missing | The tool needs to know if the ITC on this HSN is blocked under section 17(5). |
+| Already in the list | Each HSN has one answer, and this one is already in another row. |
+| Month missing | A claim needs both its first and its last month. |
+| Months are reversed | The From month is later than the To month. |
+| Before GST | Nothing can be claimed for a month before GST. |
+| Future month | Only a month that has already come can be claimed. |
+| Already claimed | A month can be in only one claim, and one of these is in another. |
 
 ---
 

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.core.explain import explain
 from app.inward.review import actions
 from app.inward.review.change import Changed, undo
 from app.inward.review.columns import COLUMNS, DETAILS, OPTIONS, write_cell
@@ -32,6 +33,7 @@ class MarkShape(BaseModel):
 
     name: str
     line: str
+    why: str  # what it means
     field: str = ""
     choices: list[Choice] = []
     options: list[str] = []
@@ -96,7 +98,14 @@ def _cell(shown: Shown, name: str) -> str:
     return record.unreadable.get(name) or write_cell(name, getattr(record, name))
 
 
+def _marks(marks: list[dict], cells: dict[str, str]) -> list[dict]:
+    return [
+        mark | {"why": explain(mark["name"], cells.get(mark.get("field"), ""))} for mark in marks
+    ]
+
+
 def _row(shown: Shown) -> RowShape:
+    cells = {name: _cell(shown, name) for name in COLUMNS}
     return RowShape(
         id=shown.row.id,
         version=shown.row.version,
@@ -107,9 +116,9 @@ def _row(shown: Shown) -> RowShape:
         more=shown.more,
         left_out=shown.invoice.left_out,
         added=shown.row.added,
-        cells={name: _cell(shown, name) for name in COLUMNS},
-        errors=shown.errors,
-        notes=shown.notes,
+        cells=cells,
+        errors=_marks(shown.errors, cells),
+        notes=_marks(shown.notes, cells),
         choices=shown.choices,
     )
 

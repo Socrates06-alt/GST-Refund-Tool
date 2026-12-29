@@ -57,8 +57,8 @@ function Answer({ row, path, onSaved, onRemoved }) {
   const name = cells.hsn || "new row";
   return html`
     <tr>
-      <td class="status" style="min-width: 240px">${row || errors.length ? html`<${Status} error=${errors[0]} more=${errors.length - 1} text="Ready" />` : ""}</td>
-      ${COLUMNS.map(({ name: field, label, ...cell }) => html`<td><${Cell} ...${cell} label=${`${label}, ${name}`} value=${cells[field]}
+      <td class="status" style="min-width: 240px">${row || errors.length ? html`<${Status} errors=${errors} text="Ready" />` : ""}</td>
+      ${COLUMNS.map(({ name: field, label, ...cell }) => html`<td data-field=${field}><${Cell} ...${cell} label=${`${label}, ${name}`} value=${cells[field]}
         bad=${errors.some((error) => error.field === field)} shown=${!row} onSave=${(text) => save(field, text)} /></td>`)}
       <td class="soft">${row ? row.first_found_in || "Added by hand" : ""}</td>
       <td class="right"><${Remove} label=${`Remove ${name}`} onClick=${remove} /></td>

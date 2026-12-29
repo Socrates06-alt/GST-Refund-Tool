@@ -1,4 +1,5 @@
 // The list under a row's Status: its errors and notes, each with what can be done about it
+import { explained } from "../../parts.js";
 
 // Each choice the backend can offer: what it does
 const CHOICES = {
@@ -14,8 +15,8 @@ const CHOICES = {
 
 export function itemsOf(row, act) {
   const choices = (names) => names.map((name) => ({ text: name, go: () => { act.close(); CHOICES[name](row, act, name); } }));
-  const marks = (list, dot) => list.flatMap(({ name, line, field, options, choices: names }) => [
-    { text: name, sub: line, dot, go: () => (field ? act.goTo(field) : act.close()) },
+  const marks = (list, dot) => list.flatMap(({ field, options, choices: names, ...mark }) => [
+    { ...explained(mark), dot, go: () => (field ? act.goTo(field) : act.close()) },
     ...options.map((option) => ({ text: `Use ${option}`, go: () => { act.close(); act.type(field, option); } })),
     ...choices(names),
   ]);

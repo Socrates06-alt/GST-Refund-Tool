@@ -41,7 +41,11 @@ export function Master({ path, list, tabs }) {
     queue.current = queue.current.then(async () => {
       try {
         const next = await work();
-        if (next) { latest.current = next; list.set(next); }
+        if (next) {
+          latest.current = next;
+          list.set(next);
+          setBlank((one) => (one?.id ? null : one)); // together, so a new row is never gone in between
+        }
       } catch (problem) {
         sayProblem(problem);
         await list.again();
@@ -58,7 +62,6 @@ export function Master({ path, list, tabs }) {
         const next = await api.post(`${path}/master`, { ...BLANK, [name]: typed });
         row.id = next.find((one) => !before.has(one.id))?.id;
         if (row.id) keys.current[row.id] = row.key;
-        setBlank(null);
         return next;
       }
       const { id, version, errors, ...cells } = now(row.id) ?? row;
@@ -92,8 +95,8 @@ export function Master({ path, list, tabs }) {
     const errors = row.errors ?? [];
     return html`
       <tr key=${row.key ?? keys.current[row.id] ?? row.id}>
-        <td class="status" style="min-width: 280px">${row === blank ? "" : html`<${Status} error=${errors[0]} more=${errors.length - 1} text="Ready" />`}</td>
-        ${COLUMNS.map(({ name, label, ...cell }) => html`<td><${Cell} key=${name} ...${cell} label=${`${label}, row ${n + 1}`} value=${row[name]}
+        <td class="status" style="min-width: 280px">${row === blank ? "" : html`<${Status} errors=${errors} text="Ready" />`}</td>
+        ${COLUMNS.map(({ name, label, ...cell }) => html`<td data-field=${name}><${Cell} key=${name} ...${cell} label=${`${label}, row ${n + 1}`} value=${row[name]}
           bad=${errors.some((error) => error.field === name)} shown=${row === blank} onSave=${(typed) => save(row, name, typed)} /></td>`)}
         <td class="right"><${Remove} label=${`Remove row ${n + 1}`} onClick=${() => remove(row)} /></td>
       </tr>`;

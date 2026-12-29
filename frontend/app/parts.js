@@ -75,6 +75,7 @@ const ICONS = {
   back: "M13 8H3M7 4L3 8l4 4",
   down: "M4 6.2l4 4 4-4",
   tick: "M3 8.5l3.3 3.3L13 5",
+  info: "M8 7.4v3.9M8 4.7v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
   warning: "M8 4.5v4.2M8 11.3v.1M8 1.8a6.2 6.2 0 100 12.4A6.2 6.2 0 008 1.8z",
   search: "M7 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM10.4 10.4L13.5 13.5",
 };
@@ -126,10 +127,29 @@ export function Field({ id, label, error, style, children }) {
 export const Pill = ({ colour = "", text }) => html`<span class=${`pill ${colour}`}><span class=${`dot ${colour}`} aria-hidden="true" />${text}</span>`;
 
 const STATUS_COLOURS = { Exported: "green", Filed: "green", Ready: "green" };
-/** An error in red with its line below, or a status. */
-export const Status = ({ error, more = 0, text }) => (error
-  ? html`<${Pill} colour="red" text=${error.name + (more ? ` +${more}` : "")} /><div class="line red">${error.line}</div>`
-  : html`<${Pill} colour=${STATUS_COLOURS[text]} text=${text} />`);
+/**
+ * The first of a row's errors, or a status. The icon opens what each error means and what to do.
+ * Each cell of the row says its column in data-field, to go to it from there.
+ */
+export function Status({ errors = [], text }) {
+  const button = useRef();
+  const [open, setOpen] = useState(false);
+  if (!errors.length) return html`<${Pill} colour=${STATUS_COLOURS[text]} text=${text} />`;
+  const more = errors.length > 1 ? ` +${errors.length - 1}` : "";
+  const goTo = (field) => {
+    const cell = field && button.current.closest("tr").querySelector(`[data-field="${field}"] .f`);
+    setOpen(false);
+    (cell || button.current).focus();
+  };
+  return html`
+    <button type="button" ref=${button} class="pill red" aria-haspopup="true" onClick=${() => setOpen(true)}>
+      <span class="dot red" aria-hidden="true" />${errors[0].name}${more}<${Icon} name="info" size="14" /></button>
+    ${open && html`<${Pop} label=${errors[0].name} anchor=${button.current} onClose=${() => setOpen(false)}
+      items=${errors.map((error) => ({ ...explained(error), dot: "red", go: () => goTo(error.field) }))} />`}`;
+}
+
+/** An error or a note, as an item of a Pop: its name, what it means and what to do. */
+export const explained = ({ name, why, line }) => ({ text: name, sub: why, then: line });
 
 /** A bin. `label` says what it removes. */
 export const Remove = ({ label, onClick, disabled }) => html`
@@ -303,7 +323,7 @@ export function LongTable({ kind = "", rows, row, head, columns, onView, control
  * Opens under `anchor`. Each item: { text, sub, dot, picked, go }. With `choices` it's the list of a dropdown.
  * Escape, a click elsewhere, or the anchor moving away closes it.
  */
-export function Pop({ title, anchor, items, choices, onClose }) {
+export function Pop({ title, label = title, anchor, items, choices, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
   const [under] = useState(() => anchor.getBoundingClientRect());
@@ -349,13 +369,13 @@ export function Pop({ title, anchor, items, choices, onClose }) {
   };
   return html`
     <button type="button" class="behind" aria-label="Close the list" tabindex="-1" onClick=${onClose} />
-    <div class=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} aria-label=${title} ref=${list} onKeyDown=${keys}
+    <div class=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} aria-label=${label} ref=${list} onKeyDown=${keys}
       style=${{ minWidth: choices ? `${under.width}px` : null, ...place }}>
       ${title && html`<div>${title}</div>`}
-      ${items.map(({ text, sub, dot, picked, go }) => html`
+      ${items.map(({ text, sub, then, dot, picked, go }) => html`
         <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
           ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
-          ${choices ? html`${text}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}</span>`}
+          ${choices ? html`${text}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
         </button>`)}
     </div>`;
 }

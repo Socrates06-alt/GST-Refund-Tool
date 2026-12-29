@@ -45,6 +45,7 @@ No shadows and no colour blends.
 ## Clear without a guide
 
 - No lines that explain. Names, buttons and errors must be clear by themselves.
+- In a sheet, an error shows only its name, with a small info icon. Clicking it opens what the error means and what to do. Outside a sheet, the line stays below the error.
 - The three steps of a claim are always shown: Files, Review, Export.
 - Buttons say what they do in words, with the same icon each time. Only the bin has no words.
 - Colour is never the only sign: an error also has its name.

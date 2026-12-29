@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.core.explain import explain
 from app.export.reversals import FIELDS
 from app.storage.database import action, open_database
 from app.storage.tables import Failure
@@ -30,8 +31,18 @@ def test_every_error_comes_with_its_cell(browser):
     found = browser.ask("POST", "/clients", 422, json=NO_GSTIN)
     assert found == {
         "errors": [
-            {"name": "Name missing", "line": "Type the GST name", "field": "name"},
-            {"name": "GSTIN missing", "line": "Type all 15 characters", "field": "gstin"},
+            {
+                "name": "Name missing",
+                "line": "Type the GST name",
+                "field": "name",
+                "why": explain("Name missing"),
+            },
+            {
+                "name": "GSTIN missing",
+                "line": "Type all 15 characters",
+                "field": "gstin",
+                "why": explain("GSTIN missing"),
+            },
         ],
         "reference": None,
     }

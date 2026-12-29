@@ -80,7 +80,7 @@ function EarlierClaim({ claim, path, send, again, onDone }) {
   return html`
     <tr>
       <td><div class="group" style="padding-left: 0"><${MonthRange} months=${months} error=${error} onPick=${change} /></div></td>
-      <td class="status">${claim || error ? html`<${Status} error=${error} text="Claimed earlier" />` : ""}</td>
+      <td class="status">${claim || error ? html`<${Status} errors=${error ? [error] : []} text="Claimed earlier" />` : ""}</td>
       <td class="right"><${Remove} label="Remove this claim" onClick=${remove} /></td>
     </tr>`;
 }

@@ -32,6 +32,7 @@ function Screen({ client, about, next, screen: first }) {
   const [filling, setFilling] = useState("");
   const number = useRef(first?.claim.id);
   const hasMonths = useRef(Boolean(first?.months.length));
+  const latest = useRef(0);
   const turn = useRef(Promise.resolve()); // files are read one after another
   const claim = screen?.claim;
   const locked = Boolean(claim) && claim.status !== "Draft";
@@ -86,9 +87,12 @@ function Screen({ client, about, next, screen: first }) {
       turn.current = turn.current.then(() => read(file, one));
     }
   };
+  /** If more is done meanwhile, only the last answer is shown, so an earlier one doesn't undo it. */
   const act = async (work) => {
+    const mine = ++latest.current;
     try {
-      setScreen(await work());
+      const now = await work();
+      if (mine === latest.current) setScreen(now);
     } catch (problem) {
       sayProblem(problem);
       setScreen(await api.get(`${pathNow()}/files`));
