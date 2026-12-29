@@ -27,6 +27,7 @@ class Mark(Finding):
     choices: tuple[Choice, ...] = ()
     options: tuple[str, ...] = ()  # values to pick for the cell
     other_row: int | None = None
+    group: str = ""  # its name in the status filter, if its own name has a figure in it
 
 
 @dataclass

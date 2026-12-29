@@ -622,6 +622,45 @@ def test_filter_and_search(screen):
     screen.sees("No match")
 
 
+def test_the_status_filter(screen):
+    screen.to_review()
+    rows, options = screen.page.locator("tbody tr"), screen.page.get_by_role("option")
+    status = screen.page.get_by_label("Show one status")
+    expect(status).to_have_text("All statuses")
+    status.click()
+    expect(options).to_have_text(["All statuses", "HSN missing5", "Unusual rate1", "Ready4"])
+    screen.page.keyboard.press("Escape")
+
+    screen.button("Ready 4").click()
+    expect(status).to_have_text("All ready")
+    status.click()
+    expect(options).to_have_text(["All ready", "Ready4"])
+    screen.page.keyboard.press("Escape")
+
+    screen.button("Errors 5").click()
+    status.click()
+    options.filter(has_text="Unusual rate").click()
+    expect(status).to_have_text("Unusual rate")
+    expect(rows).to_have_count(1)
+    # Once none is left, the rest of the errors are shown
+    screen.type("BP/2", "Tax Rate", "15")
+    expect(status).to_have_text("All errors")
+    expect(rows).to_have_count(5)
+
+    # Another tab clears it, and a new row is never hidden by it
+    status.click()
+    options.filter(has_text="HSN missing").click()
+    screen.button("All 9").click()
+    expect(status).to_have_text("All statuses")
+    expect(rows).to_have_count(9)
+    status.click()
+    options.filter(has_text="HSN missing").click()
+    expect(rows).to_have_count(5)
+    screen.cell("BP/1", "Taxable Value").click()
+    screen.button("Add row").click()
+    expect(rows).to_have_count(10)
+
+
 def test_a_long_sheet(screen):
     """Only the rows in view are drawn, and the others come while scrolling."""
     many = [

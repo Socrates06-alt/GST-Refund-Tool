@@ -77,7 +77,8 @@ def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
         "Check the bill, as this isn't a normal GST rate",
     )
     mixed = len(invoice.rows) == 1 and row.sources.get("rate") == Source.CALCULATED
-    return Mark(name, line, "rate", choices=(Choice.ADD_ROW,) if mixed else ())
+    choices = (Choice.ADD_ROW,) if mixed else ()
+    return Mark(name, line, "rate", choices=choices, group="Unusual rate")
 
 
 def _category(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:

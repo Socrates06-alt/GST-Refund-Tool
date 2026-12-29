@@ -67,6 +67,34 @@ def test_filter_search_and_pages(review):
     assert review.page(search="100%").rows == []
 
 
+def statuses(review, only):
+    return [(one.name, one.count) for one in review.page().statuses[only]]
+
+
+def test_the_status_filter(review):
+    """Each tab offers only what can come under it, and only what the claim has."""
+    assert statuses(review, Filter.ALL) == [("HSN missing", 5), ("Unusual rate", 1), ("Ready", 4)]
+    assert statuses(review, Filter.ERRORS) == [("HSN missing", 5), ("Unusual rate", 1)]
+    assert statuses(review, Filter.READY) == [("Ready", 4)]
+
+    # Found though it's the second error of its row, and its name has a rate in it
+    found = review.page(only=Filter.ERRORS, status="Unusual rate")
+    assert [(r.invoice.number, r.status) for r in found.rows] == [("BP/2", "HSN missing")]
+    assert review.page(status="Unusual rate", search="harbour").rows == []
+
+    # A note is under Ready, but not for a row with an error too
+    review.type("NS/2207", "name", "Northgate")
+    review.type("BP/1", "name", "Bluefern")
+    review.leave_out("KA/5481")
+    changed = "Changed from 2B"
+    assert statuses(review, Filter.READY) == [("Ready", 2), (changed, 1)]
+    assert statuses(review, Filter.ALL)[2:] == [("Ready", 2), (changed, 2), ("Left out", 1)]
+    assert changed not in dict(statuses(review, Filter.ERRORS))
+    for only in Filter:
+        for name, count in statuses(review, only):
+            assert review.page(only=only, status=name).found == count, (only, name)
+
+
 def test_errors_clear_one_by_one(review):
     assert review.errors("BP/2") == ["HSN missing", "Unusual rate 15%"]
     review.type("BP/2", "hsn", "4819")

@@ -1,7 +1,7 @@
 // Screen 4: Review. The 1A inward sheet, with a Status column
 import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
-import { Cell, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem } from "../../parts.js";
+import { Cell, Icon, LongTable, NoScreen, Pop, Search, Select, Tabs, Top, say, sayProblem } from "../../parts.js";
 import { go, places } from "../../places.js";
 import { useHover } from "../../pop.js";
 import { count, readMonth, today } from "../../write.js";
@@ -11,6 +11,8 @@ import { LOOKS } from "./columns.js";
 import { useSheet } from "./sheet.js";
 
 const DOTS = { Errors: "red", Ready: "green" };
+const KIND_DOTS = { Error: "red", Ready: "green", Note: "grey", "Left out": "grey" };
+const EVERY = { All: "All statuses", Errors: "All errors", Ready: "All ready" };
 const cellId = (row, column) => `${column}-${row}`;
 
 export function Review({ client, claim }) {
@@ -55,7 +57,8 @@ function SheetScreen({ client, path, about, claim, columns }) {
     for (const [place, row] of sheet.rows) if (row.id === id) bringIntoView.current(place);
     sheet.redraw();
   };
-  const pick = (only) => { setOpen(null); sheet.filter({ only }).catch(sayProblem); };
+  const pick = (only) => { setOpen(null); sheet.filter({ only, status: "" }).catch(sayProblem); };
+  const pickStatus = (status) => { setOpen(null); sheet.filter({ status }).catch(sayProblem); };
   const find = (text) => {
     setSearch(text);
     clearTimeout(typing.current);
@@ -78,9 +81,9 @@ function SheetScreen({ client, path, about, claim, columns }) {
   const addRow = async (below) => {
     setOpen(null);
     const source = below && sheet.row(below);
-    if (sheet.only === "Ready" || (!source && (sheet.only !== "All" || sheet.search))) {
+    if (sheet.only === "Ready" || sheet.status || (!source && (sheet.only !== "All" || sheet.search))) {
       if (!source) setSearch("");
-      await sheet.filter(source ? { only: "All" } : { only: "All", search: "" });
+      await sheet.filter(source ? { only: sheet.only === "Ready" ? "All" : sheet.only, status: "" } : { only: "All", status: "", search: "" });
     }
     const answer = await sheet.change(null, () => api.post(`${sheet.path}/rows`, { below: source ? source.id : null }));
     if (!answer) return;
@@ -121,7 +124,11 @@ function SheetScreen({ client, path, about, claim, columns }) {
           : html`<a class="b dark" href=${places.export(client, claim.id)}>Export<${Icon} name="next" /></a>`}
       <//>
       <div class="bar">
-        <${Tabs} label="Show rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
+        <div class="group">
+          <${Tabs} label="Show rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
+          <${Select} label="Show one status" shown width="230px" value=${sheet.status} onPick=${pickStatus} disabled=${!sheet.statuses[sheet.only].length}
+            options=${[{ value: "", text: EVERY[sheet.only] }, ...sheet.statuses[sheet.only].map(({ name, kind, count: rows }) => ({ value: name, text: name, dot: KIND_DOTS[kind], count: rows }))]} />
+        </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
           <${Search} label="Search supplier, invoice or HSN" value=${search} onInput=${find} />
           <button type="button" class="b" onClick=${() => addRow(current)}><${Icon} name="plus" />Add row</button>

@@ -189,7 +189,7 @@ export function useDropped(onFiles, disabled) {
 
 // --- A dropdown ----------------------------------------------------------------------------
 
-/** One of `options`, each a text or { value, text }. The arrow keys and the first letters work too. */
+/** One of `options`, each a text or { value, text, dot, count }. The arrow keys and the first letters work too. */
 export function Select({ id, label, value, options, bad, shown, width, disabled, onPick }) {
   const button = useRef();
   const [open, setOpen] = useState(false);
@@ -206,7 +206,7 @@ export function Select({ id, label, value, options, bad, shown, width, disabled,
       class=${`f pick${bad ? " bad" : ""}${shown ? " shown" : ""}`} style=${{ width, minWidth: width }} onClick=${() => setOpen(!open)} onKeyDown=${keys}>
       <span class=${text ? "" : "none"}>${text || "Pick one"}</span><${Icon} name="down" size="14" /></button>
     ${open && html`<${Pop} anchor=${button.current} choices onClose=${() => setOpen(false)}
-      items=${all.map((option) => ({ text: option.text, picked: option.value === value, go: () => pick(option.value) }))} />`}`;
+      items=${all.map(({ value: one, ...option }) => ({ ...option, picked: one === value, go: () => pick(one) }))} />`}`;
 }
 
 /** A month, as 032025, picked from a calendar. It opens at `start` if there's none yet. */

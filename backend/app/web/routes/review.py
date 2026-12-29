@@ -3,14 +3,14 @@
 from enum import StrEnum
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.core.explain import explain
 from app.inward.review import actions
 from app.inward.review.change import Changed, undo
 from app.inward.review.columns import COLUMNS, DETAILS, OPTIONS, write_cell
-from app.inward.review.listing import PAGE, Filter, Shown, list_rows, open_review
+from app.inward.review.listing import PAGE, Filter, Kind, Shown, list_rows, open_review
 from app.inward.review.marks import Choice
 from app.storage.tables import Client
 from app.web.needs import Box
@@ -57,10 +57,19 @@ class RowShape(BaseModel):
     choices: list[Choice]
 
 
+class StatusShape(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    kind: Kind
+    count: int
+
+
 class PageShape(BaseModel):
     rows: list[RowShape]
     found: int
     counts: dict[Filter, int]
+    statuses: dict[Filter, list[StatusShape]]
     last_change: int | None  # to undo
 
 
@@ -132,6 +141,7 @@ def _changed(
         rows=map(_row, page.rows),
         found=page.found,
         counts=page.counts,
+        statuses=page.statuses,
         last_change=page.last_change,
         invoices=sorted(changed.invoices),
         saved_in=changed.saved_in,
@@ -162,18 +172,27 @@ def show(
     box: Box,
     claim_id: int,
     only: Filter = Filter.ALL,
+    status: str = "",
     search: str = "",
     start: int = Query(0, ge=0),
     limit: int = Query(PAGE, ge=1, le=1000),
 ) -> PageShape:
     with box() as (session, client):
         page = list_rows(
-            session, client, claim_id, only=only, search=search, start=start, limit=limit
+            session,
+            client,
+            claim_id,
+            only=only,
+            status=status,
+            search=search,
+            start=start,
+            limit=limit,
         )
         return PageShape(
             rows=map(_row, page.rows),
             found=page.found,
             counts=page.counts,
+            statuses=page.statuses,
             last_change=page.last_change,
         )
 

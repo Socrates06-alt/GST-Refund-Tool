@@ -7,7 +7,7 @@ const PAGE = 200; // rows loaded at once
 
 export class Sheet {
   constructor(path, redraw) {
-    Object.assign(this, { path: `${path}/inward`, redraw, only: "All", search: "", rows: new Map(), found: 0, counts: null, lastChange: null });
+    Object.assign(this, { path: `${path}/inward`, redraw, only: "All", status: "", search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null });
     this.view = [0, 1];
     this.loading = new Set(); // pages asked for
     this.asked = 0; // goes up when the rows shown must be loaded afresh
@@ -20,12 +20,12 @@ export class Sheet {
   }
 
   async #page(number) {
-    return api.get(`${this.path}/rows`, { only: this.only, search: this.search, start: number * PAGE, limit: PAGE });
+    return api.get(`${this.path}/rows`, { only: this.only, status: this.status, search: this.search, start: number * PAGE, limit: PAGE });
   }
 
   #take(number, page) {
     page.rows.forEach((row, n) => this.rows.set(number * PAGE + n, row));
-    Object.assign(this, { found: page.found, counts: page.counts, lastChange: page.last_change });
+    Object.assign(this, { found: page.found, counts: page.counts, statuses: page.statuses, lastChange: page.last_change });
   }
 
   #pagesInView() {
@@ -60,10 +60,13 @@ export class Sheet {
     this.loading.clear();
     const numbers = this.#pagesInView();
     const pages = await Promise.all(numbers.map((number) => this.#page(number)));
-    if (asked !== this.asked) return;
+    if (asked !== this.asked) return undefined;
     this.rows = new Map();
     pages.forEach((page, n) => this.#take(numbers[n], page));
+    // The last row with this status is corrected, so the rest of the tab is shown
+    if (this.status && !this.statuses[this.only].some((one) => one.name === this.status)) return this.filter({ status: "" });
     this.redraw();
+    return undefined;
   }
 
   filter(change) {
@@ -94,7 +97,7 @@ export class Sheet {
     return work;
   }
 
-  async #apply({ rows, invoices, counts, last_change: lastChange }) {
+  async #apply({ rows, invoices, counts, statuses, last_change: lastChange }) {
     const moved = counts.All !== this.counts.All; // a row was added, removed or merged
     const byId = new Map(rows.map((row) => [row.id, row]));
     let gone = false;
@@ -102,9 +105,9 @@ export class Sheet {
       if (byId.has(row.id)) this.rows.set(place, byId.get(row.id));
       else if (invoices.includes(row.invoice_id)) gone = true;
     }
-    Object.assign(this, { counts, lastChange });
+    Object.assign(this, { counts, statuses, lastChange });
     // With a filter or a search, a corrected row may not belong here any more
-    if (moved || gone || this.only !== "All" || this.search) await this.reload();
+    if (moved || gone || this.only !== "All" || this.status || this.search) await this.reload();
     else this.redraw();
   }
 }

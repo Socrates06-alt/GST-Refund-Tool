@@ -107,7 +107,7 @@ function inView(anchor) {
   return at.bottom > Math.max(0, top + headings) && at.top < Math.min(innerHeight, bottom) && at.right > left && at.left < right;
 }
 
-/** A list. Each item: { text, sub, then, dot, picked, go }. With `choices` it's the list of a dropdown. */
+/** A list. Each item: { text, sub, then, dot, count, picked, go }. With `choices` it's the list of a dropdown. */
 export function Pop({ title, label = title, anchor, items, choices, beside, hover, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
@@ -142,10 +142,10 @@ export function Pop({ title, label = title, anchor, items, choices, beside, hove
     <${Float} box=${list} kind=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
       minWidth=${choices ? `${anchor.offsetWidth}px` : null} beside=${beside} hover=${hover} onKeys=${keys} onClose=${onClose}>
       ${title && html`<div>${title}</div>`}
-      ${items.map(({ text, sub, then, dot, picked, go }) => html`
+      ${items.map(({ text, sub, then, dot, count, picked, go }) => html`
         <button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
           ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
-          ${choices ? html`${text}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
+          ${choices ? html`<span class="grow">${text}</span>${count && html`<span class="soft">${count}</span>`}${picked && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
         </button>`)}
     <//>`;
 }

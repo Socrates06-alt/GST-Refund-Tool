@@ -314,6 +314,19 @@ Each row shows one status:
 
 The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a note show under Ready, and invoices left out under All.
 
+**Status filter:** the dropdown beside them shows the rows with one status. It lists only what the claim has, with how many rows, those with the most first:
+
+| Under | It lists |
+|---|---|
+| **All** | Every error, Ready, every note, and Left out |
+| **Errors** | Only errors |
+| **Ready** | Ready, Close match, 2B's rate used and Changed from 2B |
+
+- A row is found by any of its errors, not only the first one in Status.
+- All unusual rates are one line, "Unusual rate".
+- Once the last row with that status is corrected, the rest of the tab is shown again.
+- Picking another tab clears it.
+
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
 - Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are listed just below it.

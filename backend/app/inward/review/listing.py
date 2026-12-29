@@ -4,7 +4,8 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, literal, or_, select, true, union_all
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from app.core.text import clean_text
@@ -22,6 +23,24 @@ class Filter(StrEnum):
     ALL = "All"
     ERRORS = "Errors"
     READY = "Ready"
+
+
+class Kind(StrEnum):
+    """Of a status, in the order they're listed."""
+
+    ERROR = "Error"
+    READY = "Ready"
+    NOTE = "Note"
+    LEFT_OUT = "Left out"
+
+
+@dataclass(frozen=True)
+class StatusCount:
+    """A status that some rows have, whether it comes first in them or not."""
+
+    name: str
+    kind: Kind
+    count: int
 
 
 @dataclass(frozen=True)
@@ -43,10 +62,13 @@ class Page:
     rows: list[Shown]
     found: int  # with this filter and search, on all pages
     counts: dict[Filter, int]
+    statuses: dict[Filter, list[StatusCount]]  # those that can be picked under each filter
     last_change: int | None  # to undo
 
 
 _HAS_ERRORS = func.jsonb_array_length(InwardRow.errors) > 0
+_HAS_NOTES = func.jsonb_array_length(InwardRow.notes) > 0
+_NOTHING = (~InwardInvoice.left_out, ~_HAS_ERRORS, ~_HAS_NOTES)
 _FILTERS: dict[Filter, tuple[ColumnElement[bool], ...]] = {
     Filter.ALL: (),
     Filter.ERRORS: (~InwardInvoice.left_out, _HAS_ERRORS),
@@ -65,6 +87,7 @@ def list_rows(
     claim_id: int,
     *,
     only: Filter = Filter.ALL,
+    status: str = "",
     search: str = "",
     start: int = 0,
     limit: int | None = PAGE,
@@ -84,7 +107,7 @@ def list_rows(
         select(InwardRow, InwardInvoice, numbered.c.serial)
         .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
         .join(numbered, numbered.c.id == InwardRow.id)
-        .where(*_FILTERS[only], *_matches(search))
+        .where(*_FILTERS[only], *_has_status(status), *_matches(search))
     )
     if of is not None:
         query = query.where(InwardInvoice.id.in_(of))
@@ -108,7 +131,13 @@ def list_rows(
     )
     rows = [_show(row, invoice, serial, serials) for row, invoice, serial in page]
     change = last_change(session, claim)
-    return Page(rows, found, count_rows(session, claim), change and change.id)
+    return Page(
+        rows,
+        found,
+        count_rows(session, claim),
+        count_statuses(session, claim),
+        change and change.id,
+    )
 
 
 def count_rows(session: Session, claim: Claim) -> dict[Filter, int]:
@@ -120,6 +149,68 @@ def count_rows(session: Session, claim: Claim) -> dict[Filter, int]:
         .where(InwardInvoice.claim_id == claim.id)
     )  # fmt: skip
     return dict(zip(_FILTERS, session.execute(query).one(), strict=True))
+
+
+def count_statuses(session: Session, claim: Claim) -> dict[Filter, list[StatusCount]]:
+    """How many rows have each status, those with the most first. Only what the claim has."""
+
+    def rows(kind: Kind, name: ColumnElement[str]) -> Select:
+        is_ready = (~_HAS_ERRORS).label("is_ready")
+        return (
+            select(InwardRow.id, is_ready, literal(kind.value).label("kind"), name.label("name"))
+            .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
+            .where(InwardInvoice.claim_id == claim.id)
+        )
+
+    def marked(kind: Kind, marks: ColumnElement) -> Select:
+        mark = func.jsonb_array_elements(marks).table_valued("value", name=kind.name.lower())
+        value = mark.c.value.cast(JSONB)
+        name = func.coalesce(value["group"].astext, value["name"].astext)
+        return rows(kind, name).join(mark, true()).where(~InwardInvoice.left_out)
+
+    each = union_all(
+        marked(Kind.ERROR, InwardRow.errors),
+        marked(Kind.NOTE, InwardRow.notes),
+        rows(Kind.READY, literal(Kind.READY.value)).where(*_NOTHING),
+        rows(Kind.LEFT_OUT, literal(Kind.LEFT_OUT.value)).where(InwardInvoice.left_out),
+    ).subquery()
+    number = func.count(each.c.id.distinct())
+    query = select(each.c.name, each.c.kind, number, number.filter(each.c.is_ready)).group_by(
+        each.c.name, each.c.kind
+    )
+    found = [(name, Kind(kind), *counts) for name, kind, *counts in session.execute(query)]
+    kinds = {
+        Filter.ALL: tuple(Kind),
+        Filter.ERRORS: (Kind.ERROR,),
+        Filter.READY: (Kind.READY, Kind.NOTE),
+    }
+    order = list(Kind)
+    return {
+        only: sorted(
+            (
+                StatusCount(name, kind, ready if only is Filter.READY else count)
+                for name, kind, count, ready in found
+                if kind in wanted and (ready or only is not Filter.READY)
+            ),
+            key=lambda status: (order.index(status.kind), -status.count, status.name),
+        )
+        for only, wanted in kinds.items()
+    }
+
+
+def _has_status(status: str) -> Sequence[ColumnElement[bool]]:
+    if not status:
+        return ()
+    if status == Kind.READY:
+        return _NOTHING
+    if status == Kind.LEFT_OUT:
+        return (InwardInvoice.left_out,)
+    has = [
+        marks.contains([{key: status}])
+        for marks in (InwardRow.errors, InwardRow.notes)
+        for key in ("name", "group")
+    ]
+    return ~InwardInvoice.left_out, or_(*has)
 
 
 def _matches(search: str) -> Sequence[ColumnElement[bool]]:
