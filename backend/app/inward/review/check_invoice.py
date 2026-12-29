@@ -74,11 +74,14 @@ def _totals(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
     as_filled = not invoice.use_2b and _is_as_filled(invoice)
     if as_filled and invoice.totals == Totals.DOUBLE:
         why = (
-            f"The register has a value of {write_amount(invoice.register_value)} for this invoice. "
-            f"That's exactly double 2B's {write_amount(two_b.amounts.value)}, so it may be entered "
-            "twice there."
+            f"The register's entries for invoice {two_b.document.number} from this supplier add up "
+            f"to {write_amount(invoice.register_value)}. That's double 2B's "
+            f"{write_amount(two_b.amounts.value)}, so the invoice may be entered twice."
         )
-        line = f"If it is, click {Choice.ENTERED_TWICE}. If not, correct the rows from the bill"
+        line = (
+            f"Check the bill. If it was entered twice, click {Choice.ENTERED_TWICE}. "
+            "If not, correct the rows"
+        )
         return [Mark("Entered twice?", line, "value", why, choices=(Choice.ENTERED_TWICE,))]
 
     if as_filled and only_row and invoice.totals == Totals.DIFFERENT:

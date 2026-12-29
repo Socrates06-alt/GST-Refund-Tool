@@ -233,7 +233,7 @@ If the tax is right but booked under the wrong head (IGST instead of CGST and SG
 
 The client does nothing. If the register shows different rates for the items, the rows get the grey note "2B's rate used", so the bill can be checked. Every changed rate is also listed in the export summary.
 
-**If the register is exactly double 2B,** the review asks "Entered twice in the register?"
+**If the register is exactly double 2B,** the review asks "Entered twice?"
 
 **Any other difference** goes to the review as "Items don't add up to 2B".
 
@@ -441,7 +441,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 
 | Error | When | Client does |
 |---|---|---|
-| Entered twice in the register? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts". If not, adds rows for its other items |
+| Entered twice? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts". If not, adds rows for its other items |
 | Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, uses 2B's amounts if there's only one row, or leaves the invoice out |
 | Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, or uses 2B's amounts |
 | Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B. A new row is refused, so only an earlier draft can have it | Corrects them, or removes the row |
@@ -498,7 +498,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | Eligible ITC missing | Eligible for ITC is Partially, so only some of the tax of 9,000.00 can be claimed. The tool can't tell how much. | Type the amount that can be claimed |
 | Eligible ITC too high | This cell has 9,000.01, but the tax on this row is only 9,000.00. Or: Eligible for ITC is No, so nothing can be claimed. This cell has 0.01. | Type 9,000.00 or less. Or: Type 0 |
 | 2B period invalid | 1A needs the month of the 2B this invoice came in. This cell is blank, or isn't a month. | Type it as mm-yyyy, such as 03-2025 |
-| Entered twice? | The register has a value of 1,00,000.00 for this invoice. That's exactly double 2B's 50,000.00, so it may be entered twice there. | If it is, click Yes, use 2B's amounts. If not, correct the rows from the bill |
+| Entered twice? | The register's entries for invoice A/1 from this supplier add up to 1,00,000.00. That's double 2B's 50,000.00, so the invoice may be entered twice. | Check the bill. If it was entered twice, click Yes, use 2B's amounts. If not, correct the rows |
 | Doesn't add up to 2B | The rows of this invoice add up to a value of 50,000.00 and tax of 9,000.00. 2B has a value of 50,200.00 and tax of 9,036.00. So the value is 200.00 less and the tax is 36.00 less. Or: The register has a value of 30,000.00 and tax of 5,400.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 20,000.00 less and the tax is 3,600.00 less. Or: This row has the same value and tax as 2B, but 2B has the tax as CGST and SGST. | Correct the amounts from the bill, or add the item that's missing. If this item isn't on the bill, click Remove this row. Or: 1A must match 2B. Click Use 2B's amounts, or leave the invoice out. Or: Correct it from the bill, or click Use 2B's amounts |
 | Not in 2B | Only invoices in 2B can be claimed. The 2B uploaded for this claim has none with this GSTIN and number. | Correct the GSTIN and number, or remove the row |
 | Same invoice twice | The same invoice, with this GSTIN and number, is also in row 40. It can be claimed only once. Or: The same invoice, with this GSTIN and number, is also in the February 2025 claim. It can be claimed only once. | Leave one of them out. Or: Leave this one out |

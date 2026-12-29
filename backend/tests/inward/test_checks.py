@@ -181,7 +181,8 @@ ERRORS = [
     ("2B period invalid", "Type it as mm-yyyy, such as 03-2025", "return_period",
      with_details(return_period="13-2025"), with_details(return_period="02-2025")),
     ("Entered twice?",
-     "If it is, click Yes, use 2B's amounts. If not, correct the rows from the bill", "value",
+     "Check the bill. If it was entered twice, click Yes, use 2B's amounts. "
+     "If not, correct the rows", "value",
      sheet(invoice(), item(value=40000), item(value=60000, hsn="6402")),
      sheet(invoice(), *TWO)),
     ("Doesn't add up to 2B", SEVERAL_ROWS, "value",
