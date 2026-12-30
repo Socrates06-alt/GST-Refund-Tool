@@ -97,7 +97,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
     for (const [place, one] of sheet.rows) if (one.id === answer.row) bringIntoView.current(place);
   };
   const about1 = (id) => ({
-    choose: (choice, done) => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/choice`, { seen: row.invoice_version, choice })).then((answer) => tell(answer, done)),
+    choose: (choice, done, option = "") => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/choice`, { seen: row.invoice_version, choice, option })).then((answer) => tell(answer, done)),
     leaveOut: (out, done) => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/left-out`, { seen: row.invoice_version, out })).then((answer) => tell(answer, done)),
     remove: () => sheet.change(id, (row) => api.remove(`${sheet.path}/rows/${id}`, row.version)).then((answer) => tell(answer, "Row removed")),
     addRow: () => startAdding(id),

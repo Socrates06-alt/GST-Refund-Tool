@@ -9,7 +9,7 @@ What each 1A inward column needs, from A to U.
 
 The tool uses these rules twice: first to fill the rows, then to check them. Anything it finds appears in the review.
 
-Every error stops the export until it's corrected. A grey note is only information: a close match, 2B's rate used when the register shows different rates, or a change from 2B.
+Every error stops the export until it's corrected. A grey note is only information: a close match, a repeat removed from the register's entries, 2B's rate used when the register shows different rates, or a change from 2B.
 
 Every cell can be edited and rows can be added, as in [Editing and adding rows](tool_order.md#editing-and-adding-rows).
 
@@ -59,7 +59,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 |---|---|---|
 | Same document | Rows with the same GSTIN, document type, document number and financial year are one document. | Tool groups them |
 | In the register | Each 2B invoice is looked up in the register. If it isn't found, the tool fills what it can from 2B and the master, and the client types only the blank cells in the sheet itself. The client types them from the bill. | Error on the blank cells |
-| Items add up to 2B | The items' taxable value and taxes must equal 2B, within ₹1. Small rounding differences go to the largest row. If only the tax differs and 2B's tax works out to a rate in the GST list, the tool uses 2B's rate for every item. If the register is exactly double 2B, the client is asked whether it was entered twice. | Error, if 2B's rate can't settle it |
+| Items add up to 2B | The items' taxable value and taxes must equal 2B, within ₹1. Small rounding differences go to the largest row. If only the tax differs and 2B's tax works out to a rate in the GST list, the tool uses 2B's rate for every item. If the register is [2, 3 or more times 2B](tool_order.md#4-compare-the-totals), the invoice may be entered more than once: an exact repeat is used once, and otherwise the client is asked. | Error, if the tool can't settle it |
 | One row per HSN, rate and category | Items of one document with the same HSN/SAC, tax rate and category go into one row, even after an edit. | Tool merges them |
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Error |
 | Same invoice twice | The same document can't come in twice, even in two months or after an edit. It isn't merged, as that would double the ITC. The client leaves out one, or corrects the number or GSTIN. It also can't be in another claim of the same client, unless it was left out there. Claims entered only by month can't be checked. | Error |

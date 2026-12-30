@@ -19,6 +19,8 @@ from app.inward.matching import MatchKind, dates_not_covered
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES, write_cell
 from app.inward.review.sheet import SheetInvoice
 from app.inward.review.store import load_sheet
+from app.inward.totals import Totals as Compared
+from app.inward.totals import how_many_times
 from app.readers.gstr_2b import B2B
 from app.readers.register import Entry, group_items
 from app.setup.upload import list_documents, list_files, list_register_items
@@ -72,6 +74,12 @@ class ChangedRate:
 class CloseMatch:
     about: About
     register_number: str
+
+
+@dataclass(frozen=True)
+class Repeat:
+    about: About
+    times: int  # it's in the register
 
 
 @dataclass(frozen=True)
@@ -151,6 +159,7 @@ class InwardSummary:
     left_out: list[LeftOut]
     rates_changed: list[ChangedRate]
     close_matches: list[CloseMatch]
+    repeats_removed: list[Repeat]
     values_changed: list[ChangedValue]
     only_in_register: list[OnlyInRegister]
     has_register: bool
@@ -199,6 +208,11 @@ def summarise(session: Session, claim: Claim) -> InwardSummary:
             CloseMatch(_about(invoice), invoice.register_number)
             for invoice in used
             if invoice.match == MatchKind.CLOSE
+        ],
+        repeats_removed=[
+            Repeat(_about(i), how_many_times(i.register_value, i.two_b.amounts.value))
+            for i in used
+            if i.totals == Compared.REPEAT_REMOVED
         ],
         values_changed=values_changed,
         only_in_register=_only_in_register(sheet, items),

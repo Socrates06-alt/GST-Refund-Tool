@@ -9,6 +9,7 @@ export function goodToKnow(summary) {
     ["Left out by you", summary.left_out.map((one) => `${about(one.about)}: ${writeAmount(one.value)}, tax ${writeAmount(one.tax)}`)],
     ["Rates changed to 2B's", summary.rates_changed.map((one) => `${about(one.about)}: register ${one.old}, now ${one.new}`)],
     ["Close matches", summary.close_matches.map((one) => `${about(one.about)}: ${one.register_number || "no number"} in the register`)],
+    ["Entered more than once in the register, used once", summary.repeats_removed.map((one) => `${about(one.about)}: ${one.times} times`)],
     ["Changed from 2B", summary.values_changed.map((one) => `${about(one.about)}: ${one.column} was ${one.old || "blank"}, now ${one.new || "blank"}`)],
     ["In the register, not in 2B", summary.only_in_register.map((one) => `${[one.number || "No number", one.party].filter(Boolean).join(", ")}: ${writeAmount(one.value)}`)],
     ["2B dates the register doesn't cover", summary.dates_not_covered.map(writeDate)],

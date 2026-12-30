@@ -25,6 +25,7 @@ Screen: [Clients](tool_order.md#screen-1-clients)
 3. The GSTIN is required, must be in a valid format, and its check digit must match.
 4. The same GSTIN can't be added twice.
 5. Monthly filers only.
+6. A client can be removed, with all their claims, files, master and 17(5) list. It can't be undone.
 
 ### Claim period
 Screen: [New claim](tool_order.md#screen-3-new-claim)
@@ -66,7 +67,8 @@ Screen: [New claim](tool_order.md#screen-3-new-claim)
 2. Several registers can be uploaded, including nearby months, because an invoice can be booked in a different month from its 2B.
 3. The same register can't be uploaded twice, as that would double its items.
 4. You tick that the register belongs to this client. It has only the supplier's GSTIN, so the tool can't check this.
-5. If the register doesn't cover some 2B dates, they're listed in the export summary.
+5. An invoice entered more than once in it is [found and used once](tool_order.md#4-compare-the-totals). The register itself isn't changed.
+6. If the register doesn't cover some 2B dates, they're listed in the export summary.
 
 ### Master
 Screen: [Client box](tool_order.md#master). Columns: Supplier GSTIN, Supplier Name, HSN, Category.

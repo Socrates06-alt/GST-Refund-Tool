@@ -195,6 +195,7 @@ def lists(session, store, client):
     item = samples.Item(BLUEFERN, "BP/1", "05/03/2025", "BOX", "4819", 1000, 12)
     items = [
         item,
+        replace(item, name="Cartons"),  # entered again
         replace(item, number="77", date="06/03/2025"),  # a close match
         replace(item, supplier=NORTHGATE, number="NS/1", amount=6000, rate=12, hsn="640620"),
         replace(item, supplier=NORTHGATE, number="NS/1", amount=4000, rate=5, hsn="640610"),
@@ -209,7 +210,7 @@ def lists(session, store, client):
     ]
     upload_master(session, client, samples.to_bytes(samples.master(rows)))
     register = samples.register(items)
-    register.active["O9"] = "a lot"  # the amount of K/10
+    register.active["O10"] = "a lot"  # the amount of K/10
     review = object.__new__(Review)
     review.session, review.store, review.client = session, store, client
     review.claim = start_claim(session, client)
@@ -237,6 +238,7 @@ def test_every_list(lists):
         ("NS/1", "5%, 12%", "18%")
     ]
     assert [(c.about.number, c.register_number) for c in found.close_matches] == [("BP/2", "77")]
+    assert [(r.about.number, r.times) for r in found.repeats_removed] == [("BP/1", 2)]
     # The tool itself takes out what the utility doesn't allow in a name
     assert [(c.about.number, c.old, c.new) for c in found.values_changed] == [
         ("BP/3", 'A/B "BOX" & SONS', "AB BOX & SONS")
@@ -259,7 +261,7 @@ def test_every_list(lists):
     ]
     [blank] = found.counted_as_blank
     assert (blank.file, blank.row, blank.column, blank.text) == (
-        "register.xlsx", 9, "Amount", "a lot",
+        "register.xlsx", 10, "Amount", "a lot",
     )  # fmt: skip
     assert found.changed_total == Totals()
 

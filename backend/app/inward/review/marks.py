@@ -10,7 +10,8 @@ class Choice(StrEnum):
     """What the client can pick below an error or a note."""
 
     USE_2B = "Use 2B's amounts"
-    ENTERED_TWICE = "Yes, use 2B's amounts"
+    YES_USE_2B = "Yes, use 2B's amounts"
+    KEEP_HSN = "Keep this HSN"
     ADD_ROW = "Add row"
     REMOVE_ROW = "Remove this row"
     REMOVE_MATCH = "Remove the match"
@@ -34,6 +35,7 @@ class Option:
 class Mark(Finding):
     choices: tuple[Choice, ...] = ()
     options: tuple[Option, ...] = ()
+    pick: Choice | None = None  # what picking an option does. Otherwise it's put in the cell
     other_row: int | None = None
     group: str = ""  # its name in the status filter, if its own name has a figure in it
 

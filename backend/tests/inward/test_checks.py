@@ -180,8 +180,10 @@ ERRORS = [
      with_row(blocked="Yes", eligible="No", eligible_itc=D(0))),
     ("2B period invalid", "Type it as mm-yyyy, such as 03-2025", "return_period",
      with_details(return_period="13-2025"), with_details(return_period="02-2025")),
-    ("Entered twice?",
-     "Check the bill. If it was entered twice, click Yes, use 2B's amounts. "
+    ("Entered more than once?", "Check the bill, and pick the HSN on it", "hsn",
+     sheet(invoice(), item(), item(hsn="6402")), sheet(invoice(), item(), item())),
+    ("Entered more than once?",
+     "Check the bill. If it was entered more than once, click Yes, use 2B's amounts. "
      "If not, correct the rows", "value",
      sheet(invoice(), item(value=40000), item(value=60000, hsn="6402")),
      sheet(invoice(), *TWO)),
@@ -301,6 +303,17 @@ def test_close_match():
     )
     assert only_note(made) == ("Close match", why, "hsn", (Choice.REMOVE_MATCH,))
     assert marks(sheet(invoice("SF/7"), item("SF-7")))[0].notes == []
+
+
+def test_repeat_removed():
+    why = (
+        "The register has invoice A/1 from this supplier 2 times, with the same items each time. "
+        "They add up to 1,00,000.00, and 2B has 50,000.00, so the tool used it once."
+    )
+    assert only_note(sheet(invoice(), item(), item())) == ("Repeat removed", why, "value", ())
+    [note] = marks(sheet(invoice(), item(), item(), item()))[0].notes
+    assert note.line == "Nothing to do here. Remove the extra entries from your books"
+    assert errors(sheet(invoice(), item(), item())) == []
 
 
 def test_2b_rate_used():
@@ -439,7 +452,13 @@ def test_every_name_is_in_the_rule_files():
         "Tax Rate invalid",
     }
     tested |= {"Choose the HSN", "Not in #B", "Same invoice twice", "Same note number"}
-    tested |= {"Close match", "#B's rate used", "Changed from #B", "Amount invalid"}
+    tested |= {
+        "Close match",
+        "Repeat removed",
+        "#B's rate used",
+        "Changed from #B",
+        "Amount invalid",
+    }
     assert docs_rows().keys() - {"Name", "Note", "---"} == tested
 
 

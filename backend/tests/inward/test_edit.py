@@ -7,6 +7,7 @@ import pytest
 from app.core.source import Source
 from app.inward.review import edit
 from app.inward.review.edit import Lookups
+from app.inward.review.marks import Choice, Option
 from app.inward.review.sheet import from_saved, to_saved
 from app.lists.blocked_credit import BlockedAnswer
 from tests.inward.common import (
@@ -216,7 +217,7 @@ def test_register_different_but_2b_is_right():
     assert errors(made) == []
 
 
-def test_entered_twice():
+def test_entered_more_than_once():
     made = sheet(invoice(), item(value=40000), item(value=60000, hsn="6402"), using=BOTH)
     change(made, "hsn", "640699", 1, using=BOTH)
     change(made, "category", "Inputs", 1)
@@ -228,12 +229,46 @@ def test_entered_twice():
     assert errors(made) == []
 
 
-def test_entered_twice_but_it_was_not():
+def test_entered_three_times():
+    made = sheet(invoice(), item(value=90000), item(value=60000, hsn="6402"), using=BOTH)
+    assert errors(made, using=BOTH) == ["Entered more than once?"]
+    edit.use_2b_amounts(made)
+    assert [row.value for row in made.rows] == [30000, 20000]
+    assert errors(made, using=BOTH) == []
+
+
+@pytest.mark.parametrize(("hsn", "category"), [("640620", "Inputs"), ("6402", "Capital Goods")])
+def test_entered_again_with_another_hsn(hsn, category):
+    entries = item(rate=12, tax=9000), item(), item(hsn="6402")
+    made = sheet(invoice(), *entries, using=BOTH)
+    assert len(made.rows) == 3
+    [mark] = [one for one in marks(made, using=BOTH)[0].errors if one.field == "hsn"]
+    assert mark.name == "Entered more than once?"
+    assert "3 times, with different HSNs: 640620 and 6402. Each is 50,000.00" in mark.why
+    assert mark.options == (Option("640620", "Inputs"), Option("6402", "Capital Goods"))
+    edit.keep_hsn(made, hsn)
+    [row] = made.rows
+    assert (row.hsn, row.category, row.value, row.total_tax) == (hsn, category, 50000, 9000)
+    assert "Entered more than once?" not in errors(made, using=BOTH)
+
+
+def test_entered_again_without_an_hsn():
+    made = sheet(invoice(), item(hsn="6402"), item(hsn="BOX"), using=BOTH)
+    [mark] = [one for one in marks(made, using=BOTH)[0].errors if one.field == "hsn"]
+    assert "6402 and no HSN" in mark.why
+    assert mark.options == (Option("6402", "Capital Goods"),)
+    change(made, "hsn", "6402", 1, using=BOTH)  # the client can type it instead
+    assert len(made.rows) == 1
+    [mark] = marks(made, using=BOTH)[0].errors
+    assert mark.choices == (Choice.YES_USE_2B,)
+
+
+def test_entered_more_than_once_but_it_was_not():
     """The client adds the other item instead."""
     made = sheet(invoice(), item(value=100000))
-    assert errors(made) == ["Entered twice?"]
+    assert errors(made) == ["Entered more than once?"]
     edit.add_row(made, made.rows[0])
-    assert "Entered twice?" not in errors(made)
+    assert "Entered more than once?" not in errors(made)
 
 
 def test_remove_the_match():
@@ -280,9 +315,9 @@ def test_filling_again_after_filling_changes_nothing():
         assert to_saved(made) == before
 
 
-def test_removing_a_row_can_settle_a_double():
+def test_removing_a_row_can_settle_it():
     """The two entries were different bills, and the client removes the wrong one."""
     made = sheet(invoice(), item(value=50000), item(value=50000, hsn="6402"), using=BOTH)
-    assert errors(made) == ["Entered twice?"]
+    assert errors(made) == ["Entered more than once?"]
     edit.remove_row(made, made.rows[1])
     assert errors(made) == []

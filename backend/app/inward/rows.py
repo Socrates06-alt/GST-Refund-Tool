@@ -12,7 +12,7 @@ from app.core.source import Source
 from app.inward.amounts import Amounts, total
 from app.inward.from_2b import TwoBInvoice
 from app.inward.matching import Match
-from app.inward.totals import TWICE, Comparison, Totals
+from app.inward.totals import Comparison, Totals
 from app.lists.gst_rates import rate_from_tax
 from app.readers.master import MasterRow
 from app.readers.register import Item
@@ -135,8 +135,8 @@ def _part_without_register(invoice: TwoBInvoice, master: Master) -> _Part:
 def _read_items(
     invoice: TwoBInvoice, match: Match, comparison: Comparison, master: Master
 ) -> list[_Part]:
-    items, gstin = match.entry.items, invoice.document.gstin
-    turned = match.amounts != Amounts.of(*items)  # a note entered with minus signs
+    items, gstin = comparison.items, invoice.document.gstin
+    turned = match.amounts != Amounts.of(*match.entry.items)  # a note entered with minus signs
     parts = []
     for item in items:
         amounts = Amounts.of(item).times(Decimal(-1 if turned else 1))
@@ -191,10 +191,8 @@ def _split(invoice: TwoBInvoice, parts: Sequence[_Part], comparison: Comparison)
     If they don't add up to 2B, they stay as they are, for the client to correct. Cess is left
     for the client to type, as the register doesn't show whose it is.
     """
-    amounts = [part.amounts for part in parts]
+    amounts = [part.amounts.times(1 / Decimal(comparison.share)) for part in parts]
     tax_from = Source.REGISTER
-    if comparison.confirmed:
-        amounts = [one.times(1 / TWICE) for one in amounts]
     if comparison.result is Totals.RATE_FROM_2B:
         # As one tax for now. The next step gives it the same heads as 2B
         amounts = [Amounts(one.value, igst=tax_at(one.value, comparison.rate)) for one in amounts]

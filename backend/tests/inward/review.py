@@ -53,6 +53,12 @@ class Review:
         self.upload(invoices)
         fill_claim(self.session, self.client, self.claim.id)
 
+    def add_register(self, items):
+        register = samples.to_bytes(samples.register(items))
+        args = (self.session, self.store, self.client, self.claim.id)
+        add_file(*args, "more.xlsx", register)
+        fill_claim(self.session, self.client, self.claim.id)
+
     def page(self, **options):
         return list_rows(self.session, self.client, self.claim.id, **options)
 
@@ -87,10 +93,10 @@ class Review:
             self.session, self.client, self.claim.id, invoice.id, invoice.version, out=out
         )
 
-    def choose(self, number, choice):
+    def choose(self, number, choice, option=""):
         invoice = self.row(number).invoice
         return actions.choose(
-            self.session, self.client, self.claim.id, invoice.id, invoice.version, choice
+            self.session, self.client, self.claim.id, invoice.id, invoice.version, choice, option
         )
 
     def undo(self):

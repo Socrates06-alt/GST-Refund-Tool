@@ -1,6 +1,6 @@
 """Screen 1, Clients."""
 
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -9,8 +9,17 @@ from app.core.finding import Finding, Refused, refuse_if
 from app.core.gstin import check_gstin, clean_gstin
 from app.core.problems import Problem
 from app.core.text import clean_text
+from app.setup.claims import remove_all_claims
+from app.storage.file_store import FileStore
 from app.storage.records import NotFound
-from app.storage.tables import Claim, ClaimMonth, Client, Filing
+from app.storage.tables import (
+    BlockedCreditAnswer,
+    Claim,
+    ClaimMonth,
+    Client,
+    Filing,
+    MasterEntry,
+)
 
 _GSTIN_FINDINGS = {
     Problem.MISSING: Finding("GSTIN missing", "Type all 15 characters", "gstin"),
@@ -62,6 +71,14 @@ def get_client(session: Session, client_id: int) -> Client:
     if client is None:
         raise NotFound
     return client
+
+
+def remove_client(session: Session, store: FileStore, client: Client) -> None:
+    """With everything kept for them: claims and their files, the master and the 17(5) list."""
+    remove_all_claims(session, store, client)
+    for table in (MasterEntry, BlockedCreditAnswer):
+        session.execute(delete(table).where(table.client_id == client.id))
+    session.execute(delete(Client).where(Client.id == client.id))
 
 
 def list_clients(session: Session, search: str = "") -> list[tuple[Client, Claim | None]]:

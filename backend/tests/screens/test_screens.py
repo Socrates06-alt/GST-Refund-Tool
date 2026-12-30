@@ -2,6 +2,7 @@
 
 import json
 import re
+from dataclasses import replace
 from datetime import date
 
 from playwright.sync_api import expect
@@ -77,6 +78,11 @@ def test_adding_a_client(screen):
     screen.message("Maple Bag Makers added")
     screen.page.get_by_role("searchbox").fill("shoe")
     screen.sees("No match")
+    screen.page.get_by_role("searchbox").fill("")
+    screen.button("Remove Maple Bag Makers").click()
+    screen.page.locator(".pop").get_by_text("with all claims, files and lists").click()
+    screen.message("Maple Bag Makers removed")
+    screen.sees("No clients yet")
 
 
 def test_the_master(screen):
@@ -342,6 +348,25 @@ def test_the_status_list(screen):
     expect(items.nth(0)).to_have_css("background-color", clear)
     screen.status("BP/2").click()  # a second click closes it
     expect(pop).to_have_count(0)
+
+
+def test_a_bill_entered_more_than_once(screen):
+    box = samples.Item(samples.BLUEFERN, "BP/1", "05/03/2025", "Boxes", "4819", 1000, 12)
+    leather = samples.Item(samples.BLUEFERN, "BP/3", "05/03/2025", "Seats", "4820", 9000, 28)
+    items = [box, replace(box, hsn="4820"), leather, leather]
+    screen.to_review(register=samples.to_bytes(samples.register(items)))
+    screen.status("BP/1").first.click()
+    error = "Entered more than once?"
+    picks = screen.page.locator(f".pop > button:has-text('{error}') + .picks button")
+    expect(picks).to_have_text(["4819", "4820"])
+    screen.sees("1,000.00, the same as 2B, so the invoice may be entered more than once")
+    picks.nth(1).click()
+    screen.message("BP/1 equals 2B")
+    expect(screen.status("BP/1")).to_have_count(1)
+    expect(screen.cell("BP/1", "HSN/SAC")).to_have_value("4820")
+    expect(screen.cell("BP/1", "Taxable Value")).to_have_value("1,000.00")
+    screen.status("BP/3").click()
+    screen.sees("Remove the extra entry from your books")
 
 
 def test_picking_an_hsn(screen):
@@ -928,7 +953,7 @@ def test_the_words_match_the_backend():
         return (SCREENS_FOLDER / "app/screens" / name).read_text("utf-8")
 
     known = re.findall(r'^  ("[^"]+"): \(row', read("review/choices.js"), re.MULTILINE)
-    assert {json.loads(name) for name in known} == set(Choice)
+    assert {json.loads(name) for name in known} == set(Choice) - {Choice.KEEP_HSN}  # HSNs instead
     assert re.findall(r"^  (\w+): (?:text|amount)\(", read("review/columns.js"), re.M) == [*COLUMNS]
     export = read("export.js")
     for field in FIELDS:

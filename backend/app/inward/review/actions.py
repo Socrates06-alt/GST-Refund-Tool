@@ -160,30 +160,45 @@ def leave_out(
 
 
 def choose(
-    session: Session, client: Client, claim_id: int, invoice_id: int, seen: int, choice: Choice
+    session: Session,
+    client: Client,
+    claim_id: int,
+    invoice_id: int,
+    seen: int,
+    choice: Choice,
+    option: str = "",
 ) -> Changed:
-    """A choice for the whole invoice, picked below one of its errors or notes."""
+    """A choice for the whole invoice, picked below one of its errors or notes.
+
+    The option is the one picked, if the choice has several.
+    """
     work = Work(session, client, claim_id)
     invoice = _take_invoice(work, invoice_id, seen)
-    _allow(choice in _CHOICES and _is_offered(session, invoice, choice))
-    _CHOICES[choice](work, invoice)
+    _allow(choice in _CHOICES and _is_offered(session, invoice, choice, option))
+    _CHOICES[choice](work, invoice, option)
     return work.finish()
 
 
-_CHOICES: dict[Choice, Callable[[Work, SheetInvoice], None]] = {
-    Choice.USE_2B: lambda work, invoice: edit.use_2b_amounts(invoice),
-    Choice.ENTERED_TWICE: lambda work, invoice: edit.use_2b_amounts(invoice),
-    Choice.REMOVE_MATCH: lambda work, invoice: edit.remove_match(invoice, work.lookups(invoice)),
-    Choice.PUT_BACK_DETAILS: lambda work, invoice: edit.put_back_details(
+_CHOICES: dict[Choice, Callable[[Work, SheetInvoice, str], None]] = {
+    Choice.USE_2B: lambda work, invoice, _: edit.use_2b_amounts(invoice),
+    Choice.YES_USE_2B: lambda work, invoice, _: edit.use_2b_amounts(invoice),
+    Choice.KEEP_HSN: lambda work, invoice, hsn: edit.keep_hsn(invoice, hsn),
+    Choice.REMOVE_MATCH: lambda work, invoice, _: edit.remove_match(invoice, work.lookups(invoice)),
+    Choice.PUT_BACK_DETAILS: lambda work, invoice, _: edit.put_back_details(
         invoice, work.lookups(invoice)
     ),
 }
 
 
-def _is_offered(session: Session, invoice: SheetInvoice, choice: Choice) -> bool:
+def _is_offered(session: Session, invoice: SheetInvoice, choice: Choice, option: str = "") -> bool:
     """Only what the last check offered on one of its rows."""
     query = select(InwardRow.errors, InwardRow.notes).where(InwardRow.invoice_id == invoice.id)
     marks = [mark for errors, notes in session.execute(query) for mark in (*errors, *notes)]
+    if option:
+        return any(
+            mark.get("pick") == choice and option in [one["value"] for one in mark["options"]]
+            for mark in marks
+        )
     return any(choice in mark.get("choices", ()) for mark in marks)
 
 

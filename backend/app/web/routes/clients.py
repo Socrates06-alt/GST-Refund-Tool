@@ -3,9 +3,9 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app.setup.clients import add_client, get_client, list_clients
+from app.setup.clients import add_client, get_client, list_clients, remove_client
 from app.storage.tables import Client, Filing
-from app.web.needs import Act
+from app.web.needs import Act, Box, Store
 from app.web.shapes import ClaimShape, Shape, claim_shape
 
 router = APIRouter()
@@ -48,3 +48,9 @@ def add(act: Act, new: NewClient) -> ClientShape:
 def show(act: Act, client_id: int) -> ClientShape:
     with act() as session:
         return _shape(get_client(session, client_id))
+
+
+@router.delete("/{client_id}", status_code=204)
+def remove(box: Box, store: Store) -> None:
+    with box() as (session, client):
+        remove_client(session, store, client)

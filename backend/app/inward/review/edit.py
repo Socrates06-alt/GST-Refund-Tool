@@ -5,6 +5,7 @@ Everything here works on the sheet in memory. Nothing is read or saved.
 
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
+from decimal import Decimal
 
 from app.core.hsn import check_hsn
 from app.core.money import add_up, tax_at, to_paisa
@@ -16,7 +17,7 @@ from app.inward.review.check_invoice import alike_key
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES, read_cell
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.inward.rows import Master, as_in_2b, equal_2b, find_category, make_rows
-from app.inward.totals import TWICE
+from app.inward.totals import how_many_times
 from app.lists.blocked_credit import BlockedAnswer
 
 # Clearing one of these lets the tool fill it again
@@ -223,7 +224,7 @@ def _join(row: SheetRow, other: SheetRow) -> None:
 
 
 def use_2b_amounts(invoice: SheetInvoice) -> None:
-    """One row gets 2B's amounts. If the register was entered twice, several get half of theirs."""
+    """One row gets 2B's amounts. Several, entered more than once, get their share of them."""
     two_b = invoice.two_b
     invoice.use_2b = True
     if len(invoice.rows) == 1:
@@ -235,9 +236,10 @@ def use_2b_amounts(invoice: SheetInvoice) -> None:
             amount = amount if amount or name == "value" else None
             _put(row, name, amount, None if amount is None else Source.TWO_B)
     else:
-        halves = [Amounts.of(row).times(1 / TWICE) for row in invoice.rows]
-        halves = equal_2b([as_in_2b(one, two_b.amounts) for one in halves], two_b.amounts)
-        for row, one in zip(invoice.rows, halves, strict=True):
+        times = how_many_times(invoice.register_value, two_b.amounts.value)
+        shares = [Amounts.of(row).times(1 / Decimal(times)) for row in invoice.rows]
+        shares = equal_2b([as_in_2b(one, two_b.amounts) for one in shares], two_b.amounts)
+        for row, one in zip(invoice.rows, shares, strict=True):
             for name, amount in asdict(one).items():
                 _put(row, name, amount or None, row.sources.get(name) if amount else None)
     for row in invoice.rows:
@@ -245,6 +247,14 @@ def use_2b_amounts(invoice: SheetInvoice) -> None:
             _let_go(row, name)
             row.unreadable = _with(row.unreadable, name, None)
     follow(invoice)
+
+
+def keep_hsn(invoice: SheetInvoice, hsn: str) -> None:
+    """The bill was entered again with another HSN, and the client picked the right one."""
+    kept = next(row for row in invoice.rows if row.hsn == hsn)
+    _put(kept, "hsn", hsn, Source.TYPED)  # so it stays when the claim is filled again
+    invoice.rows = [kept]
+    use_2b_amounts(invoice)
 
 
 def put_back_details(invoice: SheetInvoice, lookups: Lookups) -> None:

@@ -18,10 +18,10 @@ const labelOf = (name, rows) => (name.endsWith(" invoice") && rows > 1 ? `${name
 
 export function itemsOf(row, act) {
   const choices = (names) => names.map((name) => ({ text: labelOf(name, row.invoice_rows), go: () => { act.close(); CHOICES[name](row, act, name); } }));
-  const marks = (list, dot) => list.map(({ field, options, choices: names, ...mark }) => ({
+  const marks = (list, dot) => list.map(({ field, options, pick, choices: names, ...mark }) => ({
     ...explained(mark), dot, go: () => (field ? act.goTo(field) : act.close()),
     picks: [
-      ...options.map(({ value, category }) => ({ text: value, sub: category, go: () => { act.close(); act.type(field, value); } })),
+      ...options.map(({ value, category }) => ({ text: value, sub: category, go: () => { act.close(); if (pick) act.choose(pick, `${row.cells.number} equals 2B`, value); else act.type(field, value); } })),
       ...choices(names),
     ],
   }));

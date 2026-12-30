@@ -51,6 +51,7 @@ No shadows and no colour blends.
 - Whatever opens under a button never stops the page: it moves along with its row, and closes on a click elsewhere or once the row is out of view.
 - An error opens beside its name, so the names below stay in reach.
 - What can be done about an error is a small button below it, in line with its text. What's for the whole row is at the bottom, below a line.
+- What can't be undone asks once, in a list under its bin, which says all that goes.
 - Every Add button opens the same pop-up, with a cross to close it. Nothing in it is wrong until Add is pressed, and then each error is below its own box.
 - In a list that opens, nothing is grey until the mouse is on it, or the arrow keys are used.
 - The three steps of a claim are always shown: Files, Review, Export.

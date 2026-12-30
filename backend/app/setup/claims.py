@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.dates import Month, months_between, today_in_india
@@ -115,12 +115,22 @@ def remove_claim(
     """Removes a draft with its files, or an earlier claim entered by mistake."""
     claim = _get(session, client, claim_id, seen)
     _require(claim.status is ClaimStatus.DRAFT or claim.is_earlier)
+    _remove(session, store, [claim.id])
+
+
+def remove_all_claims(session: Session, store: FileStore, client: Client) -> None:
+    """Whatever their status, with their files. Only when the client goes too."""
+    one_at_a_time(session, client)
+    mine = select(Claim.id).where(Claim.client_id == client.id).order_by(Claim.id)
+    _remove(session, store, session.scalars(mine.with_for_update()).all())
+
+
+def _remove(session: Session, store: FileStore, ids: Sequence[int]) -> None:
     for table in (ClaimFile, ExportedFile, Job):
-        for key in session.scalars(select(table.stored_as).where(table.claim_id == claim.id)):
+        for key in session.scalars(select(table.stored_as).where(table.claim_id.in_(ids))):
             if key:
                 store.remove(session, key)
-    session.delete(claim)
-    session.flush()
+    session.execute(delete(Claim).where(Claim.id.in_(ids)))
 
 
 def mark_exported(session: Session, client: Client, claim_id: int, seen: int) -> Claim:

@@ -2,7 +2,7 @@
 import { AddBox, Fields, useTyped } from "../add.js";
 import { api } from "../api.js";
 import { html, useState } from "../lib.js";
-import { Icon, NoScreen, Search, Status, Top, say, useLoaded } from "../parts.js";
+import { Icon, NoScreen, Pop, Remove, Search, Status, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
 
 const COLUMNS = [
@@ -14,6 +14,7 @@ const COLUMNS = [
 export function Clients() {
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState(null); // { client, anchor }, while asked if it's to go
   const list = useLoaded(() => api.get("/clients"), []);
   if (list.problem) return html`<${NoScreen} problem=${list.problem} />`;
   const added = (client) => {
@@ -21,6 +22,17 @@ export function Clients() {
     list.again();
     say(`${client.name} added`);
   };
+  const remove = async ({ id, name }) => {
+    setRemoving(null);
+    try {
+      await api.remove(`/clients/${id}`);
+      say(`${name} removed`);
+    } catch (problem) {
+      sayProblem(problem);
+    }
+    await list.again();
+  };
+  const ask = (client, anchor) => setRemoving((now) => (now?.anchor === anchor ? null : { client, anchor }));
   const wanted = search.trim().toLowerCase();
   const shown = list.value?.filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
   return html`
@@ -31,23 +43,29 @@ export function Clients() {
       <//>
       ${adding && html`<${AddClient} onAdded=${added} onClose=${() => setAdding(false)} />`}
       <main class="card">
-        ${shown?.length > 0 && html`<${Table} clients=${shown} />`}
+        ${shown?.length > 0 && html`<${Table} clients=${shown} onRemove=${ask} />`}
         ${shown?.length === 0 && (list.value.length
           ? html`<div class="empty"><strong>No match</strong></div>`
           : html`<div class="empty"><strong>No clients yet</strong></div>`)}
       </main>
+      ${removing && html`<${Pop} title=${removing.client.name} anchor=${removing.anchor} onClose=${() => setRemoving(null)}
+        items=${[{ text: "Remove this client with all claims, files and lists", go: () => remove(removing.client) }]} />`}
     </div>`;
 }
 
-const Table = ({ clients }) => html`
+const Table = ({ clients, onRemove }) => html`
   <div class="scroll"><table class="t" style="min-width: 760px">
-    <thead><tr><th scope="col">Client</th><th scope="col">GSTIN</th><th scope="col">Latest claim</th><th scope="col">Status</th><th scope="col"><span class="hidden">Open</span></th></tr></thead>
-    <tbody>${clients.map(({ id, name, gstin, latest_claim: claim }) => html`
+    <thead><tr><th scope="col">Client</th><th scope="col">GSTIN</th><th scope="col">Latest claim</th><th scope="col">Status</th><th scope="col"><span class="hidden">Actions</span></th></tr></thead>
+    <tbody>${clients.map((client) => {
+      const { id, name, gstin, latest_claim: claim } = client;
+      return html`
       <tr key=${id}>
         <th scope="row">${name}</th><td>${gstin}</td><td>${claim?.title ?? "None"}</td>
         <td><${Status} text=${claim?.status ?? "No claim yet"} /></td>
-        <td class="right"><a class="b" href=${places.client(id)} aria-label=${`Open ${name}`}>Open</a></td>
-      </tr>`)}</tbody>
+        <td><div class="group" style="justify-content: flex-end; flex-wrap: nowrap"><a class="b" href=${places.client(id)} aria-label=${`Open ${name}`}>Open</a>
+          <${Remove} label=${`Remove ${name}`} onClick=${({ currentTarget }) => onRemove(client, currentTarget)} /></div></td>
+      </tr>`;
+    })}</tbody>
   </table></div>`;
 
 function AddClient({ onAdded, onClose }) {

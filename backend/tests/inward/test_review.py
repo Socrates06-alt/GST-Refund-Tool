@@ -32,6 +32,7 @@ from tests.inward.review import (
     random_change,
 )
 from tests.samples import workbooks as samples
+from tests.samples.workbooks import Item
 from tests.setup.common import claim_for
 
 
@@ -427,6 +428,31 @@ def test_only_offered_choices_are_taken(review):
     assert (review.row("NS/2207").status, review.row("NS/2207").row.value) == ("Ready", 48200)
     with pytest.raises(NotAllowed):
         review.choose("NS/2207", Choice.ADD_ROW)
+
+
+def test_picking_the_hsn_of_a_bill_entered_again(review):
+    box = Item(BLUEFERN, "BP/1", "05/03/2025", "Boxes", "4819", 1000, 12)
+    review.add_register([box, replace(box, hsn="4820")])
+    assert [r.invoice.number for r in review.page().rows].count("BP/1") == 2
+    [mark] = [one for one in review.row("BP/1").errors if one["field"] == "hsn"]
+    assert (mark["name"], mark["pick"]) == ("Entered more than once?", Choice.KEEP_HSN)
+    for wrong in ("4821", ""):
+        with pytest.raises(NotAllowed):
+            review.choose("BP/1", Choice.KEEP_HSN, wrong)
+    before = review.everything()
+    review.choose("BP/1", Choice.KEEP_HSN, "4820")
+
+    def only_row():
+        [row] = [r.row for r in review.page().rows if r.invoice.number == "BP/1"]
+        return row.hsn, row.value, row.total_tax
+
+    assert only_row() == ("4820", 1000, 120)
+    assert review.errors("BP/1") == ["Category missing"]
+    review.undo()
+    assert review.everything() == before
+    review.choose("BP/1", Choice.KEEP_HSN, "4820")
+    review.replace_2b(INVOICES)  # the answer stays when the claim is filled again
+    assert only_row() == ("4820", 1000, 120)
 
 
 # --- Undo, and two people -----------------------------------------------------------------

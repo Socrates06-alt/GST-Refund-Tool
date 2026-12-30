@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from app.core.dates import financial_year, write_date
 from app.core.document_type import DocumentType
+from app.core.hsn import check_hsn
 from app.core.money import ZERO, add_up, agree, write_amount, write_rate
 from app.core.source import Source
 from app.inward.amounts import Amounts
@@ -16,10 +17,12 @@ from app.inward.review.check_details import check_details
 from app.inward.review.check_row import check_row
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES
 from app.inward.review.context import Context
-from app.inward.review.marks import ROW, Choice, Mark, RowMarks
+from app.inward.review.marks import ROW, Choice, Mark, Option, RowMarks
 from app.inward.review.sheet import SheetInvoice, SheetRow
-from app.inward.totals import Totals
+from app.inward.totals import Totals, how_many_times
 
+MORE_THAN_ONCE = "Entered more than once?"
+MAY_BE_REPEATED = "the invoice may be entered more than once"
 PLACES = {name: place for place, name in enumerate(COLUMNS)}
 
 
@@ -71,18 +74,21 @@ def _totals(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
     if is_wrong(two_b):
         return []  # 2B's own amounts have an error, so the corrected ones differ from it
     only_row = len(invoice.rows) == 1
-    as_filled = not invoice.use_2b and _is_as_filled(invoice)
-    if as_filled and invoice.totals == Totals.DOUBLE:
+    as_filled = _is_as_filled(invoice)
+    if as_filled and invoice.totals == Totals.OTHER_HSN and (which := _which_hsn(invoice, two_b)):
+        return [which]
+    as_filled = as_filled and not invoice.use_2b
+    if as_filled and invoice.totals in (Totals.MANY_TIMES, Totals.OTHER_HSN):
         why = (
             f"The register's entries for invoice {two_b.document.number} from this supplier add up "
-            f"to {write_amount(invoice.register_value)}. That's double 2B's "
-            f"{write_amount(two_b.amounts.value)}, so the invoice may be entered twice."
+            f"to {write_amount(invoice.register_value)}. That's {_times(invoice, two_b)} times "
+            f"2B's {write_amount(two_b.amounts.value)}, so {MAY_BE_REPEATED}."
         )
         line = (
-            f"Check the bill. If it was entered twice, click {Choice.ENTERED_TWICE}. "
+            f"Check the bill. If it was entered more than once, click {Choice.YES_USE_2B}. "
             "If not, correct the rows"
         )
-        return [Mark("Entered twice?", line, "value", why, choices=(Choice.ENTERED_TWICE,))]
+        return [Mark(MORE_THAN_ONCE, line, "value", why, choices=(Choice.YES_USE_2B,))]
 
     if as_filled and only_row and invoice.totals == Totals.DIFFERENT:
         # The row has 2B's amounts, but the register has something else
@@ -90,6 +96,27 @@ def _totals(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
         line = f"1A must match 2B. Click {Choice.USE_2B}, or leave the invoice out"
         return [Mark("Doesn't add up to 2B", line, "value", why, choices=(Choice.USE_2B,))]
     return _difference(invoice, two_b, only_row=only_row)
+
+
+def _times(invoice: SheetInvoice, two_b: TwoBInvoice) -> int:
+    return how_many_times(invoice.register_value, two_b.amounts.value)
+
+
+def _which_hsn(invoice: SheetInvoice, two_b: TwoBInvoice) -> Mark | None:
+    """Each entry is the whole bill, so only one of their HSNs can be right."""
+    categories = {row.hsn: row.category for row in reversed(invoice.rows)}
+    hsns = list(dict.fromkeys(row.hsn for row in invoice.rows))
+    options = tuple(Option(hsn, categories[hsn]) for hsn in hsns if not check_hsn(hsn))
+    if len(hsns) < 2 or not options:
+        return None
+    *others, last = [hsn or "no HSN" for hsn in hsns]
+    why = (
+        f"The register has invoice {two_b.document.number} from this supplier "
+        f"{_times(invoice, two_b)} times, with different HSNs: {', '.join(others)} and {last}. "
+        f"Each is {write_amount(two_b.amounts.value)}, the same as 2B, so {MAY_BE_REPEATED}."
+    )
+    line = "Check the bill, and pick the HSN on it"
+    return Mark(MORE_THAN_ONCE, line, "hsn", why, options=options, pick=Choice.KEEP_HSN)
 
 
 def _difference(invoice: SheetInvoice, two_b: TwoBInvoice, *, only_row: bool) -> list[Mark]:
@@ -243,6 +270,17 @@ def _notes(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
         )
         line = f"If they're two different bills, click {Choice.REMOVE_MATCH}. If not, do nothing"
         notes.append(Mark("Close match", line, "hsn", why, choices=(Choice.REMOVE_MATCH,)))
+    if invoice.totals == Totals.REPEAT_REMOVED:
+        times = _times(invoice, two_b)
+        why = (
+            f"The register has invoice {two_b.document.number} from this supplier {times} times, "
+            "with the same items each time. They add up to "
+            f"{write_amount(invoice.register_value)}, and 2B has "
+            f"{write_amount(two_b.amounts.value)}, so the tool used it once."
+        )
+        extra = "entry" if times == 2 else "entries"
+        line = f"Nothing to do here. Remove the extra {extra} from your books"
+        notes.append(Mark("Repeat removed", line, "value", why))
     if len(invoice.old_rates) > 1 and (used := _rate_used(invoice)):
         rates = [f"{write_rate(Decimal(r))}%" if r else "no rate" for r in invoice.old_rates]
         why = (

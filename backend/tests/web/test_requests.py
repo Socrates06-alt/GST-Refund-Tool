@@ -24,6 +24,15 @@ def claim(browser):
     return claim
 
 
+def test_removing_a_client(browser, claim):
+    client = claim.split("/claims")[0]
+    browser.ask("DELETE", client, 204)
+    assert browser.ask("GET", "/clients") == []
+    assert browser.errors("GET", f"{claim}/files", 404)[0][0] == "Not found"
+    browser.errors("DELETE", client, 404)
+    assert list(browser.store.folder.iterdir()) == []
+
+
 # --- Errors -------------------------------------------------------------------------------
 
 

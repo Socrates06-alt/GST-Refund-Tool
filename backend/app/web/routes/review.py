@@ -45,6 +45,7 @@ class MarkShape(BaseModel):
     field: str = ""
     choices: list[Choice] = []
     options: list[OptionShape] = []
+    pick: Choice | None = None  # what picking an option does. Otherwise it's typed in the cell
 
 
 class RowShape(BaseModel):
@@ -122,6 +123,7 @@ class LeaveOut(Seen):
 
 class Picked(Seen):
     choice: Choice
+    option: str = ""  # the one picked, if the choice has several
 
 
 class Undo(BaseModel):
@@ -286,7 +288,9 @@ def leave_out(box: Box, claim_id: int, invoice_id: int, invoice: LeaveOut) -> Ch
 @router.post("/invoices/{invoice_id}/choice")
 def choose(box: Box, claim_id: int, invoice_id: int, picked: Picked) -> ChangedShape:
     with box() as (session, client):
-        changed = actions.choose(session, client, claim_id, invoice_id, picked.seen, picked.choice)
+        changed = actions.choose(
+            session, client, claim_id, invoice_id, picked.seen, picked.choice, picked.option
+        )
         return _changed(session, client, claim_id, changed)
 
 

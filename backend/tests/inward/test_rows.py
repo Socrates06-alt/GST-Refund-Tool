@@ -60,10 +60,64 @@ def test_cgst_and_sgst_in_2b_but_igst_in_the_register():
     ]
 
 
+PARTS = item(value=30000), item(value=20000, hsn="6402", rate=18)
+
+
+@pytest.mark.parametrize("times", [2, 3, 4])
+def test_a_bill_entered_again_is_used_once(times):
+    one = fill(invoice(), *[item(item=f"Sole {n}") for n in range(times)])
+    assert one.totals is Totals.REPEAT_REMOVED
+    assert short(one) == [("640620", 18, 50000, 9000)]
+    assert one.register_value == 50000 * times
+    several = fill(invoice(), *(PARTS * times))
+    assert several.totals is Totals.REPEAT_REMOVED
+    assert short(several) == [("640620", 18, 30000, 5400), ("6402", 18, 20000, 3600)]
+
+
+def test_real_lines_that_are_the_same_are_added():
+    """2B's total tells them from a bill entered again."""
+    half = item(value=25000)
+    assert fill(invoice(), half, half).totals is Totals.AGREE
+    twice = fill(invoice(), half, half, half, half)
+    assert twice.totals is Totals.REPEAT_REMOVED
+    for filled in (fill(invoice(), half, half), twice):
+        assert short(filled) == [("640620", 18, 50000, 9000)]
+
+
+def test_two_hsns_with_the_same_amount():
+    """Both are on the bill, so both stay, even if the whole bill is entered again."""
+    both = item(value=25000), item(value=25000, hsn="6402")
+    for filled in (fill(invoice(), *both), fill(invoice(), *both, *both)):
+        assert short(filled) == [("640620", 18, 25000, 4500), ("6402", 18, 25000, 4500)]
+
+
+@pytest.mark.parametrize(
+    ("items", "totals"),
+    [
+        ([item(), item(hsn="6402")], Totals.OTHER_HSN),
+        ([item(), item(), item(hsn="6402")], Totals.OTHER_HSN),
+        ([item(), item(hsn="BOX")], Totals.OTHER_HSN),
+        ([item(hsn="BOX"), item(hsn="")], Totals.REPEAT_REMOVED),  # neither has an HSN
+        ([item(value=100000)], Totals.MANY_TIMES),
+        ([item(value=150000)], Totals.MANY_TIMES),
+        ([item(value=45000), PARTS[1], item(value=15000), PARTS[1]], Totals.MANY_TIMES),
+        ([item(value=20000), item(value=30000), item(hsn="6402")], Totals.MANY_TIMES),
+        ([item(value=120000)], Totals.DIFFERENT),  # 2.4 times
+        ([item(tax=9000), item(tax=9000), item(tax=0)], Totals.DIFFERENT),  # the tax only twice
+        ([item(value=100002)], Totals.DIFFERENT),
+        ([item(value=100001, tax=18000)], Totals.MANY_TIMES),  # within ₹1
+    ],
+)
+def test_some_times_2b(items, totals):
+    assert fill(invoice(), *items).totals is totals
+
+
 def test_use_2b():
+    thirds = fill(invoice(), item(value=90000), item(value=60000, hsn="6402"), use_2b=True)
+    assert short(thirds) == [("640620", 18, 30000, 5400), ("6402", 18, 20000, 3600)]
     items = item(value=40000), item(value=60000, hsn="6402")
     asked = fill(invoice(), *items)
-    assert asked.totals is Totals.DOUBLE
+    assert asked.totals is Totals.MANY_TIMES
     assert [row.value for row in rows(asked)] == [40000, 60000]
     answered = fill(invoice(), *items, use_2b=True)
     assert short(answered) == [("640620", 18, 20000, 3600), ("6402", 18, 30000, 5400)]

@@ -23,7 +23,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 1. **Each error appears only on the screen where it's fixed.** File errors never reach the review.
 2. **2B is the base.** Only invoices in 2B go into 1A. Nothing outside 2B can be added, even by hand.
 3. **One set of rules, used twice:** first to fill the rows, then to check them.
-4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A [grey note](#status-column) shows a close match, 2B's rate used, or a change from 2B.
+4. **Nothing is hidden.** Whatever the tool can't fill is an error in the review. A [grey note](#status-column) shows a close match, a repeat removed, 2B's rate used, or a change from 2B.
 5. **Every error stops the client from going ahead** until it's corrected. A **note** (grey) is only information and doesn't stop anything.
 6. **Every cell can be edited, and rows can be added,** in the review, the master and the 17(5) list. Whatever is typed is checked by the same rules.
 7. **Every error is short and clear:** a name of a few words, then one plain line saying what's wrong or what to do. It gives the actual figure where that helps. This applies on every screen.
@@ -32,7 +32,9 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 
 ## Screen 1: Clients
 
-Add any number of clients, by GST name, GSTIN and how they file returns (monthly or quarterly).
+The list shows each client with their latest claim and its status, and can be searched by name or GSTIN. Add any number of clients, by GST name, GSTIN and how they file returns (monthly or quarterly).
+
+**Removing a client:** the bin beside each one asks once, then removes the client with all their claims (exported and filed ones too), files, master and 17(5) list. It can't be undone.
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -40,8 +42,8 @@ Add any number of clients, by GST name, GSTIN and how they file returns (monthly
 | 2 | GSTIN missing | Blank | Types it |
 | 3 | GSTIN invalid | Wrong format | Corrects it |
 | 4 | GSTIN mistyped | Check digit doesn't match | Corrects it |
-| 5 | Client already added | Same GSTIN is in the list | Opens the existing client |
-| 6 | Not a monthly filer | Client files quarterly | Can't be added for now |
+| 5 | Already added | Same GSTIN is in the list | Opens the existing client |
+| 6 | Can't be added yet | Client files quarterly | Can't be added for now |
 
 ---
 
@@ -56,6 +58,7 @@ Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 - New suppliers, HSNs and categories entered in the review are added here, once they pass the recheck.
 - Rows with an error aren't used until they're corrected. The other rows are used.
 - The same row repeated is kept once.
+- Rows with an error come first. A row stays in its place while it's being corrected, and a new row comes at the top.
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -220,7 +223,7 @@ The tool does all of this by itself, without stopping.
 - If no register was uploaded, every invoice uses 2B and the master.
 
 ### 4. Compare the totals
-The items' taxable value and taxes must add up to 2B. Differences up to ₹1 are ignored.
+The items' taxable value and tax amounts must add up to 2B. Differences up to ₹1 are ignored.
 
 **If only the tax differs, use 2B's rate.** This applies when:
 1. The invoice is in the register.
@@ -233,9 +236,19 @@ If the tax is right but booked under the wrong head (IGST instead of CGST and SG
 
 The client does nothing. If the register shows different rates for the items, the rows get the grey note "2B's rate used", so the bill can be checked. Every changed rate is also listed in the export summary.
 
-**If the register is exactly double 2B,** the review asks "Entered twice?"
+**If the register is 2, 3 or more times 2B,** the invoice may be entered more than once. The taxable value and every tax amount must be the same number of times 2B's, within ₹1. Then the tool looks at the register's lines:
 
-**Any other difference** goes to the review as "Items don't add up to 2B".
+| # | The lines | Example, where 2B has 50,000 | Then |
+|---|---|---|---|
+| 1 | Every line is repeated exactly, that many times | 30,000 + 20,000, and again 30,000 + 20,000 | The tool uses them once. The client does nothing. The row gets the grey note "Repeat removed", and it's in the export summary |
+| 2 | Each line is the whole bill, but their HSNs differ | 6401 with 50,000 and 6402 with 50,000 | The review asks "Entered more than once?", and the client picks the HSN on the bill. 1A gets one row, with 2B's amounts |
+| 3 | Anything else | One line of 1,00,000 | The review asks "Entered more than once?". With **Yes, use 2B's amounts**, each row gets its share: half if it's 2 times, a third if it's 3 times |
+
+- **A line is repeated** if its HSN, tax rate, taxable value, and IGST, CGST and SGST amounts are the same as another's. The voucher number and the item's name don't matter, and an HSN such as "BOX" counts as blank. If even one line isn't repeated, nothing is removed.
+- If the lines already add up to 2B, none is removed, even if two are the same: both are on the bill.
+- The repeat is removed only from 1A. The note asks the client to remove it from their books.
+
+**Any other difference** goes to the review as "Doesn't add up to 2B", such as 2.4 times, or a value of 3 times with a tax of 2 times. An invoice never has both errors.
 
 ### 5. HSN, rate and category
 
@@ -320,7 +333,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 |---|---|
 | **All** | Every error, Ready, every note, and Left out |
 | **Errors** | Only errors |
-| **Ready** | Ready, Close match, 2B's rate used and Changed from 2B |
+| **Ready** | Ready, Close match, Repeat removed, 2B's rate used and Changed from 2B |
 
 - A row is found by any of its errors, not only the first one in Status.
 - All unusual rates are one line, "Unusual rate".
@@ -339,7 +352,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
 - Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are small buttons just below it. **Remove this row** and **Leave out invoice** are side by side at the bottom, below a line. The second one says how many rows go, such as "Leave out invoice (all 3 rows)".
-- "Choose the HSN" has a button for each HSN the master has for that supplier, with its category. One click fills it.
+- "Choose the HSN" has a button for each HSN the master has for that supplier, with its category. One click fills it. "Entered more than once?" has one for each HSN in the register, if they differ.
 - Every wrong cell is coloured, so all of them are seen without opening the list.
 - The row stays red until its last error is cleared.
 - An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it. If the rate is blank or unusual, the tax isn't checked against it yet. If the invoice isn't in 2B, nothing else is shown.
@@ -349,6 +362,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 | Note | Shows | Client can |
 |---|---|---|
 | **Close match** | The invoice number in 2B and in the register | Change the HSN/SAC, rate or category, or remove the match. The invoice then counts as not in the register |
+| **Repeat removed** | How many times the invoice is in the register, and both totals | Do nothing here. The extra entry is to be removed from their books |
 | **2B's rate used** | The tax and rates in the register, and in 2B | Type another rate, or [add rows](#editing-and-adding-rows) for the other items |
 | **Changed from 2B** | 2B's own value, and the new one | Put 2B's details back |
 
@@ -441,12 +455,12 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 
 | Error | When | Client does |
 |---|---|---|
-| Entered twice? | Register's value and taxes are exactly double 2B's | Picks "Yes, use 2B's amounts". If not, adds rows for its other items |
-| Items don't add up to 2B | Value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, uses 2B's amounts if there's only one row, or leaves the invoice out |
+| Entered more than once? | The register is [2, 3 or more times 2B](#4-compare-the-totals), and the lines aren't repeated exactly | Picks the HSN on the bill, if the HSNs differ. Otherwise picks "Yes, use 2B's amounts". If it wasn't entered again, corrects the rows |
+| Doesn't add up to 2B | The register's value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, uses 2B's amounts if there's only one row, or leaves the invoice out |
 | Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, or uses 2B's amounts |
 | Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B. A new row is refused, so only an earlier draft can have it | Corrects them, or removes the row |
 | Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. Also when it's in another claim of this client and wasn't left out there. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
-| Shared note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
+| Same note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
 | Duplicate row | Rows of one invoice still have the same HSN, rate and category after merging. Shouldn't happen; checked for safety | Corrects or removes one |
 
 An error between two invoices shows on **both**, with the row it clashes with.
@@ -498,7 +512,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | Eligible ITC missing | Eligible for ITC is Partially, so only some of the tax of 9,000.00 can be claimed. The tool can't tell how much. | Type the amount that can be claimed |
 | Eligible ITC too high | This cell has 9,000.01, but the tax on this row is only 9,000.00. Or: Eligible for ITC is No, so nothing can be claimed. This cell has 0.01. | Type 9,000.00 or less. Or: Type 0 |
 | 2B period invalid | 1A needs the month of the 2B this invoice came in. This cell is blank, or isn't a month. | Type it as mm-yyyy, such as 03-2025 |
-| Entered twice? | The register's entries for invoice A/1 from this supplier add up to 1,00,000.00. That's double 2B's 50,000.00, so the invoice may be entered twice. | Check the bill. If it was entered twice, click Yes, use 2B's amounts. If not, correct the rows |
+| Entered more than once? | The register has invoice A/1 from this supplier 2 times, with different HSNs: 640620 and 6402. Each is 50,000.00, the same as 2B, so the invoice may be entered more than once. Or: The register's entries for invoice A/1 from this supplier add up to 1,00,000.00. That's 2 times 2B's 50,000.00, so the invoice may be entered more than once. | Check the bill, and pick the HSN on it. Or: Check the bill. If it was entered more than once, click Yes, use 2B's amounts. If not, correct the rows |
 | Doesn't add up to 2B | The rows of this invoice add up to a value of 50,000.00 and tax of 9,000.00. 2B has a value of 50,200.00 and tax of 9,036.00. So the value is 200.00 less and the tax is 36.00 less. Or: The register has a value of 30,000.00 and tax of 5,400.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 20,000.00 less and the tax is 3,600.00 less. Or: This row has the same value and tax as 2B, but 2B has the tax as CGST and SGST. | Correct the amounts from the bill, or add the item that's missing. If this item isn't on the bill, click Remove this row. Or: 1A must match 2B. Click Use 2B's amounts, or leave the invoice out. Or: Correct it from the bill, or click Use 2B's amounts |
 | Not in 2B | Only invoices in 2B can be claimed. The 2B uploaded for this claim has none with this GSTIN and number. | Correct the GSTIN and number, or remove the row |
 | Same invoice twice | The same invoice, with this GSTIN and number, is also in row 40. It can be claimed only once. Or: The same invoice, with this GSTIN and number, is also in the February 2025 claim. It can be claimed only once. | Leave one of them out. Or: Leave this one out |
@@ -508,6 +522,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | Note | What it means | What to do |
 |---|---|---|
 | Close match | 2B has this invoice as A/1. The register has B/9 from the same supplier, with the same date and amounts, so the tool took them as the same bill. | If they're two different bills, click Remove the match. If not, do nothing |
+| Repeat removed | The register has invoice A/1 from this supplier 2 times, with the same items each time. They add up to 1,00,000.00, and 2B has 50,000.00, so the tool used it once. | Nothing to do here. Remove the extra entry from your books. Or: Nothing to do here. Remove the extra entries from your books |
 | 2B's rate used | The tax is different in the register and in 2B. The register has 6,400.00, with items at 5% and 18%. 2B has 9,000.00, which is 18% on everything. 1A must match 2B, so the tool put 18% on every item. | Check the bill. If every item is at 18%, do nothing. If not, ask the supplier to correct their GSTR-1 |
 | Changed from 2B | Date is 04-03-2025 in 2B, and was changed here to 05-03-2025. Or: No./B/E No. is A/1 in 2B, and was changed here to A/2. 1 more detail was changed too. Or: Port Code is blank in 2B, and was changed here to X. | If that's right, do nothing. If not, click Put 2B's details back |
 
@@ -579,6 +594,7 @@ Saved only **after the recheck**, when the entry has no error:
 - Invoices left out by the client
 - Rates changed to 2B's, with the old and new rate
 - Close matches, with both invoice numbers
+- Invoices entered more than once in the register and used once, with how many times
 - Values changed from 2B, with the old and new value. This includes `"` and `/` taken out of a name
 - In the register but not in 2B
 - 2B dates the register doesn't cover, if a register was uploaded

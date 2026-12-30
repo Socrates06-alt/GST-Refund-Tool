@@ -124,13 +124,13 @@ class Screen:
         self.button("Continue to review").click()
         self.title("Review March 2025", wait=30)  # filling a long 2B takes a slow computer a while
 
-    def to_review(self):
+    def to_review(self, **files):
         self.add_client()
         self.button("Master 0").click()
         self.pick_file("Upload master", "master.xlsx", MASTER)
         self.message("Master uploaded. Every row is ready")
         self.start_claim()
-        self.fill()
+        self.fill(**files)
 
     def pick(self, dropdown, option: str):
         dropdown.click()

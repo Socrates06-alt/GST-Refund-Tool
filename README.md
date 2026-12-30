@@ -4,7 +4,7 @@ Makes Statement 1A for the inverted duty refund, inward side first. The JSON can
 
 ## Start it on a Windows computer
 
-1. [Download the tool](https://github.com/Socrates06-alt/GST-Refund-Tool/archive/refs/heads/ephream/awesome-volta-sdtrsh.zip) and unzip it.
+1. [Download the tool](https://github.com/Socrates06-alt/GST-Refund-Tool/archive/refs/heads/main.zip) and unzip it.
 2. Double-click `start.bat`. If Windows warns you, click **More info**, then **Run anyway**.
 3. The first time takes a few minutes and needs the internet. Then the tool opens in the browser.
 
