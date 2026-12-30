@@ -45,6 +45,7 @@ No shadows and no colour blends.
 ## Clear without a guide
 
 - No lines that explain. Names, buttons and errors must be clear by themselves.
+- Only the tour explains the buttons, in a small box beside one button at a time, with a black outline around that button. One or two short sentences each. It never covers a pop-up or a list, and it can be skipped.
 - In a sheet, an error shows only its name, with a small info icon. Resting the mouse on it opens what the error means and what to do, and a click keeps that open. Outside a sheet, the line stays below the error.
 - Every date and month is picked from the same calendar, and a date can be typed too. Its month and its year each open a list to pick from.
 - Every box to type or pick in looks the same, the search included: white, with a grey border that turns black while it's used. Nothing is blue.
@@ -55,7 +56,7 @@ No shadows and no colour blends.
 - Every Add button opens the same pop-up, with a cross to close it. Nothing in it is wrong until Add is pressed, and then each error is below its own box.
 - In a list that opens, nothing is grey until the mouse is on it, or the arrow keys are used.
 - The three steps of a claim are always shown: Files, Review, Export.
-- Buttons say what they do in words, with the same icon each time. Only the bin, the filter and the calendar have no words. The filter and "Error columns" are black while they're on.
+- Buttons say what they do in words, with the same icon each time. Only the bin, the filter, the calendar and the ? beside a title have no words. The filter and "Error columns" are black while they're on.
 - Colour is never the only sign: an error also has its name.
 
 ## What differs from that file

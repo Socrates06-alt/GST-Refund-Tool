@@ -24,7 +24,7 @@ export function Claims({ client, path, list, tabs }) {
   const added = async () => { setAdding(false); say("Earlier claim added"); await list.again(); };
   return html`
     <div class="bar">${tabs}
-      <button type="button" class="b" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add earlier claim</button></div>
+      <button type="button" class="b" data-tip="earlier-claim" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add earlier claim</button></div>
     <main class="card long"><div class="scroll"><table class="t" style="min-width: 760px">
       <thead><tr><th scope="col">Months</th><th scope="col">Status</th><th scope="col"><span class="hidden">Actions</span></th></tr></thead>
       <tbody>
@@ -50,7 +50,7 @@ function AddEarlier({ path, onAdded, onClose }) {
 function OneClaim({ claim, client, path, send, setRemoving }) {
   const move = (to, done) => send(() => api.post(`${path}/${claim.id}/${to}`, { seen: claim.version }), done);
   const remove = () => send(() => api.remove(`${path}/${claim.id}`, claim.version), "Draft removed");
-  const button = (text, go) => html`<button type="button" class="b" onClick=${go}>${text}</button>`;
+  const button = (text, go, tip) => html`<button type="button" class="b" data-tip=${tip} onClick=${go}>${text}</button>`;
   const open = (text) => html`<a class="b" href=${places.claim(client, claim)} aria-label=${`${text} ${claim.title}`}>${text}</a>`;
   return html`
     <tr>
@@ -59,7 +59,7 @@ function OneClaim({ claim, client, path, send, setRemoving }) {
       <td><div class="group" style="justify-content: flex-end; flex-wrap: nowrap">
         ${claim.status === "Draft" && html`${open("Continue")}<${Remove} label=${`Remove ${claim.title}`}
           onClick=${({ currentTarget: anchor }) => setRemoving((now) => (now?.anchor === anchor ? null : { claim, go: remove, anchor }))} />`}
-        ${claim.status === "Exported" && html`${open("Open")}${button("Correct it", () => move("open-again", "Opened again as a draft"))}${button("Mark as filed", () => move("filed", "Marked as filed"))}`}
+        ${claim.status === "Exported" && html`${open("Open")}${button("Correct it", () => move("open-again", "Opened again as a draft"), "correct-claim")}${button("Mark as filed", () => move("filed", "Marked as filed"), "file-claim")}`}
         ${claim.status === "Filed" && html`${open("Open")}${button("Undo filed", () => move("not-filed", "Marked as exported"))}`}
       </div></td>
     </tr>`;

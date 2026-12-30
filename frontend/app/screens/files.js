@@ -129,25 +129,25 @@ function Screen({ client, about, next, screen: first }) {
   return html`
     <div class="page narrow">
       <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files">
-        ${!locked && html`<${FileButton} many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
+        ${!locked && html`<${FileButton} tip="upload-files" many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
       <//>
       <main class="stack">
         <section class="months" aria-label="Months">
-          <div class="group"><${MonthRange} months=${shown} error=${monthsError} disabled=${busy} onPick=${pickMonth} /></div>
+          <div class="group" data-tip="months"><${MonthRange} months=${shown} error=${monthsError} disabled=${busy} onPick=${pickMonth} /></div>
           <${ErrorLine} error=${monthsError} />
         </section>
         <section class=${`card padded${over ? " over" : ""}`} aria-label="Files">
           <${List} files=${screen?.files ?? []} months=${wanted} working=${working} busy=${busy} stopped=${stopped} upload=${upload} remove=${remove} />
           ${screen && html`
             <div class="ticks">
-              <${Tick} id="final_2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
-              <${Tick} id="register_is_for_client" tick=${screen.register_is_for_client} text=${`This register is for ${about.name}`} onTick=${tick} disabled=${busy} />
+              <${Tick} id="final_2b" tip="final-2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
+              <${Tick} id="register_is_for_client" tip="own-register" tick=${screen.register_is_for_client} text=${`This register is for ${about.name}`} onTick=${tick} disabled=${busy} />
             </div>`}
         </section>
         ${months.length > 0 && html`<${ClaimBy} months=${months} disabled=${busy} onChange=${changeDue} />`}
       </main>
       <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${filling || (working.length ? "Reading the files" : "")}</span>
-        <button type="button" class="b dark" disabled=${busy || !screen?.ready} onClick=${goOn}>Continue to review<${Icon} name="next" /></button></div>
+        <button type="button" class="b dark" data-tip="to-review" disabled=${busy || !screen?.ready} onClick=${goOn}>Continue to review<${Icon} name="next" /></button></div>
     </div>`;
 }
 
@@ -197,8 +197,8 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
 const Working = ({ name, step }) => html`
   <div class="file" role="status"><div><strong>${name}</strong><div class="line">${step}…</div></div></div>`;
 
-const Tick = ({ id, tick, text, onTick, disabled }) => tick.shown && html`
-  <label class="tick" for=${id}><input id=${id} type="checkbox" checked=${tick.ticked} disabled=${disabled} onChange=${(event) => onTick(id, event.target.checked)} />${text}</label>`;
+const Tick = ({ id, tip, tick, text, onTick, disabled }) => tick.shown && html`
+  <label class="tick" data-tip=${tip} for=${id}><input id=${id} type="checkbox" checked=${tick.ticked} disabled=${disabled} onChange=${(event) => onTick(id, event.target.checked)} />${text}</label>`;
 
 /** The last day to claim. The due dates open only if one was extended, or if the time is over. */
 function ClaimBy({ months, disabled, onChange }) {
@@ -210,7 +210,7 @@ function ClaimBy({ months, disabled, onChange }) {
     <section aria-label="Time limit">
       <div class="bar">
         <strong>${first && !wrong ? `Claim by ${writeDate(first)}` : "Time limit"}</strong>
-        ${!opened && html`<button type="button" class="b" disabled=${disabled} onClick=${() => setOpened(true)}>Change due date</button>`}
+        ${!opened && html`<button type="button" class="b" data-tip="due-date" disabled=${disabled} onClick=${() => setOpened(true)}>Change due date</button>`}
       </div>
       ${opened && months.map(({ month, due_date: due, error }) => html`
         <div key=${month} class="due">

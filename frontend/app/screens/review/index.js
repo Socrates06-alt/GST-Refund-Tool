@@ -135,23 +135,23 @@ function SheetScreen({ client, path, about, claim, columns }) {
   return html`
     <div class="page full">
       <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}>
-        <button type="button" class="b" disabled=${checking} onClick=${recheck}><${Icon} name="recheck" />${checking ? "Rechecking" : "Recheck"}</button>
-        <button type="button" class="b" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>
+        <button type="button" class="b" data-tip="recheck" disabled=${checking} onClick=${recheck}><${Icon} name="recheck" />${checking ? "Rechecking" : "Recheck"}</button>
+        <button type="button" class="b" data-tip="undo" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>
         ${errors
-          ? html`<button type="button" class="b" disabled>Export<${Icon} name="next" /></button>`
-          : html`<a class="b dark" href=${places.export(client, claim.id)}>Export<${Icon} name="next" /></a>`}
+          ? html`<button type="button" class="b" data-tip="export" disabled>Export<${Icon} name="next" /></button>`
+          : html`<a class="b dark" data-tip="export" href=${places.export(client, claim.id)}>Export<${Icon} name="next" /></a>`}
       <//>
       <div class="bar">
         <div class="group">
-          <${Tabs} label="Show rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
-          <${Filter} label="Filter by status" every=${EVERY[sheet.only]} picked=${sheet.picked} onPick=${pickStatuses}
+          <${Tabs} label="Show rows" tip="show-rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
+          <${Filter} label="Filter by status" tip="filter" every=${EVERY[sheet.only]} picked=${sheet.picked} onPick=${pickStatuses}
             options=${sheet.statuses[sheet.only].map(({ name, kind, count: rows }) => ({ name, dot: KIND_DOTS[kind], count: rows }))} />
-          ${sheet.only === "Errors" && html`<button type="button" class=${`b${onlyWrong ? " dark" : ""}`} aria-pressed=${onlyWrong} disabled=${!errors}
+          ${sheet.only === "Errors" && html`<button type="button" data-tip="error-columns" class=${`b${onlyWrong ? " dark" : ""}`} aria-pressed=${onlyWrong} disabled=${!errors}
             onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Error columns</button>`}
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
           <${Search} label="Search supplier, invoice or HSN" value=${search} onInput=${find} />
-          <button type="button" class="b" onClick=${() => startAdding(current)}><${Icon} name="plus" />Add row</button>
+          <button type="button" class="b" data-tip="add-row" onClick=${() => startAdding(current)}><${Icon} name="plus" />Add row</button>
         </div>
       </div>
       <main class="card long" aria-label="1A inward rows">
@@ -185,7 +185,7 @@ function Row({ row, columns, short, on, start, hover, onPick, onType, onOpen }) 
   return html`
     <tr class=${`${on ? "on" : ""} ${row.left_out ? "out" : ""}`} onClick=${() => onPick(id)} onFocusIn=${() => onPick(id)}>
       <td>${row.serial}</td>
-      <td><button type="button" class=${`pill ${colour}`} aria-haspopup="true" aria-label=${`Status ${who}, ${status}${extra}`}
+      <td><button type="button" data-tip="status" class=${`pill ${colour}`} aria-haspopup="true" aria-label=${`Status ${who}, ${status}${extra}`}
         data-row=${id} onPointerMove=${explains ? hover.over : null} onPointerLeave=${explains ? hover.leave : null}
         onClick=${(event) => onOpen({ id, pill: event.currentTarget })}>
         <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Icon} name=${explains ? "info" : "down"} size="14" /></button></td>

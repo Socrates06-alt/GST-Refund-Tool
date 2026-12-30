@@ -7,6 +7,7 @@ import { Clients } from "./screens/clients.js";
 import { Export } from "./screens/export.js";
 import { Files } from "./screens/files.js";
 import { Review } from "./screens/review/index.js";
+import { Tour } from "./tour.js";
 
 const CLAIM_SCREENS = { files: Files, review: Review, export: Export };
 
@@ -27,7 +28,7 @@ class App extends Component {
   }
 
   render(_, { problem }) {
-    return html`${problem ? html`<${NoScreen} problem=${problem} />` : html`<${Screen} />`}<${Message} />`;
+    return html`${problem ? html`<${NoScreen} problem=${problem} />` : html`<${Screen} />`}<${Tour} /><${Message} />`;
   }
 }
 

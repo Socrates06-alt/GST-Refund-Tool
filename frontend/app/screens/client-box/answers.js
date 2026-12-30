@@ -15,7 +15,7 @@ export function Answers({ path, list, tabs }) {
   const rows = list.value;
   const done = async (text) => { setAdding(false); say(text); await list.again(); };
   return html`
-    <div class="bar">${tabs}<button type="button" class="b" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add row</button></div>
+    <div class="bar">${tabs}<button type="button" class="b" data-tip="add-answer" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add row</button></div>
     <main class="card long"><div class="scroll"><table class="t" style="min-width: 1000px">
       <thead><tr><th scope="col">Status</th>${COLUMNS.map(({ label }) => html`<th scope="col">${label}</th>`)}<th scope="col">First found in</th><th scope="col"><span class="hidden">Remove</span></th></tr></thead>
       <tbody>

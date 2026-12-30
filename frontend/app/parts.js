@@ -5,6 +5,7 @@ import { Icon } from "./icon.js";
 import { html, useEffect, useLayoutEffect, useRef, useState } from "./lib.js";
 import { places } from "./places.js";
 import { Pop, useHover } from "./pop.js";
+import { showTour } from "./tour.js";
 import { monthName, readDate, readMonth, today, writeDate } from "./write.js";
 
 export { Icon, Pop };
@@ -57,7 +58,6 @@ export function useLoaded(load, needs) {
   return { ...state, set: (value) => setState({ value }), again };
 }
 
-/** Shown in place of a screen that couldn't be loaded. */
 /** On or off, remembered on this computer. Gives it, one to change it for now, and one to keep the change. */
 export function useKept(name) {
   const [on, setOn] = useState(() => {
@@ -70,6 +70,7 @@ export function useKept(name) {
   return [on, setOn, keep];
 }
 
+/** Shown in place of a screen that couldn't be loaded. */
 export function NoScreen({ problem }) {
   const { name, line } = problem.errors?.[0] ?? { name: "Something went wrong", line: "Refresh the page and try again" };
   return html`
@@ -105,7 +106,8 @@ export function Top({ title, path = [], here, step, links, children }) {
         ${step && html`<${Steps} now=${step} links=${links} />`}
       </div>`}
       <div class="bar">
-        <h1>${title}</h1>
+        <div class="title"><h1>${title}</h1>
+          <button type="button" class="x help" aria-label="What each button does" title="What each button does" onClick=${showTour}><${Icon} name="help" /></button></div>
         ${children && html`<div class="group">${children}</div>`}
       </div>
     </header>`;
@@ -153,25 +155,25 @@ export function Status({ errors = [], text }) {
 export const explained = ({ name, why, line }) => ({ text: name, sub: why, then: line });
 
 /** A bin. `label` says what it removes. */
-export const Remove = ({ label, onClick, disabled }) => html`
-  <button type="button" class="x" aria-label=${label} title=${label} onClick=${onClick} disabled=${disabled}><${Icon} name="bin" /></button>`;
+export const Remove = ({ label, tip, onClick, disabled }) => html`
+  <button type="button" class="x" data-tip=${tip} aria-label=${label} title=${label} onClick=${onClick} disabled=${disabled}><${Icon} name="bin" /></button>`;
 
 export const Search = ({ label, value, onInput }) => html`
   <div class="search"><${Icon} name="search" />
     <input type="search" aria-label=${label} placeholder=${label} value=${value} onInput=${(event) => onInput(event.target.value)} />
   </div>`;
 
-/** Buttons of which one is picked. Each tab: { name, count, dot }. */
-export const Tabs = ({ label, tabs, picked, onPick }) => html`
-  <div class="tabs" role="group" aria-label=${label}>
-    ${tabs.map(({ name, count, dot }) => html`
-      <button type="button" aria-pressed=${name === picked} onClick=${() => onPick(name)}>
+/** Buttons of which one is picked. Each tab: { name, count, dot, tip }. `tip` is for the tour. */
+export const Tabs = ({ label, tip, tabs, picked, onPick }) => html`
+  <div class="tabs" role="group" aria-label=${label} data-tip=${tip}>
+    ${tabs.map(({ name, count, dot, tip: ofTab }) => html`
+      <button type="button" data-tip=${ofTab} aria-pressed=${name === picked} onClick=${() => onPick(name)}>
         ${dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}${name} <span class="count">${count}</span>
       </button>`)}
   </div>`;
 
 /** A button that opens the computer's own file picker. `label` is its full name, if `children` is short. */
-export function FileButton({ label, many = false, onFiles, disabled, children }) {
+export function FileButton({ label, tip, many = false, onFiles, disabled, children }) {
   const input = useRef();
   const picked = () => {
     const files = [...input.current.files];
@@ -180,7 +182,7 @@ export function FileButton({ label, many = false, onFiles, disabled, children })
   };
   return html`
     <input ref=${input} type="file" accept=".xlsx,.xls,.xlsm" multiple=${many} hidden onChange=${picked} />
-    <button type="button" class="b" aria-label=${label} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
+    <button type="button" class="b" data-tip=${tip} aria-label=${label} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
 }
 
 /** Takes files dropped anywhere, as the browser would open them instead. Gives whether some are held over the page. */
@@ -225,13 +227,13 @@ export function Select({ id, label, value, options, bad, shown, width, disabled,
  * An icon that opens a list to tick several of. It's black while something is ticked. Each option:
  * { name, dot, count }. `every` is the line that clears them. `onPick` gets the names ticked.
  */
-export function Filter({ label, every, options, picked, onPick }) {
+export function Filter({ label, tip, every, options, picked, onPick }) {
   const button = useRef();
   const [open, setOpen] = useState(false);
   const text = picked.join(", ") || every;
   const tick = (name) => onPick(picked.includes(name) ? picked.filter((one) => one !== name) : [...picked, name]);
   return html`
-    <button type="button" ref=${button} class=${`b only-icon${picked.length ? " dark" : ""}`} aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} title=${text}
+    <button type="button" ref=${button} data-tip=${tip} class=${`b only-icon${picked.length ? " dark" : ""}`} aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} title=${text}
       disabled=${!options.length} onClick=${() => setOpen(!open)}><${Icon} name="filter" /><span class="hidden">${text}</span></button>
     ${open && html`<${Pop} anchor=${button.current} choices="several" onClose=${() => setOpen(false)}
       items=${[{ text: every, picked: !picked.length, go: () => onPick([]) },

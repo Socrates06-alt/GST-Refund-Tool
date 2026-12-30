@@ -8,7 +8,6 @@ import { places } from "../places.js";
 const COLUMNS = [
   { name: "name", label: "GST name" },
   { name: "gstin", label: "GSTIN" },
-  { name: "filing", label: "Files returns", options: ["Monthly", "Quarterly"] },
 ];
 
 export function Clients() {
@@ -39,7 +38,7 @@ export function Clients() {
     <div class="page">
       <${Top} title="Clients">
         <${Search} label="Search name or GSTIN" value=${search} onInput=${setSearch} />
-        <button type="button" class="b dark" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add client</button>
+        <button type="button" class="b dark" data-tip="add-client" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add client</button>
       <//>
       ${adding && html`<${AddClient} onAdded=${added} onClose=${() => setAdding(false)} />`}
       <main class="card">
@@ -62,14 +61,14 @@ const Table = ({ clients, onRemove }) => html`
       <tr key=${id}>
         <th scope="row">${name}</th><td>${gstin}</td><td>${claim?.title ?? "None"}</td>
         <td><${Status} text=${claim?.status ?? "No claim yet"} /></td>
-        <td><div class="group" style="justify-content: flex-end; flex-wrap: nowrap"><a class="b" href=${places.client(id)} aria-label=${`Open ${name}`}>Open</a>
-          <${Remove} label=${`Remove ${name}`} onClick=${({ currentTarget }) => onRemove(client, currentTarget)} /></div></td>
+        <td><div class="group" style="justify-content: flex-end; flex-wrap: nowrap"><a class="b" data-tip="open-client" href=${places.client(id)} aria-label=${`Open ${name}`}>Open</a>
+          <${Remove} tip="remove-client" label=${`Remove ${name}`} onClick=${({ currentTarget }) => onRemove(client, currentTarget)} /></div></td>
       </tr>`;
     })}</tbody>
   </table></div>`;
 
 function AddClient({ onAdded, onClose }) {
-  const { typed, type, now } = useTyped({ filing: "Monthly" });
+  const { typed, type, now } = useTyped({});
   return html`
     <${AddBox} title="Add client" names=${COLUMNS.map((one) => one.name)} onClose=${onClose} onAdd=${async () => onAdded(await api.post("/clients", now()))}>
       ${(problem) => html`<${Fields} columns=${COLUMNS} values=${typed} problem=${problem} onType=${type} />`}<//>`;

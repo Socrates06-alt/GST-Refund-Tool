@@ -310,7 +310,7 @@ You see the result after each stage, before the next one starts.
 **Rules:** [Screen 1](tool_order.md#screen-1-clients), [Screen 2](tool_order.md#screen-2-client-box), [Screen 3](tool_order.md#screen-3-new-claim), [setup_rules.md, Common rules](setup_rules.md#1-common-rules)
 
 **Do**
-1. **Clients:** add, list, and remove with everything kept for them, with their 6 errors.
+1. **Clients:** add, list, and remove with everything kept for them, with their 5 errors. The backend also refuses a quarterly client, which the screen doesn't offer yet.
 2. **Master:** add, change and remove rows, with the same checks as an upload.
 3. **17(5) list:** add, change and remove rows, with its 3 errors.
 4. **Claims:** list with status, mark as filed or undo it, and add earlier claims, with their 2 errors.
@@ -567,6 +567,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 
 | Screen | It can ask the backend to |
 |---|---|
+| All | A tour of the buttons for a new user, which can be skipped and shown again |
 | Clients | List, search, add, remove |
 | Client box | Show and change the master, 17(5) list and claims. Upload a master |
 | New claim | Start a claim. Pick its months. Add, replace, remove and tick files. Show its months, and change a due date. Say what's left. Fill 1A |

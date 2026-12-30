@@ -69,7 +69,7 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
         <div class="group">${done
           ? html`<button type="button" class="b" onClick=${() => download(files)}><${Icon} name="download" />Download again</button><a class="b dark" href=${places.client(client)}>Done</a>`
           : html`<a class="b" href=${places.review(client, claim.id)}><${Icon} name="back" />Back to review</a>
-            <button type="button" class="b dark" disabled=${!summary || Boolean(step)} onClick=${create}><${Icon} name="download" />Create JSON</button>`}</div>
+            <button type="button" class="b dark" data-tip="create-json" disabled=${!summary || Boolean(step)} onClick=${create}><${Icon} name="download" />Create JSON</button>`}</div>
       </div>
     </div>`;
 }
@@ -94,7 +94,7 @@ function Totals({ summary }) {
           ${differs(changed) && line("Changed from 2B", null, changed)}
         </tbody>
       </table></div>
-      <div class="settled"><${Icon} name="tick" />${same ? "Equals 2B" : "Equals 2B, with what was left out and changed"}. Total tax ${writeAmount(net.total_tax)}, eligible ITC ${writeAmount(summary.eligible_itc)}</div>
+      <div class="settled" data-tip="totals"><${Icon} name="tick" />${same ? "Equals 2B" : "Equals 2B, with what was left out and changed"}. Total tax ${writeAmount(net.total_tax)}, eligible ITC ${writeAmount(summary.eligible_itc)}</div>
     </section>`;
 }
 
@@ -104,7 +104,7 @@ function GoodToKnow({ summary }) {
   if (!found.length) return null;
   return html`
     <section class="card" aria-label="Good to know" style="padding: 24px 16px 16px">
-      <h2 style="margin: 0 16px 8px">Good to know</h2>
+      <h2 data-tip="good-to-know" style="width: max-content; margin: 0 16px 8px">Good to know</h2>
       ${found.map(({ title, number, lines }) => html`
         <div class="fold" key=${title}>
           <button type="button" aria-expanded=${open === title} onClick=${() => setOpen(open === title ? null : title)}><span>${title}</span><span>${number}<${Icon} name="down" size="14" /></span></button>
@@ -119,7 +119,7 @@ function Reversals({ typed, refused, onType, disabled }) {
     <section class="card padded">
       <div class="bar" style="margin-bottom: 16px">
         <h2>Reversals in GSTR-3B</h2>
-        <button type="button" class="b" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>
+        <button type="button" class="b" data-tip="reversals" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>
       </div>
       <div class="scroll"><div class="reversals">
         <span />${Object.values(REVERSAL_HEADS).map((head) => html`<span class="line right" style="padding-right: 17px">${head}</span>`)}

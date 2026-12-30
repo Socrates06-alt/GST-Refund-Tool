@@ -22,13 +22,13 @@ export function ClientBox({ client }) {
   if (problem) return html`<${NoScreen} problem=${problem} />`;
   if (!about.value || Object.values(lists).some((list) => !list.value)) return html`<div class="page" />`;
   const tabs = Object.entries(lists).map(([name, { value }]) => ({
-    name, count: value.length, dot: value.some((row) => row.errors?.length) && "red",
+    name, tip: `tab-${name.toLowerCase()}`, count: value.length, dot: value.some((row) => row.errors?.length) && "red",
   }));
   const Part = PARTS[part];
   return html`
     <div class="page full">
       <${Top} title=${about.value.name} path=${[["Clients", places.clients()]]} here=${about.value.name}>
-        <a class="b dark" href=${places.newClaim(client)}><${Icon} name="plus" />New claim</a>
+        <a class="b dark" data-tip="new-claim" href=${places.newClaim(client)}><${Icon} name="plus" />New claim</a>
       <//>
       <${Part} key=${part} client=${client} path=${path} list=${lists[part]}
         tabs=${html`<${Tabs} label="Parts" tabs=${tabs} picked=${part} onPick=${setPart} />`} />

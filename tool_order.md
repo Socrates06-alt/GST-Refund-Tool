@@ -28,11 +28,17 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 6. **Every cell can be edited, and rows can be added,** in the review, the master and the 17(5) list. Whatever is typed is checked by the same rules.
 7. **Every error is short and clear:** a name of a few words, then one plain line saying what's wrong or what to do. It gives the actual figure where that helps. This applies on every screen.
 
+**For a new user:** a small box points at one button at a time and says in one line what it does.
+- It opens on the first visit to each screen. A button that comes later is explained the first time it's there.
+- **Next** goes on, and **Skip** stops it on every screen. Clicking the button itself counts as Next.
+- The **?** beside the title shows that screen's tour again.
+- What was shown is remembered in that browser.
+
 ---
 
 ## Screen 1: Clients
 
-The list shows each client with their latest claim and its status, and can be searched by name or GSTIN. Add any number of clients, by GST name, GSTIN and how they file returns (monthly or quarterly).
+The list shows each client with their latest claim and its status, and can be searched by name or GSTIN. Add any number of clients, by GST name and GSTIN. For now it's only for clients who file monthly, so it doesn't ask how they file.
 
 **Removing a client:** the bin beside each one asks once, then removes the client with all their claims (exported and filed ones too), files, master and 17(5) list. It can't be undone.
 
@@ -43,7 +49,6 @@ The list shows each client with their latest claim and its status, and can be se
 | 3 | GSTIN invalid | Wrong format | Corrects it |
 | 4 | GSTIN mistyped | Check digit doesn't match | Corrects it |
 | 5 | Already added | Same GSTIN is in the list | Opens the existing client |
-| 6 | Can't be added yet | Client files quarterly | Can't be added for now |
 
 ---
 
@@ -620,7 +625,6 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Clients | GSTIN invalid | It must look like 32AAAAA0001A1Z5 |
 | Clients | GSTIN mistyped | Correct it from the GST certificate |
 | Clients | Already added | Open Sample Exports from the list |
-| Clients | Can't be added yet | Only clients who file monthly can be added |
 | Master | Can't read the file | Upload an Excel file without a password |
 | Master | Columns missing | The file needs HSN and Category |
 | Master | GSTIN missing | Type the supplier's GSTIN |
@@ -686,6 +690,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 ## Later
 - Outward, with the sales register.
 - 3B, reversals and the net ITC comparison.
+- Clients who file quarterly.
 
 ## Still open
 - B2B-CDNR may need Tally's credit/debit note registers.

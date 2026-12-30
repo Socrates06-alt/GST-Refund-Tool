@@ -5,6 +5,7 @@ import re
 from dataclasses import replace
 from datetime import date
 
+import pytest
 from playwright.sync_api import expect
 
 from tests.export import utility
@@ -36,6 +37,8 @@ def test_a_full_claim(screen):
 
     screen.title("Export March 2025")
     screen.sees("Equals 2B")
+    screen.button("What each button does").click()
+    screen.tours("Totals", "Good to know", "No reversals", "Create JSON")
     screen.button("Create JSON").click()
     screen.sees("Type all eight amounts, or click No reversals")
     screen.button("No reversals").click()
@@ -70,10 +73,6 @@ def test_adding_a_client(screen):
     screen.sees("Type all 15 characters")
     screen.page.get_by_label("GST name").fill("Maple Bag Makers")
     screen.page.get_by_label("GSTIN", exact=True).fill(samples.OTHER_CLIENT)
-    screen.pick(screen.page.get_by_label("Files returns"), "Quarterly")
-    screen.button("Add").click()
-    screen.sees("Only clients who file monthly can be added")
-    screen.pick(screen.page.get_by_label("Files returns"), "Monthly")
     screen.button("Add").click()
     screen.message("Maple Bag Makers added")
     screen.page.get_by_role("searchbox").fill("shoe")
@@ -933,6 +932,71 @@ def test_when_the_tool_is_closed(screen):
     screen.page.route("**/api/**", lambda route: route.abort())
     screen.link("New claim").click()
     screen.sees("Check that its window is still open, then try again")
+
+
+# --- The tour for a new user --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("new_user", [True])
+def test_the_tour(screen):
+    """Each button is explained once, on the first visit or the first time it's there."""
+    screen.tours("Add client")
+    screen.add_client()
+    screen.tours("Claims", "Master", "17(5) list", "Add earlier claim", "New claim")
+    screen.link("Clients").click()
+    screen.tours("Open", "The bin")
+    screen.page.reload()
+    screen.link("Open Sample Footwear Exports").click()
+    screen.title("Sample Footwear Exports")
+    screen.button("Master 0").click()
+    screen.tours("Upload master", "Add row")
+    screen.start_claim()
+    screen.tours("From and To", "Upload files", "Continue to review")
+    screen.pick_file("Upload files", "2b.xlsx", TWO_B)
+    screen.tours("Final 2B", "Change due date")
+    screen.page.get_by_label("This is the final 2B").check()
+    screen.button("Continue to review").click()
+    screen.title("Review March 2025", wait=30)
+    screen.tours("Status", "All, Errors, Ready", "Filter", "Add row", "Recheck", "Undo", "Export")
+    screen.button(re.compile("^Errors")).click()
+    screen.tours("Error columns")
+
+
+@pytest.mark.parametrize("new_user", [True])
+def test_skipping_the_tour(screen):
+    expect(screen.tour).to_be_visible()
+    screen.button("Add client").click()  # what it points at still works
+    expect(screen.box).to_be_visible()
+    expect(screen.tour).to_have_count(0)
+    screen.button("Close").click()
+    screen.add_client()
+    screen.tour.get_by_role("button", name="Skip").click()
+    screen.start_claim()
+    screen.page.wait_for_timeout(600)
+    expect(screen.tour).to_have_count(0)  # it's off on every screen
+    screen.page.reload()
+    screen.title("New claim")
+    screen.button("What each button does").click()
+    screen.tours("From and To", "Upload files", "Continue to review")
+
+
+def test_the_tour_points_at_buttons_that_are_there():
+    from app.config import SCREENS_FOLDER
+
+    app = SCREENS_FOLDER / "app"
+    words = (app / "tour.js").read_text("utf-8").split("const TIPS = {")[1].split("\n};")[0]
+    known = {
+        quoted or plain for quoted, plain in re.findall(r'^  (?:"([^"]+)"|(\w+)): \[', words, re.M)
+    }
+    screens = "\n".join(file.read_text("utf-8") for file in (app / "screens").rglob("*.js"))
+    used = set(re.findall(r'(?:data-tip|\btip)="([^"]+)"', screens))
+    used |= set(re.findall(r'"\), "([a-z-]+)"\)\}', screens)) | {
+        f"tab-{name}" for name in ("claims", "master", "17(5) list")
+    }
+    assert used == known
+
+
+# --- What isn't there ---------------------------------------------------------------------
 
 
 def test_an_address_that_isnt_there(screen):

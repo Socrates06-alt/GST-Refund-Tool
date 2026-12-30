@@ -58,12 +58,20 @@ def address(saved, store, monkeypatch):
 
 
 @pytest.fixture
-def screen(chromium, address):
+def new_user():
+    """Whether the tour is shown. Most tests are of someone who skipped it."""
+    return False
+
+
+@pytest.fixture
+def screen(chromium, address, new_user):
     page = chromium.new_page(viewport={"width": 1440, "height": 900})
     page.set_default_timeout(5_000)
     broken = []
     page.on("pageerror", lambda error: broken.append(str(error)))
     page.on("console", lambda said: said.type == "error" and broken.append(said.text))
+    if not new_user:
+        page.add_init_script("localStorage.setItem('tour', '{\"skipped\": true}')")
     page.goto(address)
     yield Screen(page, address)
     page.close()
@@ -109,6 +117,18 @@ class Screen:
         self.button("Add").click()
         self.link("Open Sample Footwear Exports").click()
         self.title("Sample Footwear Exports")
+
+    @property
+    def tour(self):
+        return self.page.get_by_role("region", name="Tour")
+
+    def tours(self, *titles: str):
+        """Goes through the tour, which has these and nothing else."""
+        for n, title in enumerate(titles, 1):
+            expect(self.tour.locator("strong")).to_have_text(title)
+            expect(self.tour).to_contain_text(f"{n} of {len(titles)}")
+            self.tour.get_by_role("button", name="Done" if n == len(titles) else "Next").click()
+        expect(self.tour).to_have_count(0)
 
     def start_claim(self):
         self.link("New claim").click()

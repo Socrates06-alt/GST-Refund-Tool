@@ -98,7 +98,7 @@ export function Float({ box, kind, role, label, anchor, minWidth, beside, severa
 }
 
 /** If any of it is on the screen, and not scrolled out of its sheet or under the headings. */
-function inView(anchor) {
+export function inView(anchor) {
   if (!anchor.isConnected) return false;
   const at = anchor.getBoundingClientRect();
   const sheet = anchor.closest(".scroll");

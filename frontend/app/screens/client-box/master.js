@@ -88,8 +88,8 @@ export function Master({ path, list, tabs }) {
   };
   return html`
     <div class="bar">${tabs}<div class="group">
-      <${FileButton} onFiles=${upload} disabled=${uploading}>${uploading ? "Reading the file" : "Upload master"}<//>
-      <button type="button" class="b" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add row</button>
+      <${FileButton} tip="upload-master" onFiles=${upload} disabled=${uploading}>${uploading ? "Reading the file" : "Upload master"}<//>
+      <button type="button" class="b" data-tip="add-master" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add row</button>
     </div></div>
     <main class="card long">
       <${LongTable} head=${HEAD} columns=${COLUMNS.length + 2} rows=${all.length} row=${draw} style="min-width: 1060px" />
