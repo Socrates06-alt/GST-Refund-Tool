@@ -33,7 +33,7 @@ const TIPS = {
   status: ["Status", "Red must be corrected, grey is only a note, and green is ready. Click it to see why and what to do."],
   "show-rows": ["All, Errors, Ready", "Shows every row, only those to correct, or only those that are ready."],
   filter: ["Filter", "Shows only the statuses you tick, such as HSN missing. You can tick several."],
-  "error-columns": ["Error columns", "Shows only the columns you need to correct, so there's less to scroll."],
+  "error-columns": ["Flagged", "Shows only the columns you need to correct, so there's less to scroll."],
   "add-row": ["Add row", "For an invoice in 2B that has more than one HSN or tax rate."],
   recheck: ["Recheck", "Checks every row again, after you change the master or 17(5) list."],
   undo: ["Undo", "Takes back your last change, then the one before it."],

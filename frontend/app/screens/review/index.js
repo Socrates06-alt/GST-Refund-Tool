@@ -147,7 +147,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
           <${Filter} label="Filter by status" tip="filter" every=${EVERY[sheet.only]} picked=${sheet.picked} onPick=${pickStatuses}
             options=${sheet.statuses[sheet.only].map(({ name, kind, count: rows }) => ({ name, dot: KIND_DOTS[kind], count: rows }))} />
           ${sheet.only === "Errors" && html`<button type="button" data-tip="error-columns" class=${`b${onlyWrong ? " dark" : ""}`} aria-pressed=${onlyWrong} disabled=${!errors}
-            onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Error columns</button>`}
+            onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Flagged</button>`}
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
           <${Search} label="Search supplier, invoice or HSN" value=${search} onInput=${find} />

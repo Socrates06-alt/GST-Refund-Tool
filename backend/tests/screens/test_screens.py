@@ -795,7 +795,7 @@ def test_filter_and_search(screen):
 def test_only_the_columns_to_correct(screen):
     """The whole 1A, or only what has to be corrected, whichever the client wants."""
     screen.to_review()
-    heads, short = screen.page.locator(".sheet th"), screen.button("Error columns")
+    heads, short = screen.page.locator(".sheet th"), screen.button("Flagged")
     bill = ["Sr. No.", "Status", "Name of Supplier", "No./B/E No.", "Taxable Value"]
     whole = heads.all_inner_texts()
     assert len(whole) == 22
@@ -959,7 +959,7 @@ def test_the_tour(screen):
     screen.title("Review March 2025", wait=30)
     screen.tours("Status", "All, Errors, Ready", "Filter", "Add row", "Recheck", "Undo", "Export")
     screen.button(re.compile("^Errors")).click()
-    screen.tours("Error columns")
+    screen.tours("Flagged")
 
 
 @pytest.mark.parametrize("new_user", [True])
