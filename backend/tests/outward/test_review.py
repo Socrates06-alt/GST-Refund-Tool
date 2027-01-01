@@ -69,7 +69,7 @@ def test_an_item_without_an_hsn(opened):
     review = opened(bills)
     [mark] = review.row("SF/2").errors
     assert mark["name"] == "HSN missing"
-    assert mark["why"] == "The register has no HSN for SANDAL C, in the stock group GENTS."
+    assert mark["why"] == "The register has no HSN for SANDAL C."
     assert mark["suggested"] == "640299"
     assert mark["line"] == ("Click Use 640299 if it's right. Every other GENTS item at 12% has it")
     before = review.everything()

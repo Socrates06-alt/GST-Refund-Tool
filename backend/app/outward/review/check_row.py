@@ -75,10 +75,9 @@ def missing_hsn(invoice: SheetInvoice, row: SheetRow, suggestions: Suggestions) 
 
 def _why_missing(invoice: SheetInvoice, row: SheetRow, suggestions: Suggestions) -> tuple[str, str]:
     if row.items:
-        group = f", in the stock group {' and '.join(row.groups)}" if row.groups else ""
         count = suggestions.rows_with(row.items[0])
         filled = f"It's filled on all {count} rows of this item" if count > 1 else "It's saved"
-        return f"The register has no HSN for {row.items[0]}{group}.", f"Type it. {filled}"
+        return f"The register has no HSN for {row.items[0]}.", f"Type it. {filled}"
     if invoice.is_small:
         at = f" at {write_rate(row.rate)}%" if row.rate is not None else ""
         why = f"GSTR-1 has only the total of these sales{at}, and the register has none of them."
