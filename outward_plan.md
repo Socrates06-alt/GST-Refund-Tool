@@ -580,16 +580,16 @@ So nothing is missed. Each line is ticked when it's done.
 
 ## 7. When outward is finished
 
-| # | Needed |
-|---|---|
-| 1 | The questions in section 3 are settled, except amendments |
-| 2 | Every line in section 6 is ticked |
-| 3 | Every error and note has its tests, and all of them pass |
-| 4 | March 2025 and one more month equal GSTR-1 |
-| 5 | Our JSON is the same as the utility's for the same rows. **You:** run the utility once in Excel |
-| 6 | The inward side gives the same result as before |
-| 7 | The rule files and the code say the same thing |
-| 8 | No client data is on GitHub |
-| 9 | 25 documents are right. **You:** check them against the bills |
+| # | Needed | Done |
+|---|---|---|
+| 1 | The questions in section 3 are settled, except amendments | Yes |
+| 2 | Every line in section 6 is ticked | Yes, without GSTR-1A |
+| 3 | Every error and note has its tests, and all of them pass | Yes |
+| 4 | March 2025 and one more month equal GSTR-1 | March 2025, yes. **You:** send one more month's files |
+| 5 | Our JSON is the same as the utility's for the same rows. **You:** run the utility once in Excel | The text is the same, and the utility's own checks find nothing. Not yet run in Excel |
+| 6 | The inward side gives the same result as before | Yes |
+| 7 | The rule files and the code say the same thing | Yes |
+| 8 | No client data is on GitHub | Yes |
+| 9 | 25 documents are right. **You:** check them against the bills | No |
 
 **After that:** 3B and the reversals, the one sign-in, and putting the web app online.
