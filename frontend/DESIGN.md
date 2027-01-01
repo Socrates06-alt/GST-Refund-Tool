@@ -52,6 +52,7 @@ No shadows and no colour blends.
 - Whatever opens under a button never stops the page: it moves along with its row, and closes on a click elsewhere or once the row is out of view.
 - An error opens beside its name, so the names below stay in reach.
 - What can be done about an error is a small button below it, in line with its text. If it's a value for a cell, the cell has the same values in a dropdown, and can still be typed in. What's for the whole row is at the bottom, below a line.
+- A file is as small as a button: a tick and its name, with its error below. In New claim each month is one line, with its 2B and its GSTR-1. An empty place is dashed, and one that's missing is red and says so.
 - What can't be undone asks once, in a list under its bin, which says all that goes.
 - A button that fills many rows first shows what goes where, and the client can clear any of it. Its own button says how many rows it fills.
 - Every Add button opens the same pop-up, with a cross to close it. Nothing in it is wrong until Add is pressed, and then each error is below its own box.

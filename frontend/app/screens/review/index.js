@@ -88,7 +88,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const tell = (answer, done, always = false) => {
     if (!answer) return;
     const { saved_in: savedIn, also_filled: also } = answer;
-    const saved = savedIn.length && `Saved to ${savedIn.map((list) => (list === "Items" ? list : `the ${list}`)).join(" and ")}`;
+    const saved = savedIn.length && `Saved to ${savedIn.map((list) => `the ${list === "Items" ? "master" : list}`).join(" and ")}`;
     const filled = also > 0 && `${saved ? "and filled" : "Filled"} on ${count(also, "more row")}`;
     const more = [saved, filled].filter(Boolean).join(", ");
     const text = always ? [done, more].filter(Boolean).join(". ") : more || done;
@@ -134,7 +134,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const useSuggestions = async (picked, rows) => {
     const answer = await sheet.change(null, () => api.post(`${sheet.path}/suggestions`, { picked }));
     setOffers(null);
-    if (answer) say(`HSN filled on ${count(rows, "row")}${answer.saved_in.length ? ". Saved to Items" : ""}`);
+    if (answer) say(`HSN filled on ${count(rows, "row")}${answer.saved_in.length ? ". Saved to the master" : ""}`);
   };
 
   const openList = (next) => {

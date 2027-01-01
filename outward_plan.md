@@ -29,7 +29,7 @@ The rules stay in those files. If this plan and a rule file differ, the rule fil
 | GSTR-1: B2B, B2C-Large, B2C-Small, and credit and debit notes | Amendments and other tables (only counted and listed) |
 | GSTR-1A, once there's a sample | – |
 | Sales register from Tally | Registers from other software, and credit and debit note registers |
-| The client's Items list | – |
+| The client's outward master | – |
 | The outward sheet in Review, and its part of Export and the JSON | 3B, reversals and net ITC |
 | Monthly filers | Quarterly filers |
 
@@ -49,7 +49,7 @@ Inward and outward never use each other. What both need is written once, in a sh
 | `lists` | GST rates and 17(5) HSNs | The same |
 | `readers` | 2B, purchase register, master | Also GSTR-1. The register reader also reads the sales register |
 | `storage` | Saved data | Also the outward tables |
-| `setup` | Clients, client box, new claim | Also the Items list and the new files |
+| `setup` | Clients, client box, new claim | Also the outward master and the new files |
 | **`review`** (new) | – | What both review sheets share: errors and notes on a row, filters and counts, Undo |
 | `inward` | Inward rules and its review | Only inward's own rules. **No rule changes** |
 | **`outward`** (new) | – | Outward's own rules and its review |
@@ -112,7 +112,7 @@ Only two are left, and neither holds up the building.
 |---|---|---|
 | **H. Getting ready** | 22 and 23 | The inward side working exactly as before |
 | **I. Reading** | 24 and 25 | GSTR-1 and the sales register read correctly, with counts and totals |
-| **J. Setup** | 26 to 28 | The new files on New claim, and the Items list |
+| **J. Setup** | 26 to 28 | The new files on New claim, and the outward master |
 | **K. Filling** | 29 to 34 | The outward side filled from real files |
 | **L. Review** | 35 to 37 | Every error and note, and correcting them |
 | **M. Export** | 38 and 39 | One summary and one JSON for both sides |
@@ -247,11 +247,11 @@ Only `b2b`, `cdnr` and the HSN summary were in the real file. The others are fro
 
 **Must pass**
 - An older backup is brought up to date without losing anything.
-- Changing the Items list doesn't change an exported claim.
+- Changing the outward master doesn't change an exported claim.
 - One client's data never appears in another's.
 
-#### Step 27. Items list
-**Rules:** [Client box: Items](outward_tool_order.md#client-box-items)
+#### Step 27. Outward master
+**Rules:** [Client box: Outward master](outward_tool_order.md#client-box-outward-master)
 
 **Do**
 1. Show, add, change and remove items, with the 4 errors.
@@ -343,14 +343,14 @@ Then:
 **Rules:** [Step 6](outward_tool_order.md#step-6-get-the-hsn)
 
 **Do**
-1. Look in this order: the line, the Items list, the same item in any sales register of this client.
+1. Look in this order: the line, the outward master, the same item in any sales register of this client.
 2. If the same item has several HSNs, leave it blank and keep them as choices.
 3. Work out the suggestion, from the stock group or from the buyer, at the same tax rate.
 4. Never fill a suggestion.
 
 **Must pass**
 - A blank line whose item has 640299 on another invoice → 640299.
-- An item with an answer in the Items list → that answer, even if another line has another HSN.
+- An item with an answer in the outward master → that answer, even if another line has another HSN.
 - A group where every other item at that rate has one HSN → a suggestion. With two HSNs → none.
 - An item under "Primary" → no suggestion.
 - A credit note to a buyer with one HSN at 12% → a suggestion. With three HSNs → "Choose the HSN", with three choices.
@@ -429,7 +429,7 @@ Then:
 4. **Choices:** use GSTR-1's amounts, put GSTR-1's details back, remove a close match.
 5. **Undo** any change of this side, one at a time, back to the start.
 6. **Recheck** that document, any it clashes with, and every row the answer filled. Not the whole sheet.
-7. The **Recheck** button also fills what the Items list has by now.
+7. The **Recheck** button also fills what the outward master has by now.
 
 **Must pass**
 - An invoice of 15,000 is split by hand into 10,000 and 5,000 with two HSNs. It equals GSTR-1 and turns Ready.
@@ -452,7 +452,7 @@ Then:
 **Must pass**
 - One answer clears "HSN missing" on every line of that item.
 - Next month's claim uses it without asking.
-- An answer on a credit note isn't saved in Items.
+- An answer on a credit note isn't saved in the outward master.
 
 ---
 
@@ -495,7 +495,7 @@ Then:
 
 | Screen | What's new |
 |---|---|
-| Client box | An **Items** tab |
+| Client box | **Outward**, a second list under Master |
 | New claim | A place for each month's GSTR-1 and GSTR-1A, and for the sales register |
 | Review | A switch, **Inward** and **Outward**, with the errors of each. The outward sheet, its Add row pop-up, choices and suggestions, with the **Suggestions** list |
 | Export | Outward's totals beside inward's, and its lists |
@@ -561,7 +561,7 @@ So nothing is missed. Each line is ticked when it's done.
 
 | Rule file | Section | Step | Done |
 |---|---|---|---|
-| outward_tool_order.md | Client box: Items | 27, 37 | Yes |
+| outward_tool_order.md | Client box: Outward master | 27, 37 | Yes |
 | | Step 1. Upload | 24, 25, 28 | Yes, without GSTR-1A |
 | | Step 2. Read and clean | 24, 25 | Yes |
 | | Step 3. Fill from GSTR-1 | 24, 29, 35 | Yes |

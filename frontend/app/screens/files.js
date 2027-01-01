@@ -155,58 +155,65 @@ function Screen({ client, about, next, screen: first }) {
 }
 
 /**
- * Files that belong to no month here come first, as each has an error. Then a place for the 2B and
- * the GSTR-1 of each month, and one for each register. `busy` is while files are read, when more can
- * still be added.
+ * A small line for each month, with a place for its 2B and its GSTR-1, and one for each register.
+ * Files that belong to no month here come first, as each has an error. `busy` is while files are
+ * read, when more can still be added.
  */
 function List({ files, months, working, busy, stopped, upload, remove }) {
   const started = (kind) => files.some((file) => file.kind === kind);
   const known = months.map((one) => one.month);
   const reading = (is) => working.filter(is).map((one) => html`<${Working} key=${one.key} ...${one} />`);
-  const line = (file) => {
+  const chip = (file, about) => {
     const now = working.find((one) => one.insteadOf === file.id);
     if (now) return html`<${Working} key=${file.id} ...${now} />`;
-    const title = file.month ? monthName(file.month) : file.kind ?? file.name;
-    const sub = [file.month && file.kind, title !== file.name && file.name].filter(Boolean).join(" · ");
     return html`
-      <div key=${file.id} class=${`file ${file.error ? "bad" : "good"}`}><${Icon} name=${file.error ? "warning" : "tick"} />
-        <div><strong>${title}</strong>${sub && html`<div class="soft small">${sub}</div>`}<${ErrorLine} error=${file.error} /></div>
-        <div class="group">
-          <${FileButton} label=${`Replace ${file.name}`} takes=${takes(file.kind)} disabled=${busy} onFiles=${(picked) => upload(picked, { insteadOf: file.id, kind: file.kind })}>Replace<//>
+      <div key=${file.id}>
+        <div class=${`file ${file.error ? "bad" : "good"}`}><${Icon} name=${file.error ? "warning" : "tick"} />
+          <span title=${file.name}>${file.name}${about && html` <span class="soft">${about}</span>`}</span>
+          <${FileButton} kind="x" icon="recheck" label=${`Replace ${file.name}`} takes=${takes(file.kind)} disabled=${busy} onFiles=${(picked) => upload(picked, { insteadOf: file.id, kind: file.kind })} />
           <${Remove} label=${`Remove ${file.name}`} disabled=${busy} onClick=${() => remove(file)} />
         </div>
+        <${ErrorLine} error=${file.error} />
       </div>`;
   };
-  const place = ({ key, title, sub, error, label, at }) => !stopped && html`
-    <div key=${key} class=${`file ${error ? "bad" : "blank"}`}>${error && html`<${Icon} name="warning" />`}
-      <div><strong>${title}</strong>${sub && html`<div class="soft small">${sub}</div>`}<${ErrorLine} error=${error} /></div>
-      <${FileButton} label=${label} takes=${takes(at.kind)} disabled=${stopped} onFiles=${(picked) => upload(picked, at)}>Upload<//></div>`;
-  const ofMonth = (about) => Object.entries(OF_MONTH).map(([kind, { short, missing }]) => {
-    const { month } = about;
-    const here = files.filter((file) => file.month === month && file.kind === kind);
-    const coming = reading((one) => one.month === month && one.kind === kind);
-    if (here.length || coming.length) return [...here.map(line), ...coming];
-    return place({ key: `${kind} ${month}`, title: monthName(month), sub: kind, error: started(kind) && about[missing], label: `Upload the ${short} of ${monthName(month)}`, at: { kind, month } });
-  });
+  // A missing one only says so, as its line already has the month
+  const place = ({ key, text = "Upload", error, label, at }) => !stopped && html`
+    <div key=${key}><${FileButton} kind=${`file ${error ? "bad" : "blank"}`} label=${label} takes=${takes(at.kind)} onFiles=${(picked) => upload(picked, at)}>${error ? error.name : text}<//></div>`;
+  const ofMonth = (about) => html`
+    <strong key=${about.month}>${monthName(about.month)}</strong>
+    ${Object.entries(OF_MONTH).map(([kind, { short, missing }]) => {
+      const { month } = about;
+      const here = files.filter((file) => file.month === month && file.kind === kind);
+      const coming = reading((one) => one.month === month && one.kind === kind);
+      return html`<div key=${`${kind} ${month}`} class="slot">${here.map((file) => chip(file))}${coming}
+        ${!here.length && !coming.length && place({ error: started(kind) && about[missing], label: `Upload the ${short} of ${monthName(month)}`, at: { kind, month } })}</div>`;
+    })}`;
   const ofRegister = (kind) => {
     const here = files.filter((file) => file.kind === kind);
-    const name = kind.toLowerCase();
-    return html`${here.map(line)}${reading((one) => one.kind === kind && !one.insteadOf)}
-      ${place({ key: kind, title: here.length ? `Another ${name}` : kind, label: `Upload the ${name}`, at: { kind } })}`;
+    return html`
+      <strong key=${kind}>${kind}</strong>
+      <div class="slots">${here.map((file) => chip(file))}${reading((one) => one.kind === kind && !one.insteadOf)}
+        ${place({ key: kind, text: here.length ? "Add another" : "Upload", label: `Upload the ${kind.toLowerCase()}`, at: { kind } })}</div>`;
   };
+  const strays = files.filter((file) => !REGISTERS.includes(file.kind) && !(file.kind && known.includes(file.month)));
+  const coming = reading((one) => !one.insteadOf && !one.month && !REGISTERS.includes(one.kind));
   return html`
-    ${files.filter((file) => !REGISTERS.includes(file.kind) && !(file.kind && known.includes(file.month))).map(line)}
-    ${reading((one) => !one.insteadOf && !one.month && !REGISTERS.includes(one.kind))}
-    ${months.map(ofMonth)}
-    ${!months.length && Object.entries(OF_MONTH).map(([kind, { short }]) => place({ key: kind, title: kind, label: `Upload the ${short}`, at: { kind } }))}
-    ${REGISTERS.map(ofRegister)}`;
+    <div class="files">
+      ${strays.length > 0 && html`<strong>To correct</strong><div class="slots one">${strays.map((file) => chip(file, [file.kind, file.month && monthName(file.month)].filter(Boolean).join(", ")))}</div>`}
+      ${coming.length > 0 && html`<strong>Reading</strong><div class="slots">${coming}</div>`}
+      <span class="first" />${Object.keys(OF_MONTH).map((kind) => html`<span class="head">${kind}</span>`)}
+      ${months.map(ofMonth)}
+      ${!months.length && html`<strong>Any month</strong>${Object.entries(OF_MONTH).map(([kind, { short }]) => html`<div class="slot">${place({ key: kind, label: `Upload the ${short}`, at: { kind } })}</div>`)}`}
+      <hr />
+      ${REGISTERS.map(ofRegister)}
+    </div>`;
 }
 
 /** What the file picker shows for a place. */
 const takes = (kind) => (kind ? OF_MONTH[kind]?.takes ?? "excel" : "both");
 
 const Working = ({ name, step }) => html`
-  <div class="file" role="status"><div><strong>${name}</strong><div class="line">${step}…</div></div></div>`;
+  <div class="file" role="status"><span class="ring-turning" aria-hidden="true" /><span title=${name}>${step}…</span></div>`;
 
 const Tick = ({ id, tip, tick, text, onTick, disabled }) => tick.shown && html`
   <label class="tick" data-tip=${tip} for=${id}><input id=${id} type="checkbox" checked=${tick.ticked} disabled=${disabled} onChange=${(event) => onTick(id, event.target.checked)} />${text}</label>`;

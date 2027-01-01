@@ -90,7 +90,10 @@ def test_adding_a_client(screen):
 def test_the_master(screen):
     screen.add_client()
     screen.button("Master 0").click()
+    screen.pick_file("Upload master", "m.xlsx", samples.to_bytes(samples.master([])))
+    screen.message("No rows in this file. Fill in its suppliers, then upload it again")
     screen.pick_file("Upload master", "m.xlsx", MASTER)
+    expect(screen.button("Inward 3")).to_be_visible()
     expect(screen.button("Master 3")).to_be_visible()
     screen.pick_file("Upload master", "m.xlsx", b"not Excel")
     screen.message("Can't read the file. Upload an Excel file without a password")
@@ -191,7 +194,7 @@ def test_earlier_claims_and_months(screen):
     screen.title("February 2025")
     screen.pick_file("Upload files", "apr.xlsx", month_2b("April", "2025-26"))
     screen.title("February 2025 to April 2025")
-    screen.sees("Upload the 2B of March 2025")
+    expect(screen.button("Upload the 2B of March 2025")).to_have_text("2B missing")
     screen.pick_file("Upload the 2B of March 2025", "mar.xlsx", month_2b("March"))
     expect(screen.page.get_by_text("2B missing")).to_have_count(0)
 
@@ -272,11 +275,12 @@ def test_picking_the_months(screen):
     screen.title("February 2025 to March 2025")
     expect(screen.page.get_by_text("2B missing")).to_have_count(0)  # nothing uploaded yet
     screen.pick_file("Upload the 2B of March 2025", "mar.xlsx", TWO_B)
-    screen.sees("Upload the 2B of February 2025")
+    expect(screen.button("Upload the 2B of February 2025")).to_have_text("2B missing")
     screen.pick_file("Upload the purchase register", "register.xlsx", REGISTER)
-    screen.sees("Another purchase register")
+    screen.sees("Add another")
     screen.pick_file("Upload the GSTR-1 of March 2025", "r1.json", GSTR_1)
-    screen.sees("Upload the GSTR-1 of February 2025")
+    missing = screen.button("Upload the GSTR-1 of February 2025")
+    expect(missing).to_have_text("GSTR-1 missing")
     screen.pick_month(first, "April 2025")
     screen.title("April 2025")
     expect(last).to_have_text("April 2025")
@@ -965,14 +969,14 @@ def test_the_tour(screen):
     """Each button is explained once, on the first visit or the first time it's there."""
     screen.tours("Add client")
     screen.add_client()
-    screen.tours("Claims", "Master", "17(5) list", "Items", "Add earlier claim", "New claim")
+    screen.tours("Claims", "Master", "17(5) list", "Add earlier claim", "New claim")
     screen.link("Clients").click()
     screen.tours("Open", "The bin")
     screen.page.reload()
     screen.link("Open Sample Footwear Exports").click()
     screen.title("Sample Footwear Exports")
     screen.button("Master 0").click()
-    screen.tours("Upload master", "Add row")
+    screen.tours("Inward and Outward", "Upload master", "Add row")
     screen.start_claim()
     screen.tours("From and To", "Upload files", "Continue to review")
     screen.pick_file("Upload files", "2b.xlsx", TWO_B)
@@ -1016,7 +1020,7 @@ def test_the_tour_points_at_buttons_that_are_there():
     screens = "\n".join(file.read_text("utf-8") for file in (app / "screens").rglob("*.js"))
     used = set(re.findall(r'(?:data-tip|\btip)="([^"]+)"', screens))
     used |= set(re.findall(r'"\), "([a-z-]+)"\)\}', screens)) | {
-        f"tab-{name}" for name in ("claims", "master", "17(5) list", "items")
+        f"tab-{name}" for name in ("claims", "master", "17(5) list")
     }
     assert used == known
 

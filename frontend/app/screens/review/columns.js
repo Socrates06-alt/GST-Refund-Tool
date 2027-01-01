@@ -40,7 +40,7 @@ export const SIDES = {
   },
   outward: {
     name: "Outward", looks: OUTWARD, bill: ["number", "hsn", "value"], finds: ["document_type", "number"],
-    file: "GSTR-1", search: "Search buyer, invoice or HSN", joins: "HSN and rate", fills: "Items",
+    file: "GSTR-1", search: "Search buyer, invoice or HSN", joins: "HSN and rate", fills: "the master",
   },
 };
 

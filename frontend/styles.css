@@ -271,15 +271,35 @@ dialog form { display: grid; gap: 20px; margin-top: 16px; }
 .ticks:not(:empty) { margin-top: 16px; }
 .due { display: grid; grid-template-columns: 1fr 160px; align-items: center; gap: 0 12px; margin-top: 16px; }
 .due .error { grid-column: 1 / -1; }
-.file { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--card); background: var(--soft); }
-.file + .file { margin-top: 8px; }
-.file.blank { border-style: dashed; border-color: var(--mute); }
-.file.good { background: var(--canvas); }
+/* A line for each month: its name, then its two files. Each file is as small as a button */
+.files { display: grid; grid-template-columns: 136px minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 8px 12px; }
+.files > strong { font: var(--small-strong); line-height: 40px; }
+.files > .slots + .first ~ .head { margin-top: 12px; }
+.files > .head { padding-left: 15px; font: var(--caption); color: var(--body); }
+.files > .slots { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.files > .slots.one { grid-template-columns: minmax(0, 1fr); }
+.files > .slot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.files > hr { grid-column: 1 / -1; width: 100%; height: 1px; margin: 8px 0; border: 0; background: var(--line); }
+.file { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; height: 40px; padding: 0 5px 0 14px; border: 1px solid var(--line); border-radius: var(--full); background: var(--canvas); font: var(--small); color: var(--ink); text-align: left; }
+.file > span:not(.ring-turning) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file .x { width: 28px; height: 28px; }
+.file .x + input + .x, .file .x + .x { margin-left: -6px; }
 .file.good > svg { color: var(--green); }
 .file.bad { border-color: var(--red-line); background: var(--red-back); }
 .file.bad > svg { color: var(--red); }
-.file > div:first-of-type { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
-.file .error { margin-top: 2px; }
+button.file { font: var(--button); }
+button.file.blank { border: 1px dashed var(--mute); background: var(--soft); }
+button.file.bad { color: var(--red); }
+button.file:enabled:hover { border-color: var(--ink); }
+.files .error { margin: 4px 0 4px 15px; font: var(--caption); }
+.ring-turning { flex: none; box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--line-strong); border-top-color: var(--ink); border-radius: var(--full); animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ring-turning { animation: none; } }
+@media (max-width: 640px) {
+  .files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .files > strong { grid-column: 1 / -1; line-height: 24px; }
+  .files > .first { display: none; }
+}
 
 /* --- Export --- */
 

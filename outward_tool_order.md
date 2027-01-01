@@ -7,7 +7,7 @@ It works like the inward side, for monthly filers only. Whatever is the same on 
 - [The flow](#the-flow)
 - [Main rules](#main-rules)
 - [What 1A needs](#what-1a-needs)
-- [Client box: Items](#client-box-items)
+- [Client box: Outward master](#client-box-outward-master)
 - [Step 1. Upload](#step-1-upload)
 - [Step 2. Read and clean](#step-2-read-and-clean)
 - [Step 3. Fill from GSTR-1](#step-3-fill-from-gstr-1)
@@ -66,9 +66,9 @@ Each row of the outward side has 12 cells. Only the HSN isn't in GSTR-1.
 
 ---
 
-## Client box: Items
+## Client box: Outward master
 
-A new part of the [client box](tool_order.md#screen-2-client-box), beside the master and the 17(5) list. It keeps the HSN of each item the client was asked about, so it's asked only once.
+A new part of the [client box](tool_order.md#screen-2-client-box), under **Master**, which has two lists: **Inward**, the category of each supplier's HSN, and **Outward**, this one. It keeps the HSN of each item the client was asked about, so it's asked only once.
 
 Columns: Item, HSN, First found in.
 
@@ -280,7 +280,7 @@ An HSN belongs to an **item**, not to a stock group. The tool looks for it in th
 | # | Where | Example |
 |---|---|---|
 | 1 | The register line itself | The line has 640299 |
-| 2 | The client's [Items](#client-box-items) list | The client answered it in an earlier month |
+| 2 | The client's [outward master](#client-box-outward-master) | The client answered it in an earlier month |
 | 3 | The same item on another line, in any sales register of this client, this month or earlier | "Sandal A" is blank here, but has 640299 on another invoice |
 | 4 | Not found: it's asked | "HSN missing" |
 
@@ -305,7 +305,7 @@ A suggestion is only offered, as a button such as **Use 640299** on the row's st
   - Its button says how many rows it fills, such as **Fill 12 rows**. **Undo** takes it back in one go.
 
 ### After the client answers
-1. An answer for an **item** fills every blank line of that item, in the whole claim, and is saved in the Items list.
+1. An answer for an **item** fills every blank line of that item, in the whole claim, and is saved in the outward master.
 2. An answer for a document **without register lines** fills only that document. There's no item to save it for.
 3. A cell the client typed is never changed.
 
@@ -480,7 +480,7 @@ The utility doesn't check that the tax is value × rate. That check is the tool'
 | When the client changes | Then |
 |---|---|
 | Type, document type, number or date | Every row of that document changes, with the note "Changed from GSTR-1" |
-| The HSN of an item that was asked | Every blank line of that item is filled, and it's saved in Items |
+| The HSN of an item that was asked | Every blank line of that item is filled, and it's saved in the outward master |
 | The HSN of any other row | Only that row changes, and nothing is saved |
 | Value, rate, tax or cess | The document must still equal GSTR-1, within ₹1. If not: "Doesn't add up to GSTR-1" |
 | Anything that makes two rows the same (HSN and rate) | They're joined into one |
@@ -494,7 +494,7 @@ GSTR-1's own values are always kept, for matching and for the export summary.
 4. **Leave out invoice** takes out the whole document. **Bring back invoice** returns it. B2C-Small has no invoices, so each of its rows is left out alone.
 
 ### What is saved
-Only after the recheck, when the HSN has no error: the item and its HSN, in the client's [Items](#client-box-items).
+Only after the recheck, when the HSN has no error: the item and its HSN, in the client's [outward master](#client-box-outward-master).
 
 ### After every change
 The rules run again at once on that document, on any document it clashes with, and on every row the answer filled. The whole claim is checked when the review opens, and once more before the export.
@@ -569,9 +569,9 @@ Wording that's the same as on the inward side is in [tool_order.md](tool_order.m
 
 | Screen | Name | Line |
 |---|---|---|
-| Items | Item missing | Type the item's name |
-| Items | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
-| Items | Already in the list | Change the HSN in that row instead |
+| Outward master | Item missing | Type the item's name |
+| Outward master | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
+| Outward master | Already in the list | Change the HSN in that row instead |
 | New claim | Can't read the file | Upload the GSTR-1 as downloaded from the portal |
 | New claim | Not a GSTR-1 | Upload the GSTR-1 as downloaded from the portal |
 | New claim | GSTR-1 missing | Upload the GSTR-1 of March 2025 |

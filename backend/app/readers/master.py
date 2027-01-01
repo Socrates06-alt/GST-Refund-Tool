@@ -6,8 +6,9 @@ from app.core.category import read_category
 from app.core.gstin import clean_gstin
 from app.core.hsn import clean_hsn
 from app.core.text import clean_text
+from app.readers.errors import master_empty
 from app.readers.excel import open_sheets
-from app.readers.table import Heading, UnreadCell, find_table
+from app.readers.table import Heading, UnreadCell, find_places, find_table, is_empty
 
 HEADINGS = {
     "gstin": Heading("Supplier GSTIN"),
@@ -43,6 +44,15 @@ class MasterFile:
 
 
 def read_master(content: bytes) -> MasterFile:
-    table = find_table(open_sheets(content), HEADINGS)
+    """From the first sheet that has rows, as a blank form can come before the filled one."""
+    sheets = open_sheets(content)
+    filled = {}
+    for name, rows in sheets.items():
+        found = find_places({name: rows}, HEADINGS)
+        if len(found.places) == len(HEADINGS) and not all(map(is_empty, rows[found.start + 1 :])):
+            filled[name] = rows
+    table = find_table(filled or sheets, HEADINGS)
     rows = tuple(MasterRow.clean(**{field: row.text(field) for field in HEADINGS}) for row in table)
+    if not rows:
+        raise master_empty()
     return MasterFile(rows, tuple(table.unread))

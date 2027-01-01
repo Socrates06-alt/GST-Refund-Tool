@@ -9,14 +9,14 @@ import { inView } from "./pop.js";
 const TIPS = {
   // Clients
   "add-client": ["Add client", "Add each client once, with the GST name and GSTIN."],
-  "open-client": ["Open", "Opens this client's claims, master, 17(5) list and items."],
+  "open-client": ["Open", "Opens this client's claims, master and 17(5) list."],
   "remove-client": ["The bin", "Removes the client with everything saved for them. It asks first."],
   // Client box
   "tab-claims": ["Claims", "Every refund claim of this client, with its status."],
-  "tab-master": ["Master", "The category of each supplier's HSN. The tool fills 1A from it."],
+  "tab-master": ["Master", "What the tool fills 1A from, for purchases and for sales."],
   "tab-17(5) list": ["17(5) list", "Your answer for each HSN whose ITC may be blocked. It's used in every claim."],
-  "tab-items": ["Items", "The HSN of each item sold, if the sales register doesn't have it."],
   "earlier-claim": ["Add earlier claim", "Enter months claimed before using this tool, so none is claimed twice."],
+  "master-side": ["Inward and Outward", "Inward has the category of each supplier's HSN. Outward has the HSN of each item sold."],
   "upload-master": ["Upload master", "An Excel file with the supplier's GSTIN and name, the HSN and the category."],
   "add-master": ["Add row", "Types in one more supplier and HSN."],
   "add-answer": ["Add row", "Types in one more HSN and its answer."],

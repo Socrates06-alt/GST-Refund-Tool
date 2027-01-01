@@ -32,6 +32,10 @@ def columns_missing(columns: Sequence[str]) -> FileError:
     return FileError("Columns missing", f"The file needs {names}")
 
 
+def master_empty() -> FileError:
+    return FileError("No rows in this file", "Fill in its suppliers, then upload it again")
+
+
 def month_unknown() -> FileError:
     return FileError("Can't tell the month", FROM_PORTAL)
 

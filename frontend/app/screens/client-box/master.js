@@ -1,4 +1,4 @@
-// The client's master: which category each supplier's HSN has
+// The inward master: which category each supplier's HSN has
 import { AddBox, Fields, useTyped } from "../../add.js";
 import { api } from "../../api.js";
 import { html, useMemo, useRef, useState } from "../../lib.js";

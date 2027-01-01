@@ -20,8 +20,19 @@ def test_an_unknown_category_is_kept_as_typed():
     assert row.category == "Raw material"
 
 
-def test_an_empty_master_is_fine():
-    assert read([]) == ()
+def test_a_master_with_only_headings():
+    with pytest.raises(FileError) as error:
+        read([])
+    assert error.value.finding.name == "No rows in this file"
+
+
+def test_a_blank_form_before_the_filled_sheet():
+    supplier = (("Aster", "32AAAAA0001A1Z5"), "4819", "Inputs")
+    book = samples.master([supplier])
+    blank = book.create_sheet("Blank form", 0)
+    blank.append([cell.value for cell in book["Master"][1]])
+    [row] = read_master(samples.to_bytes(book)).rows
+    assert row.hsn == "4819"
 
 
 def test_missing_columns():

@@ -1,4 +1,4 @@
-// The client's items: the HSN of each one they sell, if their sales register doesn't have it
+// The outward master, the client's items: the HSN of each one they sell, if their sales register doesn't have it
 import { html } from "../../lib.js";
 import { SavedList } from "./saved-list.js";
 

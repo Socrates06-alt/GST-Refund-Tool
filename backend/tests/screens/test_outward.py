@@ -66,7 +66,7 @@ def test_suggestions_with_several_hsns(screen):
     screen.page.get_by_role("option", name="4202").click()
     expect(several.get_by_role("checkbox")).to_be_checked()
     screen.button("Fill 11 rows").click()
-    screen.message("HSN filled on 11 rows. Saved to Items")
+    screen.message("HSN filled on 11 rows. Saved to the master")
     screen.errors(0)
 
 
@@ -76,7 +76,7 @@ def test_what_an_error_offers_is_in_its_cell_too(outward):
     options = screen.page.get_by_role("option")
     expect(options).to_have_text(["Use 640299"])
     options.click()
-    screen.message("Saved to Items")
+    screen.message("Saved to the master")
     expect(screen.cell("SF/2", "HSN/SAC")).to_have_value("640299")
     expect(screen.page.get_by_role("button", name=re.compile("^Choices, .*SF.2$"))).to_have_count(0)
     cell = screen.cell("CN/1", "HSN/SAC")  # it can still be typed in, or opened with the arrow key
@@ -113,14 +113,14 @@ def test_from_the_files_to_the_json(outward):
     use.nth(0).check()
     use.nth(1).check()
     screen.button("Fill 2 rows").click()
-    screen.message("HSN filled on 2 rows. Saved to Items")
+    screen.message("HSN filled on 2 rows. Saved to the master")
     expect(screen.page.locator("dialog")).to_have_count(0)
     screen.errors(2)
     expect(screen.button("Suggestions")).to_have_count(0)
     screen.button("Undo").click()
     screen.errors(4)
     screen.choose("SF/2", "Use 640299")
-    screen.message("Saved to Items")
+    screen.message("Saved to the master")
     screen.choose("CN/1", "Use 640299")
     screen.type("SF/3", "HSN/SAC", "4203")
     screen.choose("SF/4", "Use GSTR-1's amounts")
@@ -153,7 +153,8 @@ def test_from_the_files_to_the_json(outward):
 
     # The next claim has these items already
     screen.link("Sample Footwear Exports").click()
-    screen.button("Items 2").click()
+    screen.page.get_by_role("button", name=re.compile("^Master [0-9]+$")).click()
+    screen.button("Outward 2").click()
     expect(screen.page.get_by_label("HSN/SAC, SANDAL C")).to_have_value("640299")
 
 
@@ -227,7 +228,8 @@ def test_adding_a_row(outward):
 
 def test_the_items(screen):
     screen.add_client()
-    screen.button("Items 0").click()
+    screen.button("Master 0").click()
+    screen.button("Outward 0").click()
     screen.sees("No items yet")
     screen.button("Add row").click()
     screen.button("Add").click()
@@ -246,7 +248,8 @@ def test_the_items(screen):
     cell("HSN/SAC, Sandal A").fill("6402")
     cell("HSN/SAC, Sandal A").press("Enter")
     screen.page.reload()
-    screen.button("Items 1").click()
+    screen.button("Master 1").click()
+    screen.button("Outward 1").click()
     expect(cell("HSN/SAC, Sandal A")).to_have_value("6402")
     screen.button("Remove Sandal A").click()
     screen.sees("No items yet")

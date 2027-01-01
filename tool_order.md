@@ -12,7 +12,7 @@ How the tool works, screen by screen. It covers the screens of both sides, and t
 | | Screen | What happens | Errors shown there |
 |---|---|---|---|
 | 1 | [Clients](#screen-1-clients) | Add clients | Client details |
-| 2 | [Client box](#screen-2-client-box) | Master, 17(5) list, [Items](outward_tool_order.md#client-box-items) and claims of one client | Master, 17(5) and item entries |
+| 2 | [Client box](#screen-2-client-box) | Claims, master (inward and [outward](outward_tool_order.md#client-box-outward-master)) and 17(5) list of one client | Master and 17(5) entries |
 | 3 | [New claim](#screen-3-new-claim) | Pick the months and add the files | Files and claim period |
 | – | [Tool's work](#the-tools-work) | Read, match, fill and check. No screen, no questions | – |
 | 4 | [Review](#screen-4-review) | Check, and correct if needed | Invoices and rows |
@@ -40,7 +40,7 @@ How the tool works, screen by screen. It covers the screens of both sides, and t
 
 The list shows each client with their latest claim and its status, and can be searched by name or GSTIN. Add any number of clients, by GST name and GSTIN. For now it's only for clients who file monthly, so it doesn't ask how they file.
 
-**Removing a client:** the bin beside each one asks once, then removes the client with all their claims (exported and filed ones too), files, master, 17(5) list and items. It can't be undone.
+**Removing a client:** the bin beside each one asks once, then removes the client with all their claims (exported and filed ones too), files, master and 17(5) list. It can't be undone.
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -57,6 +57,8 @@ The list shows each client with their latest claim and its status, and can be se
 Each client has three parts.
 
 ### Master
+It has two lists: **Inward**, below, and **Outward**, the HSN of each item sold, in [outward_tool_order.md](outward_tool_order.md#client-box-outward-master).
+
 Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 
 - Upload it, or use **Add row** and type. Every cell can be edited. It can also start empty.
@@ -69,11 +71,12 @@ Columns: Supplier GSTIN, Supplier Name, HSN, Category.
 |---|---|---|---|
 | 1 | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
 | 2 | Columns missing | An expected column isn't there | Uploads the right file |
-| 3 | Supplier GSTIN invalid | Blank, wrong format, mistyped, or the client's own | Corrects it |
-| 4 | HSN invalid | Blank, or not 4, 6 or 8 digits | Corrects it |
-| 5 | Category invalid | Blank, or not Inputs, Input Services or Capital Goods | Picks one |
-| 6 | Category doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Picks the right one |
-| 7 | Two categories | Same supplier + HSN has different categories | Keeps one |
+| 3 | No rows in the file | It has only its headings, such as the blank template | Fills it in, and uploads it again |
+| 4 | Supplier GSTIN invalid | Blank, wrong format, mistyped, or the client's own | Corrects it |
+| 5 | HSN invalid | Blank, or not 4, 6 or 8 digits | Corrects it |
+| 6 | Category invalid | Blank, or not Inputs, Input Services or Capital Goods | Picks one |
+| 7 | Category doesn't fit HSN | SAC 99 isn't Input Services, or goods are | Picks the right one |
+| 8 | Two categories | Same supplier + HSN has different categories | Keeps one |
 
 ### 17(5) list
 Shows only the HSNs **found in this client's claims**, with their answers. It starts empty. New ones answered in the review are added once they pass the recheck. The tool's built-in list isn't shown here.
@@ -628,6 +631,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Clients | Already added | Open Sample Exports from the list |
 | Master | Can't read the file | Upload an Excel file without a password |
 | Master | Columns missing | The file needs HSN and Category |
+| Master | No rows in this file | Fill in its suppliers, then upload it again |
 | Master | GSTIN missing | Type the supplier's GSTIN |
 | Master | GSTIN invalid | Correct it from the bill |
 | Master | Client's own GSTIN | Type the supplier's GSTIN instead |
