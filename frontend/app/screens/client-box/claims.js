@@ -34,7 +34,7 @@ export function Claims({ client, path, list, tabs }) {
       </tbody>
     </table></div>
     ${!claims.length && html`<div class="empty"><strong>No claims yet</strong></div>`}</main>
-    ${removing && html`<${Pop} title=${removing.claim.title} anchor=${removing.anchor} onClose=${() => setRemoving(null)}
+    ${removing && html`<${Pop} small label=${removing.claim.title} anchor=${removing.anchor} onClose=${() => setRemoving(null)}
       items=${[{ text: "Remove this claim", go: removing.go }]} />`}
     ${adding && html`<${AddEarlier} path=${`${path}/claims/earlier`} onAdded=${added} onClose=${() => setAdding(false)} />`}`;
 }
