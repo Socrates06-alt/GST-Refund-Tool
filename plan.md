@@ -77,7 +77,7 @@ This plan says **how and in what order** to build. The rules stay in those files
 
 ### Folders
 
-Whatever inward and outward both need is written once, in shared folders. When outward starts, it gets its own folder beside inward, and nothing in inward moves.
+Whatever inward and outward both need is written once, in shared folders. When outward starts, it gets its own folder beside inward. What both reviews need moves to a shared folder, and no inward rule changes. See [outward_plan.md](outward_plan.md#folders).
 
 | Folder in `backend/app` | Holds | Used by |
 |---|---|---|
@@ -691,4 +691,4 @@ So nothing is missed. Every line is done.
 
 **The screens are built too,** in [frontend](frontend/README.md), and `start.bat` runs the whole tool on one Windows computer. The steps are in the [README](README.md).
 
-**After that:** the one sign-in, putting the web app online, then outward and the sales register, then 3B and reversals. Only then can the final JSON be filed.
+**After that:** the one sign-in, putting the web app online, then [outward](outward_plan.md), then 3B and reversals. Only then can the final JSON be filed.

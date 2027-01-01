@@ -21,5 +21,6 @@ Keep the black window open while you work. Close it to stop the tool. To start i
 | [tool_order.md](tool_order.md) | What each screen does, in order |
 | [setup_rules.md](setup_rules.md), [inward.md](inward.md), [GST_list.md](GST_list.md), [17(5)_list.md](<17(5)_list.md>) | The rules |
 | [plan.md](plan.md) | The plan, and what's done |
+| [outward_tool_order.md](outward_tool_order.md), [outward_plan.md](outward_plan.md) | The outward side: its rules step by step, and the plan to build it. Not built yet |
 | [backend](backend/README.md) | The part that works behind the screens |
 | [frontend](frontend/README.md) | The screens |

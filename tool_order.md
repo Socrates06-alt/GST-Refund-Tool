@@ -1,6 +1,6 @@
 # Unified order (Statement 1A)
 
-How the tool works, screen by screen. It covers **inward** for now (2B sheets B2B and B2B-CDNR) and monthly filers only. Outward will be added later.
+How the tool works, screen by screen. It covers **inward** for now (2B sheets B2B and B2B-CDNR) and monthly filers only. The outward side is in [outward_tool_order.md](outward_tool_order.md), and isn't built yet.
 
 - Rules for each 1A column: [inward.md](inward.md)
 - Setup rules in full: [setup_rules.md](setup_rules.md)
@@ -688,7 +688,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 ---
 
 ## Later
-- Outward, with the sales register.
+- Outward, with GSTR-1 and the sales register. See [outward_tool_order.md](outward_tool_order.md).
 - 3B, reversals and the net ITC comparison.
 - Clients who file quarterly.
 

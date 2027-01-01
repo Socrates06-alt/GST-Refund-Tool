@@ -97,4 +97,4 @@ Screen: [Client box](tool_order.md#175-list)
 
 - **3B rules:** to be added at the end.
 - **2B's other sheets, and invoice types other than Regular** (such as SEZ and deemed export): to be decided together. Until then, they aren't filled into 1A.
-- **Outward setup and sales register:** to be added when outward starts.
+- **Outward setup and sales register:** now in [outward_tool_order.md](outward_tool_order.md#step-1-upload).
