@@ -18,12 +18,13 @@ from app.export.outward_json import as_entry as as_outward_entry
 from app.export.outward_summary import OutwardSummary
 from app.export.outward_summary import summarise as summarise_outward
 from app.export.reversals import Reversals
+from app.export.with_3b import MonthCheck, compare_1a, reversals_of
 from app.inward.review.side import INWARD
 from app.outward.review.side import OUTWARD
 from app.review.listing import Filter, count_rows
 from app.review.store import load_sheet
 from app.setup.claims import NotAllowed, get_draft, mark_exported, one_at_a_time
-from app.setup.upload import check_claim_files
+from app.setup.upload import check_claim_files, list_files
 from app.storage.file_store import FileStore
 from app.storage.records import NotFound, get_own
 from app.storage.tables import Claim, ClaimStatus, Client, ExportedFile
@@ -33,6 +34,8 @@ from app.storage.tables import Claim, ClaimStatus, Client, ExportedFile
 class Summary:
     inward: InwardSummary
     outward: OutwardSummary
+    with_3b: list[MonthCheck]
+    reversals: dict[str, str] | None  # by field. None if a month has no 3B
 
 
 @dataclass(frozen=True)
@@ -59,11 +62,13 @@ def show_summary(
     if claim.status is ClaimStatus.DRAFT:
         claim = get_draft(session, client, claim_id)
         _check_once_more(session, client, claim, today or today_in_india())
-    return _summarise(session, claim)
-
-
-def _summarise(session: Session, claim: Claim) -> Summary:
-    return Summary(summarise_inward(session, claim), summarise_outward(session, claim))
+    files = list_files(session, claim)
+    return Summary(
+        summarise_inward(session, claim),
+        summarise_outward(session, claim),
+        compare_1a(session, claim, files),
+        reversals_of(claim, files),
+    )
 
 
 def create_files(
@@ -82,7 +87,8 @@ def create_files(
     claim = get_draft(session, client, claim_id)
     tell("Checking every row", 1, 3)
     _check_once_more(session, client, claim, today or today_in_india())
-    _summarise(session, claim)  # stops here if a difference can't be explained
+    for summarise in (summarise_inward, summarise_outward):
+        summarise(session, claim)  # stops here if a difference can't be explained
 
     tell("Writing the JSON", 2, 3)
     inward, outward = (load_sheet(session, side.tables, claim).values() for side, _ in _SIDES)

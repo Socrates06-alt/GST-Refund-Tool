@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 from tests.export import utility
 from tests.samples import sales, workbooks
+from tests.samples.gstr_3b import gstr_3b
 from tests.samples.sales import ASTER, BIRCH, CASH, CREDIT, DEBIT, GLUE, SANDAL_A, Sale
 
 NAMELESS = replace(SANDAL_A, name="SANDAL C", hsn="")
@@ -266,3 +267,51 @@ def test_the_tour(screen):
     screen.button("What each button does").click()
     screen.tours("Inward and Outward", "Status", "All, Errors, Ready", "Filter", "Add row",
                  "Suggestions", "Recheck", "Undo", "Export")  # fmt: skip
+
+
+THREE_B = {"sales": (4500, 0, 285, 285, 0), "by_rules": (0, 3, 3, 0), "others": (0, 0, 0, 7.5)}
+
+
+def test_the_3b_check(outward):
+    screen = outward
+    screen.link("Files").click()
+    screen.title("March 2025")
+    shown = screen.page.get_by_label("3B check", exact=True)
+    expect(shown).to_have_count(0)
+    made = gstr_3b(**THREE_B, other_itc=(0, 590, 90, 0))
+    screen.pick_file("Upload the 3B of March 2025", "3b.pdf", made)
+    expect(shown.get_by_role("button", name=re.compile("^March"))).to_contain_text("1 difference")
+    row = shown.get_by_role("row")
+    expect(row.filter(has_text="ITC on all other purchases")).to_contain_text("500.00 more in 3B")
+    expect(row.filter(has_text="Tax on sales")).to_contain_text("570.00570.00Agrees")
+    screen.button("ITC on all other purchases 4(A)(5)").click()
+    expect(row.filter(has_text="Central Tax")).to_contain_text("590.0090.00500.00 more in 3B")
+    expect(row.filter(has_text="State/UT Tax")).to_contain_text("Agrees")
+
+    # It doesn't stop the client, and nothing is filled again
+    screen.button("Continue to review").click()
+    screen.title("Review March 2025")
+    screen.side("Outward").click()
+    screen.button("Suggestions").click()
+    screen.button("Fill the HSN on 2 rows").click()
+    screen.errors(2)
+    screen.type("SF/3", "HSN/SAC", "4203")
+    screen.choose("SF/4", "Use GSTR-1's amounts")
+    screen.errors(0)
+    screen.side("Inward").click()
+    screen.type("NS/1", "HSN/SAC", "640620")
+    screen.type("NS/1", "Category", "Inputs")
+    screen.errors(0)
+    screen.link("Export").click()
+    screen.title("Export March 2025")
+    expect(shown).to_contain_text("In 1A")
+    expect(row.filter(has_text="ITC reversed under section 17(5)")).to_contain_text(
+        "6.00 more in 3B"
+    )
+    screen.sees("Filled from 3B")
+    expect(screen.button("No reversals")).to_have_count(0)
+    expect(screen.page.get_by_label("Others, Cess")).to_have_value("7.50")
+    with screen.page.expect_download() as download:
+        screen.button("Create JSON").click()
+    reversed_ = utility.read(download.value.path().read_bytes())["rvslData"]
+    assert (reversed_["rvslCGST"]["tolCGST"], reversed_["rvslOthr"]["tolCess"]) == ("3.00", "7.50")

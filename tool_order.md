@@ -119,7 +119,7 @@ Months claimed before using this tool can be entered here, so the tool can catch
 
 ## Screen 3: New claim
 
-The client picks the months, From and To, and uploads each file in its own place: one for the 2B and one for the GSTR-1 of each month, and one for each register. **Upload files**, at the top, takes all of them at once, and they can also be dropped anywhere on the screen. The tool tells which file is which. The rules of GSTR-1 and the sales register are in [outward's step 1](outward_tool_order.md#step-1-upload).
+The client picks the months, From and To, and uploads each file in its own place: one for the 2B, the GSTR-1 and the 3B of each month, and one for each register. **Upload files**, at the top, takes all of them at once, and they can also be dropped anywhere on the screen. The tool tells which file is which. The rules of GSTR-1 and the sales register are in [outward's step 1](outward_tool_order.md#step-1-upload).
 
 | File | Needed |
 |---|---|
@@ -127,12 +127,13 @@ The client picks the months, From and To, and uploads each file in its own place
 | **Purchase register** | Optional. One or more, including nearby months, expenses, and credit/debit notes |
 | **GSTR-1** | For each month in the claim |
 | **Sales register** | Optional. One or more |
-| **GSTR-3B** | Later |
+| **GSTR-3B** (PDF, as filed, from the portal) | Optional. One for each month. See [3B check](#3b-check) |
 
 **The months:**
 - From and To are picked from a calendar of months, and a 3B due date from a calendar or by typing. Months before July 2017 and future months can't be picked.
 - From and To start with the next month to claim, if there's an earlier claim. If one passes the other, both become that month. They can cross financial years.
 - Months the client picked stay, whatever is uploaded.
+- A 3B gives a month only if there's no 2B or GSTR-1 yet.
 - If the client picks none and uses **Upload files**, the months run from the first 2B or GSTR-1 to the last, and change as files are added or removed.
 - Uploading in a month's place picks that month.
 - Once a 2B is uploaded, any month without one is shown as "2B missing".
@@ -596,7 +597,11 @@ Saved only **after the recheck**, when the entry has no error:
 |---|---|---|---|
 | 1 | Errors still open | An error isn't cleared, or the last check finds one | Goes back to Review |
 | 2 | Nothing to export | Every invoice was left out, or there are none | Goes back to Review or Upload |
-| 3 | Reversals missing | The utility needs them, so the final JSON can't be created without them (added later) | Enters them |
+| 3 | Reversals missing | The utility needs them, so the final JSON can't be created without them | Types them, or uploads each month's 3B |
+
+**Reversals:** if every month has its 3B, they're filled from it: 4(B)(1) and 4(B)(2), added up for all the months. The client can still change them. If any month has none, the client types them, or clicks **No reversals**.
+
+**3B check:** the same one as on New claim, with the finished 1A in place of 2B and GSTR-1. See [3B check](#3b-check).
 
 **Summary (only to read):**
 - Totals, with invoices and debit notes added and credit notes subtracted
@@ -610,6 +615,53 @@ Saved only **after the recheck**, when the entry has no error:
 - Rows in other 2B sheets, which aren't used, including any that amend a document in this claim
 - Credit notes with a smaller ITC reduction, with the full tax and the amount used
 - Unreadable cells counted as blank
+
+---
+
+## 3B check
+Shows whether the month's GSTR-3B has the same totals. It's on two screens:
+
+1. **New claim:** 3B against the **2B** and **GSTR-1**, as soon as they're uploaded. Each side shows once its file is there.
+2. **Export:** 3B against the **finished 1A**, with whatever the client changed, added or left out.
+
+| Side | Line | In 3B | Rows added up | Columns |
+|---|---|---|---|---|
+| Inward | ITC on all other purchases | 4(A)(5) | Without reverse charge, where 2B allows ITC | The four taxes |
+| Inward | ITC claimed on reverse charge | 4(A)(3) | Under reverse charge, where 2B allows ITC | The four taxes |
+| Inward | Taxable value under reverse charge | 3.1(d) | All under reverse charge | Taxable Value |
+| Inward | Tax payable under reverse charge | 3.1(d) | All under reverse charge | The four taxes |
+| Inward | ITC reversed under section 17(5) | 4(B)(1) | 1A's rows with Yes or Partially under 17(5). Only on Export, as it's known only then | The four taxes |
+| Outward | Taxable value of sales | 3.1(a) | All of the sales the tool fills 1A from, without those at 0% | Taxable Value |
+| Outward | Tax on sales | 3.1(a) | The same | The four taxes |
+
+**Rules**
+1. Credit notes are subtracted. If the client declared a smaller ITC reduction for one in 2B, the ITC lines use that amount.
+2. Each tax is compared by itself, and agrees within ₹1. Clicking a line shows its taxes.
+3. In a claim of several months, each month is compared with its own 3B. A row belongs to the month of its 2B or GSTR-1, not of its date. 1A has one B2C-Small for the whole claim, so what the client changed in it counts in the last month that has any.
+4. A difference is never an error. It doesn't stop the client, and no row is changed to match 3B.
+5. Uploading or removing a 3B doesn't fill 1A again.
+6. 3B's PDF is read only if every row above is found in it. An amount is never guessed.
+
+**Why they can correctly differ**
+
+| Line | Reason |
+|---|---|
+| Reverse charge | 3B also has purchases from unregistered suppliers and import of services, which aren't in the 2B sheets the tool reads |
+| ITC on all other purchases | ITC was claimed in another month, or ITC reversed earlier was claimed again, as 3B's 4(D)(1) shows. 3B also has SEZ bills and others that aren't Regular, which are in 2B but not in 1A |
+| ITC reversed under section 17(5) | 4(B)(1) also has the reversals under rules 38, 42 and 43 |
+| Sales | 3B also has advances, deemed exports, and corrections to an earlier month |
+
+Imports and ISD, in 4(A)(1), (2) and (4), aren't compared. Nor are exports, SEZ, nil-rated, exempt and non-GST sales, in 3.1(b), (c) and (e), as 1A has no place for them.
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 1 | Can't read the file | Scanned, damaged or locked | Uploads the PDF from the portal |
+| 2 | Not a GSTR-3B | It's another PDF | Uploads the 3B |
+| 3 | Not filed yet | It has no ARN, so it's a draft | Files it, then uploads it |
+| 4 | Not a monthly 3B | It's of a quarter | Uploads the 3B of one month |
+| 5 | Another GSTIN | It isn't the client's | Uploads this client's 3B |
+| 6 | Not in these months, Months not together | Its month isn't in the claim | Uploads the right month, changes From or To, or removes it |
+| 7 | Uploaded twice | That month already has one | Removes one |
 
 ---
 
@@ -660,6 +712,9 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | New claim | Not a 2B or a register | Upload the 2B or the purchase register |
 | New claim | Sheet missing, Columns missing | Upload the full file. This one has no B2B sheet. For columns: The file needs GSTIN |
 | New claim | 2B missing | Upload the 2B of March 2025 |
+| New claim | Can't read the file, Not a GSTR-3B | Upload the GSTR-3B PDF as downloaded from the portal |
+| New claim | Not a monthly 3B | Upload the 3B of one month |
+| New claim | Not filed yet | File this 3B on the portal, then upload it again |
 | New claim | Uploaded twice (2B) | Remove one of the March 2025 files |
 | New claim | Can't tell the month | Upload the 2B as downloaded from the portal |
 | New claim | Can't tell the GSTIN | Upload the 2B as downloaded from the portal |
@@ -693,7 +748,6 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 ---
 
 ## Later
-- 3B, reversals and the net ITC comparison.
 - Clients who file quarterly.
 
 ## Still open

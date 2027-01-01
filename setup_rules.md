@@ -95,6 +95,6 @@ Screen: [Client box](tool_order.md#175-list)
 
 ## 3. Parked
 
-- **3B rules:** to be added at the end.
+- **3B rules:** see [3B check](tool_order.md#3b-check).
 - **2B's other sheets, and invoice types other than Regular** (such as SEZ and deemed export): to be decided together. Until then, they aren't filled into 1A.
 - **Outward setup and sales register:** now in [outward_tool_order.md](outward_tool_order.md#step-1-upload).

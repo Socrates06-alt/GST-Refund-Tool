@@ -6,6 +6,7 @@ class FileKind(StrEnum):
     REGISTER = "Purchase register"
     GSTR_1 = "GSTR-1"
     SALES = "Sales register"
+    GSTR_3B = "GSTR-3B"
 
 
 REGISTERS = (FileKind.REGISTER, FileKind.SALES)

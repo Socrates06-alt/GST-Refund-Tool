@@ -17,7 +17,7 @@ router = APIRouter()
 
 
 class Create(Seen):
-    reversals: dict[str, str] = Field({})  # such as "rvslCGST.tolIGST". From 3B later
+    reversals: dict[str, str] = Field({})  # such as "rvslCGST.tolIGST"
 
 
 class ExportedShape(Shape):

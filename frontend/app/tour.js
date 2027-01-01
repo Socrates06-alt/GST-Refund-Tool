@@ -25,10 +25,11 @@ const TIPS = {
   "file-claim": ["Mark as filed", "Click it once the claim is filed on the GST portal. The claim is then locked."],
   "new-claim": ["New claim", "Starts a claim: files first, then the review, then the export."],
   // Files
-  months: ["From and To", "The months of this claim. If you pick none, they come from the 2Bs and GSTR-1s."],
-  "upload-files": ["Upload files", "Takes all the 2Bs, GSTR-1s and registers at once. The tool tells which is which."],
+  months: ["From and To", "The months of this claim. If you pick none, they come from the files."],
+  "upload-files": ["Upload files", "Takes all the 2Bs, GSTR-1s, 3Bs and registers at once. The tool tells which is which."],
   "final-2b": ["Final 2B", "Tick it if this 2B was made after the IMS actions, and isn't the draft."],
   "own-register": ["Right registers", "A register doesn't show the client's GSTIN, so please check whose it is."],
+  "with-3b": ["3B check", "Compares GSTR-3B with the other files, and later with 1A. A difference doesn't stop you."],
   "due-date": ["Change due date", "Only if the 3B due date was extended. The time to claim is counted from it."],
   "to-review": ["Continue to review", "Fills 1A from the files, once every file is right."],
   // Review
@@ -46,6 +47,7 @@ const TIPS = {
   totals: ["Totals", "Compares 1A with 2B and GSTR-1."],
   "good-to-know": ["Good to know", "What the tool noticed or changed. Click a line to see the invoices."],
   reversals: ["No reversals", "Click it if GSTR-3B has no ITC reversed. If it has, type the amounts below."],
+  "reversals-read": ["Filled from 3B", "The ITC reversed in each month's 3B, added up. You can still change it."],
   "create-json": ["Create JSON", "Saves the JSON on this computer, and marks the claim as exported."],
 };
 

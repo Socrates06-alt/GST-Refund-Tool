@@ -30,12 +30,13 @@ class ClaimFile(Base):
 
     unread: Mapped[list] = mapped_column(default=list)
 
-    # Only for a 2B or a GSTR-1
+    # Only for a file of the portal
     month: Mapped[Month | None]
     gstin: Mapped[str | None]
     amendments: Mapped[list] = mapped_column(default=list)
     other_sheets: Mapped[dict] = mapped_column(default=dict)  # of a 2B
     other_tables: Mapped[list] = mapped_column(default=list, server_default="[]")  # of a GSTR-1
+    figures: Mapped[dict] = mapped_column(default=dict, server_default="{}")  # of a 3B, by row
 
     # Only for a register
     fingerprint: Mapped[str | None]

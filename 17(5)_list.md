@@ -104,7 +104,7 @@ All codes checked in Dec 2026 against the GST portal's HSN/SAC master (copy down
 | (f) | Goods/services received by a non-resident taxable person | Not applicable to regular clients |
 | (fa) | CSR spends (Companies Act s.135), from 01-10-2023 | Can't tell from HSN. Client marks the row Yes |
 | (g) | Personal consumption | Can't tell from HSN. Client marks the row Yes |
-| (h) | Goods lost, stolen, destroyed, written off, gifted or free samples | Can't tell from HSN. Client marks the row Yes. Also to be compared with 3B 4(B)(1) when 3B is added |
+| (h) | Goods lost, stolen, destroyed, written off, gifted or free samples | Can't tell from HSN. Client marks the row Yes. Also compared with 3B 4(B)(1), in the [3B check](tool_order.md#3b-check) |
 | (i) | Tax paid under s.74 (periods up to FY 2023-24), s.129, s.130 | Not in GSTR-2B, so it can't go into 1A |
 
 ## Left out on purpose

@@ -55,7 +55,7 @@ def add_file(
     session.add(file)
     session.flush()
     save_rows(session, file, rows)
-    _files_changed(session, client, claim, today)
+    _files_changed(session, client, claim, today, file.kind)
     return file
 
 
@@ -73,10 +73,11 @@ def remove_file(
     file = session.get(ClaimFile, file_id)
     if file is None or file.claim_id != claim.id:
         raise NotFound
+    kind = file.kind
     store.remove(session, file.stored_as)
     session.delete(file)
     session.flush()
-    _files_changed(session, client, claim, today)
+    _files_changed(session, client, claim, today, kind)
 
 
 def pick_months(
@@ -118,9 +119,19 @@ def _hold(session: Session, client: Client, claim_id: int) -> Claim:
     return get_draft(session, client, claim_id)
 
 
-def _files_changed(session: Session, client: Client, claim: Claim, today: date | None) -> None:
-    claim.needs_filling = True
-    set_months(session, claim, _months_of(session, client, claim, today or today_in_india()))
+def _files_changed(
+    session: Session,
+    client: Client,
+    claim: Claim,
+    today: date | None,
+    kind: FileKind | None = None,
+) -> None:
+    """A 3B is only compared, so 1A stays as it is unless the months change."""
+    before = [month.month for month in claim.months]
+    months = _months_of(session, client, claim, today or today_in_india())
+    if kind is not FileKind.GSTR_3B or months != before:
+        claim.needs_filling = True
+    set_months(session, claim, months)
     session.flush()
 
 

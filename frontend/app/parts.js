@@ -174,9 +174,11 @@ export const Tabs = ({ label, tip, tabs, picked, onPick }) => html`
 
 const EXCEL = ".xlsx,.xls,.xlsm";
 const PORTAL = ".json,.zip"; // as the portal gives a GSTR-1
+const PDF = ".pdf"; // and a GSTR-3B
+const ACCEPTS = { excel: EXCEL, portal: PORTAL, pdf: PDF, all: `${EXCEL},${PORTAL},${PDF}` };
 /**
  * A button that opens the computer's own file picker. `label` is its full name, if `children` is short.
- * `takes` is "excel", "portal" or "both". Without children it's only its `icon`.
+ * `takes` is "excel", "portal", "pdf" or "all". Without children it's only its `icon`.
  */
 export function FileButton({ label, tip, takes = "excel", many = false, kind = "b", icon = "upload", onFiles, disabled, children }) {
   const input = useRef();
@@ -186,7 +188,7 @@ export function FileButton({ label, tip, takes = "excel", many = false, kind = "
     if (files.length) onFiles(files);
   };
   return html`
-    <input ref=${input} type="file" accept=${{ excel: EXCEL, portal: PORTAL, both: `${EXCEL},${PORTAL}` }[takes]} multiple=${many} hidden onChange=${picked} />
+    <input ref=${input} type="file" accept=${ACCEPTS[takes]} multiple=${many} hidden onChange=${picked} />
     <button type="button" class=${kind} data-tip=${tip} aria-label=${label} title=${children ? null : label} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name=${icon} />${children}</button>`;
 }
 

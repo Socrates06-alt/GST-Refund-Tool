@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.file_kind import REGISTERS, FileKind
+from app.export.with_3b import MonthCheck, compare_files
 from app.setup.claim_period import last_day_to_claim
 from app.setup.claims import set_due_date
 from app.setup.upload import (
@@ -63,6 +64,7 @@ class UploadShape(BaseModel):
     months: list[MonthShape]
     final_2b: Tick
     registers_are_for_client: Tick
+    with_3b: list[MonthCheck]
     ready: bool
 
 
@@ -104,6 +106,7 @@ def _screen(session: Session, client: Client, claim: Claim) -> UploadShape:
             ticked=claim.register_ticked,
             error=as_error(check.ticks.get(FileKind.REGISTER)),
         ),
+        with_3b=compare_files(session, claim, files, check.files),
         ready=check.ready,
     )
 

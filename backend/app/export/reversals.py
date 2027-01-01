@@ -1,6 +1,6 @@
 """The reversal amounts of 3B that the utility needs at the top of the JSON.
 
-They'll come from the 3B screen later. Until then they're given with the request.
+They come from each month's 3B, or the client types them.
 """
 
 from collections.abc import Mapping

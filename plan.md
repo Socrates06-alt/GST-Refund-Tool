@@ -692,4 +692,4 @@ So nothing is missed. Every line is done.
 
 **The screens are built too,** in [frontend](frontend/README.md), and `start.bat` runs the whole tool on one Windows computer. The steps are in the [README](README.md).
 
-**After that:** [outward](outward_plan.md), which is built, then 3B and reversals, the one sign-in, and putting the web app online.
+**After that:** [outward](outward_plan.md), which is built, [3B and reversals](tool_order.md#3b-check), also built, then the one sign-in, and putting the web app online.

@@ -10,10 +10,17 @@ from sqlalchemy.orm import Session
 
 from app.core.dates import Month, financial_year
 from app.core.file_kind import FileKind
-from app.readers.errors import FileError, cannot_read_gstr_1, not_a_gstr_1
+from app.readers.errors import (
+    FileError,
+    cannot_read_gstr_1,
+    cannot_read_gstr_3b,
+    not_a_gstr_1,
+    not_a_gstr_3b,
+)
 from app.readers.excel import Sheets, open_sheets
 from app.readers.gstr1 import RateLine, is_gstr_1_file, read_gstr_1
 from app.readers.gstr_2b import read_gstr_2b
+from app.readers.gstr_3b import is_pdf, read_gstr_3b
 from app.readers.kind import tell_kind
 from app.readers.register import HEADINGS, SALES_HEADINGS, read_register
 from app.storage.tables import (
@@ -29,6 +36,10 @@ from app.storage.tables import (
 
 type Rows = Mapping[type[Base], Sequence]  # as the readers give them, by their table
 
+# For a file that's nothing the tool knows, in the place of one of these
+_CANNOT_READ = {FileKind.GSTR_1: cannot_read_gstr_1, FileKind.GSTR_3B: cannot_read_gstr_3b}
+_NOT_THIS = {FileKind.GSTR_1: not_a_gstr_1, FileKind.GSTR_3B: not_a_gstr_3b}
+
 _LINE = tuple(field.name for field in fields(RateLine))
 
 
@@ -40,17 +51,20 @@ def read_file(file: ClaimFile, content: bytes, place: FileKind | None = None) ->
     if is_gstr_1_file(content):
         file.kind = FileKind.GSTR_1
         return _read_gstr_1(file, content)
+    if is_pdf(content):
+        file.kind = FileKind.GSTR_3B
+        return _read_gstr_3b(file, content)
     try:
         sheets = open_sheets(content)
     except FileError:
-        if place is FileKind.GSTR_1:
-            raise cannot_read_gstr_1() from None
+        if place in _CANNOT_READ:
+            raise _CANNOT_READ[place]() from None
         raise
     try:
         file.kind = tell_kind(sheets, place)
     except FileError:
-        if place is FileKind.GSTR_1:
-            raise not_a_gstr_1() from None
+        if place in _NOT_THIS:
+            raise _NOT_THIS[place]() from None
         raise
     return _read_2b(file, sheets) if file.kind is FileKind.TWO_B else _read_register(file, sheets)
 
@@ -71,6 +85,12 @@ def _read_gstr_1(file: ClaimFile, content: bytes) -> Rows:
     file.amendments = _plain(result.amendments)
     file.unread = _plain(result.unread)
     return {Gstr1Document: result.documents, Gstr1Small: result.small}
+
+
+def _read_gstr_3b(file: ClaimFile, content: bytes) -> Rows:
+    result = read_gstr_3b(content)
+    file.month, file.gstin, file.figures = result.month, result.gstin, dict(result.rows)
+    return {}
 
 
 def _read_register(file: ClaimFile, sheets: Sheets) -> Rows:
@@ -124,6 +144,8 @@ class DocumentsIn:
 
 
 def documents_in(session: Session, file: ClaimFile) -> DocumentsIn:
+    if file.kind is FileKind.GSTR_3B:  # a month has only one
+        return DocumentsIn(frozenset({(file.kind,)}), None)
     table = Gstr1Document if file.kind is FileKind.GSTR_1 else TwoBDocument
     found = session.execute(
         select(table.type, table.gstin, table.number, table.date).where(table.file_id == file.id)

@@ -8,7 +8,7 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 |---|---|
 | `app/core` | Basic checks: GSTIN, HSN, amounts, dates, invoice numbers, names |
 | `app/lists` | GST rates and 17(5) HSNs. The lists themselves are in `app/lists/data` |
-| `app/readers` | Reads the 2B, GSTR-1, register and master files. Never fixes or fills |
+| `app/readers` | Reads the 2B, GSTR-1, GSTR-3B, register and master files. Never fixes or fills |
 | `app/storage` | Saved data: the database tables, uploaded files, and backups |
 | `app/setup` | Screens 1 to 3: clients, client box and new claim |
 | `app/review` | What the two reviews share: saving rows, comparing and checking amounts, Undo (`change`) and the sheet as shown (`listing`). `side.py` says what each side gives it |
@@ -18,7 +18,7 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/web` | The link to the screens. `routes` has one file for each screen, and `worker` does the long work in the background |
 | `app/local.py` | Runs everything on one computer, with its own database. `start.bat` starts it |
 | `tests` | Tests, in the same folders as `app`. `tests/screens` clicks through the screens in a real browser |
-| `tests/samples` | Makes made-up 2B, GSTR-1, register and master files |
+| `tests/samples` | Makes made-up 2B, GSTR-1, GSTR-3B, register and master files |
 
 All the folders are in [plan.md](../plan.md#folders).
 

@@ -9,8 +9,9 @@ from app.core.file_kind import REGISTERS, FileKind
 from app.core.finding import Finding
 from app.setup.claim_period import check_time_limit
 
-# From the portal, and needed for each month. With what the client calls each
-MONTHLY = {FileKind.TWO_B: "2B", FileKind.GSTR_1: "GSTR-1"}
+# From the portal, one for each month. With what the client calls each
+MONTHLY = {FileKind.TWO_B: "2B", FileKind.GSTR_1: "GSTR-1", FileKind.GSTR_3B: "3B"}
+NEEDED = (FileKind.TWO_B, FileKind.GSTR_1)
 FINAL_2B_FROM = Month(2024, 10)  # when IMS began
 WhyClosed = Callable[[Month], Finding | None]  # why a month can't be in this claim
 
@@ -60,9 +61,11 @@ def months_of(
     """The claim's months: from its first 2B or GSTR-1 to its last, with any in between.
 
     A month that can't be claimed isn't in it, and nothing can be claimed across one. If that
-    parts the files, the claim stays with the months it had before.
+    parts the files, the claim stays with the months it had before. A 3B gives a month only if
+    there's no 2B or GSTR-1 yet.
     """
-    found = {file.month for file in files if file.month and file.gstin == client_gstin}
+    own = [file for file in files if file.month and file.gstin == client_gstin]
+    found = {file.month for file in own if file.kind in NEEDED} or {file.month for file in own}
     groups: list[list[Month]] = []
     for month in sorted(month for month in found if not why_closed(month)):
         between = months_between(groups[-1][-1].next, month) if groups else []
@@ -116,9 +119,9 @@ def check_upload(
         ticks[FileKind.REGISTER] = Finding("Client not ticked", line)
     there = {(file.kind, file.month) for file in monthly}
     missing = {
-        (kind, month): Finding(f"{name} missing", f"Upload the {name} of {month}")
+        (kind, month): Finding(f"{MONTHLY[kind]} missing", f"Upload the {MONTHLY[kind]} of {month}")
         for month in months
-        for kind, name in MONTHLY.items()
+        for kind in NEEDED
         if (kind, month) not in there
     }
     late = {

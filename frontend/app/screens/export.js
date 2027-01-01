@@ -6,6 +6,7 @@ import { places } from "../places.js";
 import { isZero, writeAmount } from "../write.js";
 import { pathOf, useClaim } from "./claim.js";
 import { ofInward, ofOutward } from "./good-to-know.js";
+import { With3b } from "./with-3b.js";
 
 // Each side of 1A: the portal's file it must equal, and where the summary has that file's totals
 const SIDES = {
@@ -28,7 +29,8 @@ export function Export({ client, claim }) {
 
 function Summary({ client, path, about, claim, files: before, summary, problem }) {
   const [files, setFiles] = useState(before);
-  const [typed, setTyped] = useState({});
+  const from3b = Boolean(summary?.reversals);
+  const [typed, setTyped] = useState(summary?.reversals ?? {});
   const [refused, setRefused] = useState(null);
   const [step, setStep] = useState("");
   const done = files.length > 0;
@@ -65,8 +67,8 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
         links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }} />
       <main class="stack">
         ${problem && html`<section class="card empty wrong">${problem.errors.map(({ name, line }) => html`<div><strong>${name}</strong>${line}</div>`)}</section>`}
-        ${summary && html`${Object.entries(SIDES).map(([key, side]) => html`<${Totals} key=${key} side=${side} summary=${summary[key]} />`)}<${GoodToKnow} summary=${summary} />`}
-        ${summary && !done && html`<${Reversals} typed=${typed} refused=${refused} onType=${setTyped} disabled=${Boolean(step)} />`}
+        ${summary && html`${Object.entries(SIDES).map(([key, side]) => html`<${Totals} key=${key} side=${side} summary=${summary[key]} />`)}<${With3b} months=${summary.with_3b} /><${GoodToKnow} summary=${summary} />`}
+        ${summary && !done && html`<${Reversals} from3b=${from3b} typed=${typed} refused=${refused} onType=${setTyped} disabled=${Boolean(step)} />`}
       </main>
       ${wrong.map((error) => html`<${ErrorLine} error=${error} />`)}
       <div class="bar">
@@ -122,13 +124,14 @@ function GoodToKnow({ summary }) {
     </section>`;
 }
 
-function Reversals({ typed, refused, onType, disabled }) {
+/** Filled from the 3Bs if every month has one. They can still be changed. */
+function Reversals({ from3b, typed, refused, onType, disabled }) {
   const error = refused?.errors.find((one) => FIELDS.includes(one.field));
   return html`
     <section class="card padded">
       <div class="bar" style="margin-bottom: 16px">
         <h2>Reversals in GSTR-3B</h2>
-        <button type="button" class="b" data-tip="reversals" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>
+        ${from3b ? html`<span class="agrees" data-tip="reversals-read"><${Icon} name="tick" />Filled from 3B</span>` : html`<button type="button" class="b" data-tip="reversals" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>`}
       </div>
       <div class="scroll"><div class="reversals">
         <span />${Object.values(REVERSAL_HEADS).map((head) => html`<span class="line right" style="padding-right: 17px">${head}</span>`)}

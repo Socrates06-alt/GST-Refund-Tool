@@ -5,12 +5,18 @@ import { Cell, ErrorLine, FileButton, Icon, MonthRange, NoScreen, Remove, Top, s
 import { go, places } from "../places.js";
 import { monthName, monthsBetween, readDate, readMonth, writeDate } from "../write.js";
 import { pathOf } from "./claim.js";
+import { With3b } from "./with-3b.js";
 
 const TWO_B = "GSTR-2B";
 const GSTR_1 = "GSTR-1";
+const GSTR_3B = "GSTR-3B";
 const REGISTERS = ["Purchase register", "Sales register"];
-// What each month needs: its short name, the files its place takes, and where the screen says it's missing
-const OF_MONTH = { [TWO_B]: { short: "2B", takes: "excel", missing: "missing" }, [GSTR_1]: { short: "GSTR-1", takes: "portal", missing: "gstr_1_missing" } };
+// The files of a month: the short name, what its place takes, and where the screen says it's missing. A 3B isn't needed
+const OF_MONTH = {
+  [TWO_B]: { short: "2B", takes: "excel", missing: "missing" },
+  [GSTR_1]: { short: "GSTR-1", takes: "portal", missing: "gstr_1_missing" },
+  [GSTR_3B]: { short: "3B", takes: "pdf", optional: true },
+};
 
 /** `claim` is its number, or nothing if it's new. */
 export function Files({ client, claim }) {
@@ -132,7 +138,7 @@ function Screen({ client, about, next, screen: first }) {
   return html`
     <div class="page narrow">
       <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files">
-        ${!locked && html`<${FileButton} tip="upload-files" takes="both" many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
+        ${!locked && html`<${FileButton} tip="upload-files" takes="all" many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
       <//>
       <main class="stack">
         <section class="months" aria-label="Months">
@@ -147,6 +153,7 @@ function Screen({ client, about, next, screen: first }) {
               <${Tick} id="registers_are_for_client" tip="own-register" tick=${screen.registers_are_for_client} text=${`These registers are for ${about.name}`} onTick=${tick} disabled=${busy} />
             </div>`}
         </section>
+        ${screen && html`<${With3b} months=${screen.with_3b} />`}
         ${months.length > 0 && html`<${ClaimBy} months=${months} disabled=${busy} onChange=${changeDue} />`}
       </main>
       <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${filling || (working.length ? "Reading the files" : "")}</span>
@@ -155,7 +162,7 @@ function Screen({ client, about, next, screen: first }) {
 }
 
 /**
- * A small line for each month, with a place for its 2B and its GSTR-1, and one for each register.
+ * A small line for each month, with a place for its 2B, GSTR-1 and 3B, and one for each register.
  * Files that belong to no month here come first, as each has an error. `busy` is while files are
  * read, when more can still be added.
  */
@@ -185,7 +192,7 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
       const { month } = about;
       const here = files.filter((file) => file.month === month && file.kind === kind);
       const coming = reading((one) => one.month === month && one.kind === kind);
-      return html`<div key=${`${kind} ${month}`} class="slot">${here.map((file) => chip(file))}${coming}
+      return html`<div key=${`${kind} ${month}`} class="slot" data-kind=${kind}>${here.map((file) => chip(file))}${coming}
         ${!here.length && !coming.length && place({ error: started(kind) && about[missing], label: `Upload the ${short} of ${monthName(month)}`, at: { kind, month } })}</div>`;
     })}`;
   const ofRegister = (kind) => {
@@ -201,16 +208,16 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
     <div class="files">
       ${strays.length > 0 && html`<strong>To correct</strong><div class="slots one">${strays.map((file) => chip(file, [file.kind, file.month && monthName(file.month)].filter(Boolean).join(", ")))}</div>`}
       ${coming.length > 0 && html`<strong>Reading</strong><div class="slots">${coming}</div>`}
-      <span class="first" />${Object.keys(OF_MONTH).map((kind) => html`<span class="head">${kind}</span>`)}
+      <span class="first" />${Object.entries(OF_MONTH).map(([kind, { optional }]) => html`<span class="head">${kind}${optional && " (optional)"}</span>`)}
       ${months.map(ofMonth)}
-      ${!months.length && html`<strong>Any month</strong>${Object.entries(OF_MONTH).map(([kind, { short }]) => html`<div class="slot">${place({ key: kind, label: `Upload the ${short}`, at: { kind } })}</div>`)}`}
+      ${!months.length && html`<strong>Any month</strong>${Object.entries(OF_MONTH).map(([kind, { short }]) => html`<div class="slot" data-kind=${kind}>${place({ key: kind, label: `Upload the ${short}`, at: { kind } })}</div>`)}`}
       <hr />
       ${REGISTERS.map(ofRegister)}
     </div>`;
 }
 
 /** What the file picker shows for a place. */
-const takes = (kind) => (kind ? OF_MONTH[kind]?.takes ?? "excel" : "both");
+const takes = (kind) => (kind ? OF_MONTH[kind]?.takes ?? "excel" : "all");
 
 const Working = ({ name, step }) => html`
   <div class="file" role="status"><span class="ring-turning" aria-hidden="true" /><span title=${name}>${step}…</span></div>`;

@@ -6,6 +6,7 @@ from app.core.finding import Finding
 
 FROM_PORTAL = "Upload the 2B as downloaded from the portal"
 GSTR_1_FROM_PORTAL = "Upload the GSTR-1 as downloaded from the portal"
+GSTR_3B_FROM_PORTAL = "Upload the GSTR-3B PDF as downloaded from the portal"
 
 
 class FileError(Exception):
@@ -54,3 +55,19 @@ def not_a_gstr_1() -> FileError:
 
 def not_filed() -> FileError:
     return FileError("Not filed yet", "File this GSTR-1 on the portal, then upload it again")
+
+
+def cannot_read_gstr_3b() -> FileError:
+    return FileError("Can't read the file", GSTR_3B_FROM_PORTAL)
+
+
+def not_a_gstr_3b() -> FileError:
+    return FileError("Not a GSTR-3B", GSTR_3B_FROM_PORTAL)
+
+
+def not_a_monthly_3b() -> FileError:
+    return FileError("Not a monthly 3B", "Upload the 3B of one month")
+
+
+def gstr_3b_not_filed() -> FileError:
+    return FileError("Not filed yet", "File this 3B on the portal, then upload it again")
