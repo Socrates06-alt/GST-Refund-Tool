@@ -104,5 +104,5 @@ export function Suggestions({ offers, onUse, onClose }) {
             </tbody>`)}</table></div>
         ${opened && html`<${Pop} key=${open.group} label=${`Why ${opened.title}`} anchor=${open.pill} beside hover=${open.hovered ? hover : null} onClose=${() => setOpen(null)}
           items=${[{ ...explain(opened), dot: colourOf(opened.offers) || "grey", go: () => setOpen(null) }]} />`}
-        ${fillButton && html`<${Pop} label="Before it's filled" anchor=${fillButton} onClose=${() => setFillButton(null)} items=${[reminder, { text: "Go back", go: () => setFillButton(null) }]} />`}`}<//>`;
+        ${fillButton && html`<${Pop} label="Before it's filled" anchor=${fillButton} onClose=${() => setFillButton(null)} items=${[reminder]} />`}`}<//>`;
 }

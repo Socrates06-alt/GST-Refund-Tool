@@ -130,7 +130,8 @@ def test_from_the_files_to_the_json(outward):
     use.nth(1).check()
     screen.button("Fill the HSN on 2 rows").click()
     screen.sees("this item gets its HSN from the master every month")
-    screen.button("Go back").click()
+    screen.page.keyboard.press("Escape")
+    expect(screen.page.get_by_text("Fill and save to the master")).to_have_count(0)
     expect(screen.page.locator("dialog .offer")).to_have_count(2)  # nothing is filled yet
     screen.button("Fill the HSN on 2 rows").click()
     screen.page.get_by_text("Fill and save to the master").click()
