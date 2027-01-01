@@ -95,6 +95,10 @@ class Screen:
     def unfold(self, name: str):
         self.fold(name).get_by_role("button").first.click()
 
+    def step(self, name: str):
+        """Files, Review or Export, at the top of a claim."""
+        return self.page.locator(".steps a").filter(has_text=name)
+
     def link(self, name: str):
         return self.page.get_by_role("link", name=name, exact=True)
 

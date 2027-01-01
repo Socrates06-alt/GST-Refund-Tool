@@ -71,7 +71,7 @@ h2 { margin: 0; font: var(--heading); }
 .steps li { display: flex; align-items: center; gap: 8px; }
 .steps li + li::before { content: ""; width: 16px; height: 1px; background: var(--line-strong); }
 .steps a { text-decoration: none; }
-.steps a:hover { text-decoration: underline; }
+.steps a:hover { color: var(--ink); text-decoration: underline; }
 .steps .number { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: var(--full); font: var(--caption); }
 .steps .done .number { background: var(--soft); color: var(--ink); }
 .steps .now { font-weight: 500; color: var(--ink); }

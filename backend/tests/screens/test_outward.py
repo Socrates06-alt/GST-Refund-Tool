@@ -322,6 +322,14 @@ def test_the_3b_check(outward):
         screen.button("Create JSON").click()
     reversed_ = utility.read(download.value.path().read_bytes())["rvslData"]
     assert (reversed_["rvslCGST"]["tolCGST"], reversed_["rvslOthr"]["tolCess"]) == ("3.00", "7.50")
+    # Its rows can't be changed now, but each step still opens
+    screen.step("Review").click()
+    screen.sees("Already exported")
+    screen.button("What each button does").click()
+    screen.step("Files").click()
+    screen.title("March 2025")
+    screen.step("Export").click()
+    expect(screen.button("Download again")).to_be_visible()
 
 
 def test_the_hsn_check(screen):

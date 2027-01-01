@@ -1,11 +1,11 @@
 // Screen 4: Review. The two sheets of 1A, inward and outward, each with a Status column
 import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
-import { Cell, Filter, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem, useKept } from "../../parts.js";
+import { Cell, Filter, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem, useKept, useLoaded } from "../../parts.js";
 import { go, places } from "../../places.js";
 import { useHover } from "../../pop.js";
 import { count, readMonth, today } from "../../write.js";
-import { pathOf, useClaim } from "../claim.js";
+import { Opened, pathOf } from "../claim.js";
 import { AddRow } from "./add-row.js";
 import { itemsOf, optionsFor } from "./choices.js";
 import { SIDES, fewer } from "./columns.js";
@@ -18,21 +18,20 @@ const EVERY = { All: "All statuses", Errors: "All errors", Ready: "All ready" };
 const cellId = (row, column) => `${column}-${row}`;
 
 /** `side` is the sheet that's open. `only` is what Export sent the client to: "errors", or an HSN. */
-export function Review({ client, claim, side = "inward", only }) {
-  const loaded = useClaim(client, claim, async (path, { status, needs_filling: old }) => {
-    if (status !== "Draft" || old) return {};
+export const Review = ({ client, claim, side = "inward", only }) => html`
+  <${Opened} client=${client} claim=${claim} step="Review">${(about) => html`<${Checked} client=${client} open=${side} only=${only} ...${about} />`}<//>`;
+
+function Checked({ path, ...more }) {
+  const loaded = useLoaded(async () => {
     const load = async (name) => {
       await api.post(`${path}/${name}/open`);
       return [name, await api.get(`${path}/${name}/columns`)];
     };
-    return { columns: Object.fromEntries(await Promise.all(Object.keys(SIDES).map(load))) };
-  });
-  const { value } = loaded;
-  const elsewhere = value && !value.columns; // exported, or its files have changed
-  useEffect(() => { if (elsewhere) go(places.claim(client, value.claim)); }, [elsewhere]);
+    return Object.fromEntries(await Promise.all(Object.keys(SIDES).map(load)));
+  }, []);
   if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
-  if (!value || elsewhere) return html`<div class="page" />`;
-  return html`<${Sides} client=${client} path=${loaded.path} open=${side} only=${only} ...${value} />`;
+  if (!loaded.value) return html`<div class="page" />`;
+  return html`<${Sides} path=${path} columns=${loaded.value} ...${more} />`;
 }
 
 /** Both sheets are kept, so each is as it was left, and the errors of both are known. */
@@ -166,7 +165,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
     on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} actions=${about1} onOpen=${openList} hover=${hover} start=${readMonth(claim.last)} />`;
   return html`
     <div class="page full">
-      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here=${side.name} step="Review" links=${{ Files: places.files(client, claim.id) }}
+      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here=${side.name} step="Review" links=${places.steps(client, claim.id)}
         beside=${html`<${Tabs} label="Side" tip="side" picked=${side.name} onPick=${(name) => go(places.review(client, claim.id, name.toLowerCase()))}
           tabs=${Object.entries(SIDES).map(([key, { name }]) => ({ name, count: sheets[key].counts.Errors, dot: sheets[key].counts.Errors ? "red" : "green" }))} />`}>
         <button type="button" class="b" data-tip="recheck" disabled=${checking} onClick=${recheck}><${Icon} name="recheck" />${checking ? "Rechecking" : "Recheck"}</button>

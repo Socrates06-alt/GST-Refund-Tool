@@ -38,7 +38,6 @@ function Screen({ client, about, next, screen: first }) {
   const [picked, setPicked] = useState({ first: next, last: next }); // shown until the claim has months
   const [monthsError, setMonthsError] = useState(null);
   const [working, setWorking] = useState([]); // files being read: { key, name, step, insteadOf, month, kind }
-  const [filling, setFilling] = useState("");
   const number = useRef(first?.claim.id);
   const hasMonths = useRef(Boolean(first?.months.length));
   const latest = useRef(0);
@@ -50,7 +49,10 @@ function Screen({ client, about, next, screen: first }) {
   /** A claim is made with its first file or its months, so opening this screen alone leaves nothing behind. */
   const makeClaim = async (months) => {
     number.current = (await api.post(`/clients/${client}/claims`, months)).id;
-    history.replaceState(null, "", places.files(client, number.current));
+    const now = places.steps(client, number.current);
+    const [step] = Object.entries(places.steps(client)).find(([, place]) => place === location.hash) ?? [];
+    if (step === "Files") history.replaceState(null, "", now.Files);
+    else if (step) go(now[step]); // the client went on to another step meanwhile
   };
   const saveMonths = async (months) => {
     if (number.current) await api.put(`${pathNow()}/months`, months);
@@ -114,31 +116,17 @@ function Screen({ client, about, next, screen: first }) {
     setScreen({ ...screen, [name]: { ...screen[name], ticked } });
     return act(() => api.put(`${pathNow()}/ticks`, ticks));
   };
-  const goOn = async () => {
-    const review = places.review(client, number.current);
-    if (!claim.needs_filling) return go(review);
-    setFilling("Filling 1A");
-    try {
-      await api.finish(pathNow(), await api.post(`${pathNow()}/fill`), (step) => step && setFilling(step));
-      go(review);
-    } catch (problem) {
-      sayProblem(problem);
-      setFilling("");
-    }
-    return undefined;
-  };
 
-  const over = useDropped(upload, locked || Boolean(filling));
-  const stopped = locked || Boolean(filling);
-  const busy = stopped || working.length > 0;
+  const over = useDropped(upload, locked);
+  const busy = locked || working.length > 0;
   const months = screen?.months ?? [];
   const own = months.length ? { first: claim.first, last: claim.last } : picked;
   const shown = monthsError?.months ?? own;
   const wanted = months.length || !own.first ? months : monthsBetween(own.first, own.last).map((month) => ({ month }));
   return html`
     <div class="page narrow">
-      <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files">
-        ${!locked && html`<${FileButton} tip="upload-files" takes="all" many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
+      <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files" links=${places.steps(client, number.current)}>
+        ${!locked && html`<${FileButton} tip="upload-files" takes="all" many onFiles=${(files) => upload(files)}>Upload files<//>`}
       <//>
       <main class="stack">
         <section class="months" aria-label="Months">
@@ -146,7 +134,7 @@ function Screen({ client, about, next, screen: first }) {
           <${ErrorLine} error=${monthsError} />
         </section>
         <section class=${`card padded${over ? " over" : ""}`} aria-label="Files">
-          <${List} files=${screen?.files ?? []} months=${wanted} working=${working} busy=${busy} stopped=${stopped} upload=${upload} remove=${remove} />
+          <${List} files=${screen?.files ?? []} months=${wanted} working=${working} busy=${busy} stopped=${locked} upload=${upload} remove=${remove} />
           ${screen && html`
             <div class="ticks">
               <${Tick} id="final_2b" tip="final-2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
@@ -156,8 +144,8 @@ function Screen({ client, about, next, screen: first }) {
         ${screen && html`<${With3b} months=${screen.with_3b} />`}
         ${months.length > 0 && html`<${ClaimBy} months=${months} disabled=${busy} onChange=${changeDue} />`}
       </main>
-      <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${filling || (working.length ? "Reading the files" : "")}</span>
-        <button type="button" class="b dark" data-tip="to-review" disabled=${busy || !screen?.ready} onClick=${goOn}>Continue to review<${Icon} name="next" /></button></div>
+      <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${working.length ? "Reading the files" : ""}</span>
+        <button type="button" class="b dark" data-tip="to-review" disabled=${busy || !screen?.ready} onClick=${() => go(places.review(client, number.current))}>Continue to review<${Icon} name="next" /></button></div>
     </div>`;
 }
 

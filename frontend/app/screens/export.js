@@ -4,7 +4,7 @@ import { html, useState } from "../lib.js";
 import { ErrorLine, Icon, NoScreen, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
 import { count, isZero, writeAmount } from "../write.js";
-import { pathOf, useClaim } from "./claim.js";
+import { Opened, pathOf } from "./claim.js";
 import { ofInward, ofOutward } from "./good-to-know.js";
 import { compared, Differences, Hsns, Months } from "./with-3b.js";
 
@@ -21,12 +21,15 @@ const FIELDS = Object.keys(REVERSALS).flatMap((line) => Object.keys(REVERSAL_HEA
 
 const typedBefore = new Map(); // the reversals typed, by claim, so going back to the review doesn't lose them
 
-export function Export({ client, claim }) {
-  const loaded = useClaim(client, claim, async (path) => ({ files: await api.get(`${path}/export/files`) }));
-  const summary = useLoaded(() => api.get(`/clients/${client}/claims/${claim}/export/summary`), []);
-  if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
-  if (!loaded.value || !(summary.value || summary.problem)) return html`<div class="page narrow" />`;
-  return html`<${Summary} client=${client} path=${loaded.path} ...${loaded.value} summary=${summary.value} problem=${summary.problem} />`;
+export const Export = ({ client, claim }) => html`
+  <${Opened} client=${client} claim=${claim} step="Export">${(about) => html`<${Checked} client=${client} ...${about} />`}<//>`;
+
+function Checked({ path, ...more }) {
+  const files = useLoaded(() => api.get(`${path}/export/files`), []);
+  const summary = useLoaded(() => api.get(`${path}/export/summary`), []);
+  if (files.problem) return html`<${NoScreen} problem=${files.problem} />`;
+  if (!files.value || !(summary.value || summary.problem)) return html`<div class="page narrow" />`;
+  return html`<${Summary} path=${path} files=${files.value} summary=${summary.value} problem=${summary.problem} ...${more} />`;
 }
 
 function Summary({ client, path, about, claim, files: before, summary, problem }) {
@@ -70,8 +73,8 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
   const wrong = refused?.errors.filter((error) => !FIELDS.includes(error.field)) ?? [];
   return html`
     <div class="page narrow">
-      <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export" unfinished=${summary && !ready ? "Review" : null}
-        links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }} />
+      <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export" unfinished=${summary && !ready ? ["Review"] : []}
+        links=${places.steps(client, claim.id)} />
       <main class="stack">
         ${problem && html`<section class="card empty wrong">${problem.errors.map(({ name, line }) => html`<div><strong>${name}</strong>${line}</div>`)}</section>`}
         ${summary && html`

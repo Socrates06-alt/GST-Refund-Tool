@@ -18,6 +18,8 @@ How the tool works, screen by screen. It covers the screens of both sides, and t
 | 4 | [Review](#screen-4-review) | Check, and correct if needed | Invoices and rows |
 | 5 | [Export](#screen-5-export) | Create the JSON | Export |
 
+Files, Review and Export at the top of a claim can be clicked at any time. Until every file is right, Review and Export say **Upload the files first** or **Finish the files first**, with a button to the files. Once they're right, either one fills 1A by itself. The rows of an exported claim open again only after **Correct it**.
+
 ## Main rules
 
 1. **Each error appears only on the screen where it's fixed.** File errors never reach the review.

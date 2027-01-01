@@ -11,6 +11,13 @@ export const places = {
   withHsn: (client, claim, hsn) => `#/clients/${client}/claims/${claim}/review/outward/${hsn}`,
   export: (client, claim) => `#/clients/${client}/claims/${claim}/export`,
 
+  /** The three steps of a claim. One that's new has no number yet. */
+  steps(client, claim) {
+    if (claim) return { Files: places.files(client, claim), Review: places.review(client, claim), Export: places.export(client, claim) };
+    const files = places.newClaim(client);
+    return { Files: files, Review: `${files}/review`, Export: `${files}/export` };
+  },
+
   /** Where work on a claim goes on. */
   claim(client, claim) {
     if (claim.status !== "Draft") return places.export(client, claim.id);

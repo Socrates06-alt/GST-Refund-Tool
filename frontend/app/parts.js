@@ -85,13 +85,13 @@ export function NoScreen({ problem }) {
 
 const STEPS = ["Files", "Review", "Export"];
 
-/** How far the claim is. `links` has the address of each step that can be gone back to, and `unfinished` is one of them. */
-const Steps = ({ now, links = {}, unfinished }) => html`
+/** How far the claim is. `links` has the address of each step, as all of them open at any time, and `unfinished` those before this one without a tick. */
+const Steps = ({ now, links, unfinished = [] }) => html`
   <ol class="steps" aria-label="Steps of the claim">${STEPS.map((name, n) => {
     const done = n < STEPS.indexOf(now);
-    const inside = html`<span class="number">${done && name !== unfinished ? html`<${Icon} name="tick" size="12" />` : n + 1}</span>${name}`;
+    const inside = html`<span class="number">${done && !unfinished.includes(name) ? html`<${Icon} name="tick" size="12" />` : n + 1}</span>${name}`;
     return html`<li class=${done ? "done" : name === now ? "now" : ""} aria-current=${name === now ? "step" : null}>
-      ${done && links[name] ? html`<a class="group" href=${links[name]}>${inside}</a>` : inside}</li>`;
+      ${name !== now ? html`<a class="group" href=${links[name]}>${inside}</a>` : inside}</li>`;
   })}</ol>`;
 
 /**
