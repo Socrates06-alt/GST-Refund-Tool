@@ -88,6 +88,13 @@ class Screen:
     def button(self, name: str):
         return self.page.get_by_role("button", name=name, exact=True)
 
+    def fold(self, name: str):
+        """A line of the Export screen, with what it opens."""
+        return self.page.get_by_role("group", name=name, exact=True)
+
+    def unfold(self, name: str):
+        self.fold(name).get_by_role("button").first.click()
+
     def link(self, name: str):
         return self.page.get_by_role("link", name=name, exact=True)
 

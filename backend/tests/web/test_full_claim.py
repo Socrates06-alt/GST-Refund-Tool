@@ -91,8 +91,9 @@ def test_a_full_claim(browser):
         "total_tax": "8,676.00", "blocked": "No", "eligible": "Yes",
         "eligible_itc": "8,676.00", "return_period": "03-2025",
     }  # fmt: skip
-    answer = browser.errors("GET", f"{claim}/export/summary")
-    assert answer == [("Errors still open", "Correct 5 rows in Review")]
+    summary = browser.ask("GET", f"{claim}/export/summary")
+    assert summary["to_correct"] == {"inward": 5, "outward": 0}
+    assert summary["inward"] is None
     correct(browser, claim)
     assert rows(browser, claim, only="Errors") == []
 

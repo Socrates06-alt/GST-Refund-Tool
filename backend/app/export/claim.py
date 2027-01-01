@@ -18,7 +18,7 @@ from app.export.outward_json import as_entry as as_outward_entry
 from app.export.outward_summary import OutwardSummary
 from app.export.outward_summary import summarise as summarise_outward
 from app.export.reversals import Reversals
-from app.export.with_3b import MonthCheck, compare_1a, reversals_of
+from app.export.with_3b import MonthCheck, compare_1a, compare_files, reversals_of
 from app.inward.review.side import INWARD
 from app.outward.review.side import OUTWARD
 from app.review.listing import Filter, count_rows
@@ -31,9 +31,20 @@ from app.storage.tables import Claim, ClaimStatus, Client, ExportedFile
 
 
 @dataclass(frozen=True)
+class ToCorrect:
+    """How many rows of each side have an error."""
+
+    inward: int = 0
+    outward: int = 0
+
+
+@dataclass(frozen=True)
 class Summary:
-    inward: InwardSummary
-    outward: OutwardSummary
+    """A side with an error has no totals yet, and until both are right 3B is beside the files."""
+
+    to_correct: ToCorrect
+    inward: InwardSummary | None
+    outward: OutwardSummary | None
     with_3b: list[MonthCheck]
     reversals: dict[str, str] | None  # by field. None if a month has no 3B
 
@@ -59,14 +70,18 @@ def show_summary(
     claim = get_own(session, Claim, client.id, claim_id)
     if claim.is_earlier:
         raise NotAllowed
+    wrong = ToCorrect()
     if claim.status is ClaimStatus.DRAFT:
         claim = get_draft(session, client, claim_id)
-        _check_once_more(session, client, claim, today or today_in_india())
+        wrong = _check_once_more(session, client, claim, today or today_in_india())
     files = list_files(session, claim)
     return Summary(
-        summarise_inward(session, claim),
-        summarise_outward(session, claim),
-        compare_1a(session, claim, files),
+        wrong,
+        None if wrong.inward else summarise_inward(session, claim),
+        None if wrong.outward else summarise_outward(session, claim),
+        compare_1a(session, claim, files)
+        if wrong == ToCorrect()
+        else compare_files(session, claim, files, ()),
         reversals_of(claim, files),
     )
 
@@ -86,7 +101,10 @@ def create_files(
     one_at_a_time(session, client)
     claim = get_draft(session, client, claim_id)
     tell("Checking every row", 1, 3)
-    _check_once_more(session, client, claim, today or today_in_india())
+    wrong = _check_once_more(session, client, claim, today or today_in_india())
+    if count := wrong.inward + wrong.outward:
+        rows = "1 row" if count == 1 else f"{count} rows"
+        raise Refused(Finding("Errors still open", f"Correct {rows} in Review"))
     for summarise in (summarise_inward, summarise_outward):
         summarise(session, claim)  # stops here if a difference can't be explained
 
@@ -137,8 +155,8 @@ def read_exported(
     return file.name, store.read(file.stored_as)
 
 
-def _check_once_more(session: Session, client: Client, claim: Claim, today: date) -> None:
-    """Every rule again, on the whole claim. Nothing goes on if any of them finds something."""
+def _check_once_more(session: Session, client: Client, claim: Claim, today: date) -> ToCorrect:
+    """Every rule again, on the whole claim. Only the rows with an error are left to the caller."""
     if claim.needs_filling:
         raise NotAllowed
     refuse_if(check_claim_files(session, client, claim, today=today).findings)
@@ -147,16 +165,14 @@ def _check_once_more(session: Session, client: Client, claim: Claim, today: date
     for side, _ in _SIDES:
         side.recheck(session, client, claim, None, today=today)
         counts.append(count_rows(session, side, claim))
-    if wrong := sum(each[Filter.ERRORS] for each in counts):
-        rows = "1 row" if wrong == 1 else f"{wrong} rows"
-        raise Refused(Finding("Errors still open", f"Correct {rows} in Review"))
     refuse_if(
         [
             Finding("Nothing to export", words.left_out if each[Filter.ALL] else words.empty)
             for (_, words), each in zip(_SIDES, counts, strict=True)
-            if not each[Filter.READY]
+            if not each[Filter.READY] and not each[Filter.ERRORS]
         ]
     )
+    return ToCorrect(*(each[Filter.ERRORS] for each in counts))
 
 
 def _name(heading: Heading, place: int, of: int) -> str:

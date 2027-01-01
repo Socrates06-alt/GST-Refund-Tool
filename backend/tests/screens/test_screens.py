@@ -19,7 +19,15 @@ GSTR_1 = next(content for name, content in OUTWARD.items() if name.endswith(".js
 def test_a_full_claim(screen):
     screen.to_review()
     screen.errors(5)
-    expect(screen.button("Export")).to_be_disabled()
+    screen.link("Export").click()
+    screen.title("Export March 2025")
+    expect(screen.button("Create JSON")).to_be_disabled()
+    expect(screen.fold("Outward")).to_contain_text("Equals GSTR-1")
+    screen.page.get_by_label("Others, Cess").fill("9")
+    screen.link("Inward Correct 5 rows").click()
+    screen.title("Review March 2025")
+    expect(screen.page.locator(".sheet tbody tr")).to_have_count(5)  # only those with an error
+    screen.page.get_by_role("group", name="Show rows").get_by_role("button", name="All").click()
 
     screen.type("HF-118", "HSN/SAC", "996511")
     screen.errors(4)
@@ -40,8 +48,9 @@ def test_a_full_claim(screen):
     screen.title("Export March 2025")
     screen.sees("Equals 2B")
     screen.sees("Equals GSTR-1")
+    expect(screen.page.get_by_label("Others, Cess")).to_have_value("9")  # as typed before
     screen.button("What each button does").click()
-    screen.tours("Totals", "Good to know", "No reversals", "Create JSON")
+    screen.tours("Totals", "Good to know", "Reversals", "No reversals", "Create JSON")
     screen.button("Create JSON").click()
     screen.sees("Type all eight amounts, or click No reversals")
     screen.button("No reversals").click()

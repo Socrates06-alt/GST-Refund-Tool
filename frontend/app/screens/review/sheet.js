@@ -6,8 +6,8 @@ import { sayProblem } from "../../parts.js";
 const PAGE = 200; // rows loaded at once
 
 export class Sheet {
-  constructor(path, redraw) {
-    Object.assign(this, { path, redraw, only: "All", picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [], suggestions: 0 });
+  constructor(path, redraw, only) {
+    Object.assign(this, { path, redraw, only, picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [], suggestions: 0 });
     this.view = [0, 1];
     this.loading = new Set(); // pages asked for
     this.asked = 0; // goes up when the rows shown must be loaded afresh
@@ -131,11 +131,11 @@ export class Sheet {
   }
 }
 
-/** `path` is of one side of the claim. */
-export function useSheet(path) {
+/** `path` is of one side of the claim, and `only` which of its rows are shown first. */
+export function useSheet(path, only) {
   const [, draw] = useState(0);
   const sheet = useRef();
-  sheet.current ??= new Sheet(path, () => draw((n) => n + 1));
+  sheet.current ??= new Sheet(path, () => draw((n) => n + 1), only);
   useEffect(() => () => { sheet.current.redraw = () => {}; }, []);
   return sheet.current;
 }

@@ -17,8 +17,8 @@ const KIND_DOTS = { Error: "red", Ready: "green", Note: "grey", "Left out": "gre
 const EVERY = { All: "All statuses", Errors: "All errors", Ready: "All ready" };
 const cellId = (row, column) => `${column}-${row}`;
 
-/** `side` is the sheet that's open. */
-export function Review({ client, claim, side = "inward" }) {
+/** `side` is the sheet that's open. `only` is "errors" if Export sent the client to correct them. */
+export function Review({ client, claim, side = "inward", only }) {
   const loaded = useClaim(client, claim, async (path, { status, needs_filling: old }) => {
     if (status !== "Draft" || old) return {};
     const load = async (name) => {
@@ -32,12 +32,13 @@ export function Review({ client, claim, side = "inward" }) {
   useEffect(() => { if (elsewhere) go(places.claim(client, value.claim)); }, [elsewhere]);
   if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
   if (!value || elsewhere) return html`<div class="page" />`;
-  return html`<${Sides} client=${client} path=${loaded.path} open=${side} ...${value} />`;
+  return html`<${Sides} client=${client} path=${loaded.path} open=${side} only=${only} ...${value} />`;
 }
 
 /** Both sheets are kept, so each is as it was left, and the errors of both are known. */
-function Sides({ path, open, columns, ...more }) {
-  const sheets = { inward: useSheet(`${path}/inward`), outward: useSheet(`${path}/outward`) };
+function Sides({ path, open, only, columns, ...more }) {
+  const first = (side) => (only === "errors" && side === open ? "Errors" : "All");
+  const sheets = { inward: useSheet(`${path}/inward`, first("inward")), outward: useSheet(`${path}/outward`, first("outward")) };
   const [problem, setProblem] = useState(null);
   useEffect(() => { Promise.all(Object.values(sheets).map((sheet) => sheet.reload())).catch(setProblem); }, []);
   if (problem) return html`<${NoScreen} problem=${problem} />`;
@@ -167,9 +168,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
           tabs=${Object.entries(SIDES).map(([key, { name }]) => ({ name, count: sheets[key].counts.Errors, dot: sheets[key].counts.Errors ? "red" : "green" }))} />`}>
         <button type="button" class="b" data-tip="recheck" disabled=${checking} onClick=${recheck}><${Icon} name="recheck" />${checking ? "Rechecking" : "Recheck"}</button>
         <button type="button" class="b" data-tip="undo" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>
-        ${anyErrors
-          ? html`<button type="button" class="b" data-tip="export" disabled>Export<${Icon} name="next" /></button>`
-          : html`<a class="b dark" data-tip="export" href=${places.export(client, claim.id)}>Export<${Icon} name="next" /></a>`}
+        <a class=${`b${anyErrors ? "" : " dark"}`} data-tip="export" href=${places.export(client, claim.id)}>Export<${Icon} name="next" /></a>
       <//>
       <div class="bar">
         <div class="group">

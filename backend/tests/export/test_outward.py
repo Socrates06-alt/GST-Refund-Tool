@@ -185,9 +185,7 @@ def test_b2c_small_changed(opened):
 def test_what_stops_the_export(opened):
     review = opened([one(), one("SF/2", (BAG,))])
     review.type("SF/2", "hsn", "")
-    with pytest.raises(Refused) as refused:
-        summary(review)
-    assert refused.value.findings[0].line == "Correct 1 row in Review"
+    assert summary(review) is None  # no totals until it's corrected
     review.undo()
     for number in ("SF/1", "SF/2"):
         review.leave_out(number)

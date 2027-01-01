@@ -30,7 +30,7 @@ class ExportedShape(Shape):
 
 @router.get("/summary")
 def summary(box: Box, claim_id: int) -> Summary:
-    """The last check comes first, so this can also give "Errors still open"."""
+    """The last check comes first, so it also says how many rows are still to be corrected."""
     with box() as (session, client):
         return show_summary(session, client, claim_id)
 

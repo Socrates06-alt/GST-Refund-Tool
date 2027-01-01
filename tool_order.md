@@ -589,19 +589,30 @@ Saved only **after the recheck**, when the entry has no error:
 
 ## Screen 5: Export
 
-1. All the rules run once more.
-2. The summary is shown.
-3. The JSON is created. Above 9,991 rows it's split into several files, keeping each invoice in one file. The reversals go only in the last file, and the others have 0, as the utility asks.
+1. It can be opened from Review at any time, even with errors.
+2. All the rules run once more.
+3. The summary is shown, as one line each, with its result. Clicking a line opens it.
+4. The JSON is created, only once no row has an error. Above 9,991 rows it's split into several files, keeping each invoice in one file. The reversals go only in the last file, and the others have 0, as the utility asks.
 
 | # | Message | When | Client does |
 |---|---|---|---|
-| 1 | Errors still open | An error isn't cleared, or the last check finds one | Goes back to Review |
+| 1 | Errors still open | An error isn't cleared, or the last check finds one. **Create JSON** is off until then | Clicks **Correct 3 rows**, which opens Review with only those rows |
 | 2 | Nothing to export | Every invoice was left out, or there are none | Goes back to Review or Upload |
 | 3 | Reversals missing | The utility needs them, so the final JSON can't be created without them | Types them, or uploads each month's 3B |
 
+| Line | Result |
+|---|---|
+| Inward | Equals 2B, or Correct 3 rows |
+| Outward | Equals GSTR-1, or Correct 3 rows |
+| 3B check | Agrees, or 2 differences. Only if a 3B is uploaded |
+| Good to know | How many lists. Only if there's any |
+| Reversals | Filled from 3B, Filled by you, or Missing |
+
+A side with an error has no totals yet, but the other side does.
+
 **Reversals:** if every month has its 3B, they're filled from it: 4(B)(1) and 4(B)(2), added up for all the months. The client can still change them. If any month has none, the client types them, or clicks **No reversals**.
 
-**3B check:** the same one as on New claim, with the finished 1A in place of 2B and GSTR-1. See [3B check](#3b-check).
+**3B check:** the same one as on New claim, with the finished 1A in place of 2B and GSTR-1. While any row has an error, it's still with 2B and GSTR-1. See [3B check](#3b-check).
 
 **Summary (only to read):**
 - Totals, with invoices and debit notes added and credit notes subtracted

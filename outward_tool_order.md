@@ -514,7 +514,7 @@ The rules run again at once on that document, on any document it clashes with, a
 
 | # | Message | When | Client does |
 |---|---|---|---|
-| 1 | Errors still open | Either side has an error | Goes back to Review |
+| 1 | Errors still open | Either side has an error. Export still opens, but **Create JSON** is off | Clicks **Correct 3 rows**, which opens Review with only those rows |
 | 2 | Nothing to export | Every document of a side was left out, or there are none | Goes back to Review or Upload |
 | 3 | Reversals missing | As on the inward side | Types them |
 

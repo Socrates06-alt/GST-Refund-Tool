@@ -3,10 +3,10 @@ import { api, Problem } from "../api.js";
 import { html, useState } from "../lib.js";
 import { ErrorLine, Icon, NoScreen, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
-import { isZero, writeAmount } from "../write.js";
+import { count, isZero, writeAmount } from "../write.js";
 import { pathOf, useClaim } from "./claim.js";
 import { ofInward, ofOutward } from "./good-to-know.js";
-import { With3b } from "./with-3b.js";
+import { compared, Differences, Months } from "./with-3b.js";
 
 // Each side of 1A: the portal's file it must equal, and where the summary has that file's totals
 const SIDES = {
@@ -19,6 +19,8 @@ const REVERSALS = { rvslCGST: "Rules 38, 42 and 43, and section 17(5)", rvslOthr
 const REVERSAL_HEADS = { tolIGST: "Integrated Tax", tolCGST: "Central Tax", tolSGST: "State/UT Tax", tolCess: "Cess" };
 const FIELDS = Object.keys(REVERSALS).flatMap((line) => Object.keys(REVERSAL_HEADS).map((head) => `${line}.${head}`));
 
+const typedBefore = new Map(); // the reversals typed, by claim, so going back to the review doesn't lose them
+
 export function Export({ client, claim }) {
   const loaded = useClaim(client, claim, async (path) => ({ files: await api.get(`${path}/export/files`) }));
   const summary = useLoaded(() => api.get(`/clients/${client}/claims/${claim}/export/summary`), []);
@@ -29,8 +31,10 @@ export function Export({ client, claim }) {
 
 function Summary({ client, path, about, claim, files: before, summary, problem }) {
   const [files, setFiles] = useState(before);
-  const from3b = Boolean(summary?.reversals);
-  const [typed, setTyped] = useState(summary?.reversals ?? {});
+  const from3b = summary?.reversals;
+  const mine = `${path} ${JSON.stringify(from3b)}`; // a 3B uploaded since counts more than what was typed
+  const [typed, setTyped] = useState(typedBefore.get(mine) ?? from3b ?? {});
+  const type = (next) => { typedBefore.set(mine, next); setTyped(next); };
   const [refused, setRefused] = useState(null);
   const [step, setStep] = useState("");
   const done = files.length > 0;
@@ -60,15 +64,25 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
   };
 
   const state = done ? "JSON created. The claim is now " + (claim.status === "Filed" ? "Filed" : "Exported") : step ? `${step}…` : "";
+  const months = compared(summary?.with_3b ?? []);
+  const noticed = Object.entries(SIDES).map(([key, { name, lists }]) => ({ name, lists: summary?.[key] ? lists(summary[key]) : [] })).filter((side) => side.lists.length);
+  const ready = summary?.inward && summary.outward;
   const wrong = refused?.errors.filter((error) => !FIELDS.includes(error.field)) ?? [];
   return html`
     <div class="page narrow">
-      <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export"
+      <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export" unfinished=${summary && !ready ? "Review" : null}
         links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }} />
       <main class="stack">
         ${problem && html`<section class="card empty wrong">${problem.errors.map(({ name, line }) => html`<div><strong>${name}</strong>${line}</div>`)}</section>`}
-        ${summary && html`${Object.entries(SIDES).map(([key, side]) => html`<${Totals} key=${key} side=${side} summary=${summary[key]} />`)}<${With3b} months=${summary.with_3b} /><${GoodToKnow} summary=${summary} />`}
-        ${summary && !done && html`<${Reversals} from3b=${from3b} typed=${typed} refused=${refused} onType=${setTyped} disabled=${Boolean(step)} />`}
+        ${summary && html`
+          <section class="card folds" aria-label="Summary">
+            ${Object.entries(SIDES).map(([key, side]) => (summary[key]
+              ? html`<${Fold} key=${key} name=${side.name} tip="totals" result=${html`<span class="agrees"><${Icon} name="tick" />Equals ${side.file}</span>`}><${Totals} side=${side} summary=${summary[key]} /><//>`
+              : html`<a key=${key} class="to-correct" data-tip="to-correct" href=${places.toCorrect(client, claim.id, key)}><strong>${side.name}</strong><span class="differs">Correct ${count(summary.to_correct[key], "row")}<${Icon} name="next" size="14" /></span></a>`))}
+            ${months.length > 0 && html`<${Fold} name="3B check" tip="with-3b" result=${html`<${Differences} months=${months} />`}><div class="check-3b"><${Months} months=${months} alone /></div><//>`}
+            ${noticed.length > 0 && html`<${Fold} name="Good to know" tip="good-to-know" result=${noticed.reduce((sum, { lists }) => sum + lists.length, 0)}><${GoodToKnow} found=${noticed} /><//>`}
+            ${!done && html`<${Reversals} from3b=${from3b} typed=${typed} refused=${refused} onType=${type} disabled=${Boolean(step)} />`}
+          </section>`}
       </main>
       ${wrong.map((error) => html`<${ErrorLine} error=${error} />`)}
       <div class="bar">
@@ -76,8 +90,18 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
         <div class="group">${done
           ? html`<button type="button" class="b" onClick=${() => download(files)}><${Icon} name="download" />Download again</button><a class="b dark" href=${places.client(client)}>Done</a>`
           : html`<a class="b" href=${places.review(client, claim.id)}><${Icon} name="back" />Back to review</a>
-            <button type="button" class="b dark" data-tip="create-json" disabled=${!summary || Boolean(step)} onClick=${create}><${Icon} name="download" />Create JSON</button>`}</div>
+            <button type="button" class="b dark" data-tip="create-json" disabled=${!ready || Boolean(step)} onClick=${create}><${Icon} name="download" />Create JSON</button>`}</div>
       </div>
+    </div>`;
+}
+
+/** A line with its result, which opens to show the rest. */
+function Fold({ name, tip, result, start = false, children }) {
+  const [open, setOpen] = useState(start);
+  return html`
+    <div class="fold" role="group" aria-label=${name}>
+      <button type="button" data-tip=${tip} aria-expanded=${open} onClick=${() => setOpen(!open)}><strong>${name}</strong><span>${result}<${Icon} name="down" size="14" /></span></button>
+      ${open && children}
     </div>`;
 }
 
@@ -89,9 +113,9 @@ function Totals({ side, summary }) {
   const differs = (totals) => Object.values(totals).some((amount) => !isZero(amount));
   const same = !differs(left) && !differs(changed);
   return html`
-    <section class="card" aria-label=${`${side.name} totals`}>
+    <div class="totals" aria-label=${`${side.name} totals`} role="group">
       <div class="scroll"><table class="t" style="min-width: 640px">
-        <thead><tr><th scope="col">${side.name}</th><th scope="col" class="n">Documents</th>${heads.map((head) => html`<th scope="col" class="n">${HEADS[head]}</th>`)}</tr></thead>
+        <thead><tr><td /><th scope="col" class="n">Documents</th>${heads.map((head) => html`<th scope="col" class="n">${HEADS[head]}</th>`)}</tr></thead>
         <tbody>
           ${line("Invoices and debit notes", added.documents, added.totals)}
           ${line("Credit notes", credit.documents, credit.totals)}
@@ -101,14 +125,12 @@ function Totals({ side, summary }) {
           ${differs(changed) && line(`Changed from ${side.file}`, null, changed)}
         </tbody>
       </table></div>
-      <div class="settled" data-tip="totals"><${Icon} name="tick" />${`Equals ${side.file}${same ? "" : ", with what was left out and changed"}. Total tax ${writeAmount(net.total_tax)}${summary.eligible_itc === undefined ? "" : `, eligible ITC ${writeAmount(summary.eligible_itc)}`}`}</div>
-    </section>`;
+      <p class="settled">${`${same ? "" : `Equals ${side.file}, with what was left out and changed. `}Total tax ${writeAmount(net.total_tax)}${summary.eligible_itc === undefined ? "" : `, eligible ITC ${writeAmount(summary.eligible_itc)}`}`}</p>
+    </div>`;
 }
 
-function GoodToKnow({ summary }) {
+function GoodToKnow({ found }) {
   const [open, setOpen] = useState(null);
-  const found = Object.entries(SIDES).map(([key, { name, lists }]) => ({ name, lists: lists(summary[key]) })).filter((side) => side.lists.length);
-  if (!found.length) return null;
   const line = (side, { title, number, lines }) => {
     const mine = `${side}, ${title}`;
     return html`
@@ -118,29 +140,30 @@ function GoodToKnow({ summary }) {
       </div>`;
   };
   return html`
-    <section class="card" aria-label="Good to know" style="padding: 24px 16px 16px">
-      <h2 data-tip="good-to-know" style="width: max-content; margin: 0 16px 8px">Good to know</h2>
-      ${found.map(({ name, lists }) => html`<div class="side" role="group" aria-label=${name} key=${name}><div class="line">${name}</div>${lists.map((one) => line(name, one))}</div>`)}
-    </section>`;
+    <div class="noticed">
+      ${found.map(({ name, lists }) => html`<div class="side" role="group" aria-label=${`Good to know, ${name}`} key=${name}><div class="line">${name}</div>${lists.map((one) => line(name, one))}</div>`)}
+    </div>`;
 }
 
 /** Filled from the 3Bs if every month has one. They can still be changed. */
 function Reversals({ from3b, typed, refused, onType, disabled }) {
   const error = refused?.errors.find((one) => FIELDS.includes(one.field));
+  const missing = FIELDS.some((field) => !typed[field]?.trim());
+  const read = from3b && FIELDS.every((field) => typed[field] === from3b[field]);
+  const result = missing ? html`<span class="differs">Missing</span>` : html`<span class="agrees"><${Icon} name="tick" />${read ? "Filled from 3B" : "Filled by you"}</span>`;
   return html`
-    <section class="card padded">
-      <div class="bar" style="margin-bottom: 16px">
-        <h2>Reversals in GSTR-3B</h2>
-        ${from3b ? html`<span class="agrees" data-tip="reversals-read"><${Icon} name="tick" />Filled from 3B</span>` : html`<button type="button" class="b" data-tip="reversals" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>`}
+    <${Fold} name="Reversals" tip="reversals-read" result=${result} start=${!from3b}>
+      <div class="reversed">
+        <div class="scroll"><div class="reversals">
+          <span />${Object.values(REVERSAL_HEADS).map((head) => html`<span class="line right" style="padding-right: 17px">${head}</span>`)}
+          ${Object.entries(REVERSALS).map(([group, name]) => html`<span>${name}</span>${Object.entries(REVERSAL_HEADS).map(([head, label]) => {
+            const field = `${group}.${head}`;
+            return html`<input class=${`f${refused?.of(field) ? " bad" : ""}`} inputmode="decimal" autocomplete="off" aria-label=${`${name}, ${label}`} disabled=${disabled}
+              value=${typed[field] ?? ""} onInput=${(event) => onType({ ...typed, [field]: event.target.value })} />`;
+          })}`)}
+        </div></div>
+        ${!from3b && html`<button type="button" class="b" data-tip="reversals" disabled=${disabled} onClick=${() => onType(Object.fromEntries(FIELDS.map((field) => [field, "0"])))}>No reversals</button>`}
+        <${ErrorLine} error=${error} />
       </div>
-      <div class="scroll"><div class="reversals">
-        <span />${Object.values(REVERSAL_HEADS).map((head) => html`<span class="line right" style="padding-right: 17px">${head}</span>`)}
-        ${Object.entries(REVERSALS).map(([group, name]) => html`<span>${name}</span>${Object.entries(REVERSAL_HEADS).map(([head, label]) => {
-          const field = `${group}.${head}`;
-          return html`<input class=${`f${refused?.of(field) ? " bad" : ""}`} inputmode="decimal" autocomplete="off" aria-label=${`${name}, ${label}`} disabled=${disabled}
-            value=${typed[field] ?? ""} onInput=${(event) => onType({ ...typed, [field]: event.target.value })} />`;
-        })}`)}
-      </div></div>
-      <${ErrorLine} error=${error} />
-    </section>`;
+    <//>`;
 }

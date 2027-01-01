@@ -85,11 +85,11 @@ export function NoScreen({ problem }) {
 
 const STEPS = ["Files", "Review", "Export"];
 
-/** How far the claim is. `links` has the address of each step that can be gone back to. */
-const Steps = ({ now, links = {} }) => html`
+/** How far the claim is. `links` has the address of each step that can be gone back to, and `unfinished` is one of them. */
+const Steps = ({ now, links = {}, unfinished }) => html`
   <ol class="steps" aria-label="Steps of the claim">${STEPS.map((name, n) => {
     const done = n < STEPS.indexOf(now);
-    const inside = html`<span class="number">${done ? html`<${Icon} name="tick" size="12" />` : n + 1}</span>${name}`;
+    const inside = html`<span class="number">${done && name !== unfinished ? html`<${Icon} name="tick" size="12" />` : n + 1}</span>${name}`;
     return html`<li class=${done ? "done" : name === now ? "now" : ""} aria-current=${name === now ? "step" : null}>
       ${done && links[name] ? html`<a class="group" href=${links[name]}>${inside}</a>` : inside}</li>`;
   })}</ol>`;
@@ -98,12 +98,12 @@ const Steps = ({ now, links = {} }) => html`
  * `path` is where the client is: [name, address] for each step before this screen.
  * `step` is the step of the claim, if it's one. `beside` comes after the title, and `children` at the end.
  */
-export function Top({ title, path = [], here, step, links, beside, children }) {
+export function Top({ title, path = [], here, step, links, unfinished, beside, children }) {
   return html`
     <header class="top">
       ${here && html`<div class="bar">
         <nav aria-label="Where you are">${path.map(([name, place]) => html`<a href=${place}>${name}</a> / `)}${here}</nav>
-        ${step && html`<${Steps} now=${step} links=${links} />`}
+        ${step && html`<${Steps} now=${step} links=${links} unfinished=${unfinished} />`}
       </div>`}
       <div class="bar">
         <div class="title"><h1>${title}</h1>

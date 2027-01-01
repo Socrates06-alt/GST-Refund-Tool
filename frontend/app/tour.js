@@ -42,13 +42,14 @@ const TIPS = {
   "use-suggestions": ["Suggestions", "Shows every HSN the tool suggests, and the invoices it goes on. You choose which to fill."],
   recheck: ["Recheck", "Checks every row again, after you change one of the client's lists."],
   undo: ["Undo", "Takes back your last change, then the one before it."],
-  export: ["Export", "Opens once neither side has an error."],
+  export: ["Export", "Shows the totals. You can open it before every error is corrected."],
   // Export
-  totals: ["Totals", "Compares 1A with 2B and GSTR-1."],
+  totals: ["Totals", "Compares 1A with 2B and GSTR-1. Click a line to open it."],
+  "to-correct": ["Rows to correct", "Opens the review with only the rows that have an error."],
   "good-to-know": ["Good to know", "What the tool noticed or changed. Click a line to see the invoices."],
+  "reversals-read": ["Reversals", "The ITC reversed in GSTR-3B. It's filled if every month's 3B is uploaded, and you can change it."],
   reversals: ["No reversals", "Click it if GSTR-3B has no ITC reversed. If it has, type the amounts below."],
-  "reversals-read": ["Filled from 3B", "The ITC reversed in each month's 3B, added up. You can still change it."],
-  "create-json": ["Create JSON", "Saves the JSON on this computer, and marks the claim as exported."],
+  "create-json": ["Create JSON", "Works once no row has an error. Saves the JSON on this computer, and marks the claim as exported."],
 };
 
 const GAP = 10; // between a button and the box

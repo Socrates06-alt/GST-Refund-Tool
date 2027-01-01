@@ -130,7 +130,6 @@ def test_from_the_files_to_the_json(outward):
     screen.message("SF/4 equals GSTR-1")
     expect(screen.cell("SF/4", "Taxable Value")).to_have_value("1,000.00")
     screen.errors(0)
-    expect(screen.button("Export")).to_be_disabled()  # the other side still has an error
 
     screen.side("Inward").click()
     screen.errors(1)
@@ -139,12 +138,15 @@ def test_from_the_files_to_the_json(outward):
     screen.errors(0)
     screen.link("Export").click()
     screen.title("Export March 2025")
+    for side in ("Inward", "Outward"):
+        screen.unfold(side)
     inward = screen.page.get_by_label("Inward totals")
     totals = screen.page.get_by_label("Outward totals")
-    expect(inward).to_contain_text("Equals 2B. Total tax 180.00, eligible ITC 180.00")
-    expect(totals).to_contain_text("Equals GSTR-1. Total tax 570.00")
+    expect(inward).to_contain_text("Total tax 180.00, eligible ITC 180.00")
+    expect(totals).to_contain_text("Total tax 570.00")
     expect(totals.locator("tr.total")).to_contain_text("4,500.00")
-    given = screen.page.get_by_role("group", name="Outward").get_by_role("button")
+    screen.unfold("Good to know")
+    given = screen.fold("Good to know, Outward").get_by_role("button")
     given.filter(has_text="HSNs given by you").click()
     screen.sees("SANDAL C: 640299, 1 row")
     screen.button("No reversals").click()
@@ -304,11 +306,16 @@ def test_the_3b_check(outward):
     screen.errors(0)
     screen.link("Export").click()
     screen.title("Export March 2025")
-    expect(shown).to_contain_text("In 1A")
+    expect(screen.fold("3B check")).to_contain_text("2 differences")
+    screen.unfold("3B check")
+    expect(screen.fold("3B check")).to_contain_text("In 1A")
     expect(row.filter(has_text="ITC reversed under section 17(5)")).to_contain_text(
         "6.00 more in 3B"
     )
-    screen.sees("Filled from 3B")
+    expect(screen.fold("Reversals")).to_contain_text("Filled from 3B")
+    screen.unfold("Reversals")
+    for name in ("Inward", "Outward", "Good to know"):
+        screen.unfold(name)
     expect(screen.button("No reversals")).to_have_count(0)
     expect(screen.page.get_by_label("Others, Cess")).to_have_value("7.50")
     with screen.page.expect_download() as download:

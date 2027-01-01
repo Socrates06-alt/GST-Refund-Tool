@@ -64,9 +64,13 @@ def review(open_review):
     return review
 
 
-def summary(review):
+def whole_summary(review):
     args = review.session, review.client, review.claim.id
-    return export.show_summary(*args, today=TODAY).inward
+    return export.show_summary(*args, today=TODAY)
+
+
+def summary(review):
+    return whole_summary(review).inward
 
 
 def create(review, reversals=NO_REVERSALS, seen=None):
@@ -126,9 +130,11 @@ def test_left_out_and_corrected(review):
 
 
 def test_errors_still_open(open_review):
-    expected = [("Errors still open", "Correct 5 rows in Review")]
-    assert refusal(summary, open_review) == expected
-    assert refusal(create, open_review) == expected
+    shown = whole_summary(open_review)
+    assert (shown.to_correct.inward, shown.to_correct.outward) == (5, 0)
+    assert shown.inward is None
+    assert shown.outward is not None  # the side that's right has its totals
+    assert refusal(create, open_review) == [("Errors still open", "Correct 5 rows in Review")]
     assert open_review.claim.status is ClaimStatus.DRAFT
 
 
@@ -136,13 +142,13 @@ def test_the_last_check_finds_what_changed_outside_the_claim(review):
     entry = review.row("BP/1").invoice
     entry.number = "BP/2"  # as if it was changed in some other way
     review.session.flush()
-    [(name, line)] = refusal(summary, review)
-    assert (name, line) == ("Errors still open", "Correct 2 rows in Review")
+    assert whole_summary(review).to_correct.inward == 2
+    assert refusal(create, review) == [("Errors still open", "Correct 2 rows in Review")]
 
 
 def test_one_row(review):
     review.type("BP/1", "rate", "")
-    assert refusal(summary, review)[0][1] == "Correct 1 row in Review"
+    assert refusal(create, review)[0][1] == "Correct 1 row in Review"
 
 
 def test_nothing_to_export(review):
