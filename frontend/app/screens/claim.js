@@ -29,7 +29,7 @@ export function Opened({ client, claim: id, step, children }) {
     return { about, claim: await find() };
   }, []);
   if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
-  if (!loaded.value) return html`<div class="page narrow">${filling && html`<main class="card empty" aria-live="polite">${filling}…</main>`}</div>`;
+  if (!loaded.value) return html`<div class="page waiting">${filling && html`<main aria-live="polite">${filling}…</main>`}</div>`;
   const { about, claim, started } = loaded.value;
   const closed = step === "Review" && claim && claim.status !== "Draft";
   if (claim && !claim.needs_filling && !closed) return children({ about, claim, path });
