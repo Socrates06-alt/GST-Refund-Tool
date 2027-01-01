@@ -103,11 +103,23 @@ def test_from_the_files_to_the_json(outward):
     screen.button("Suggestions").click()
     expect(screen.page.locator("dialog h2")).to_have_text("Suggestions for missing HSNs")
     expect(screen.page.locator("dialog tbody tr")).to_have_text([
-        "Use 640299Every other GENTS item at 12% has it",
+        "Use 640299",
         "SANDAL C6402991SF/2",
-        "Use 640299It's the only HSN this buyer bought at 12%",
+        "Use 640299",
         "Credit Note to Aster Footwear6402991CN/1",
     ])  # fmt: skip
+    first, second = screen.page.locator("dialog .pill").all()
+    why = screen.page.locator("dialog .pop")
+    first.hover()
+    expect(why).to_contain_text("The register has no HSN for SANDAL C.")
+    expect(why).to_contain_text("Every other GENTS item at 12% has it.")
+    expect(why).to_contain_text("Check it with the bill.")
+    second.click()
+    expect(why).to_contain_text("GSTR-1 doesn't give the HSN of a note")
+    expect(why).to_contain_text("It's the only HSN this buyer bought at 12%.")
+    screen.page.keyboard.press("Escape")
+    expect(why).to_have_count(0)
+    expect(screen.page.locator("dialog h2")).to_be_visible()  # only the explanation closes
     use = screen.page.get_by_role("checkbox")
     use.nth(1).uncheck()
     expect(screen.button("Fill the HSN on 1 row")).to_be_enabled()

@@ -299,7 +299,7 @@ A suggestion is only offered, as a button such as **Use 640299** on the row's st
 - If the buyer bought items with several HSNs at that rate, the error is "Choose the HSN", with a button for each, and the same HSNs in a dropdown in the cell. It's the same for an item sold at several rates, if each rate suggests another HSN.
 - "Primary" isn't a stock group: it's what Tally shows for an item without one. It gives no suggestion.
 - A buyer without a GSTIN gives no suggestion.
-- **Suggestions,** a button at the top of the sheet, lists them all before anything is filled: what has its HSN missing (the item or the note), the suggested HSN, how many rows, and every invoice it goes on. Those with the same HSN for the same reason are together, with the reason above them.
+- **Suggestions,** a button at the top of the sheet, lists them all before anything is filled: what has its HSN missing (the item or the note), the suggested HSN, how many rows, and every invoice it goes on. Those with the same HSN for the same reason are together, under a status such as **Use 640299** or **Choose the HSN**. Resting the mouse on it, or clicking it, says why the HSN is missing, where the suggestion comes from, and what to do.
   - Those with one HSN are ticked, and the client can clear any.
   - Those of "Choose the HSN" are there too, with a dropdown. They're filled only once the client picks one.
   - Its button says how many rows it fills, such as **Fill the HSN on 12 rows**. **Undo** takes it back in one go.
