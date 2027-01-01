@@ -70,6 +70,24 @@ def test_suggestions_with_several_hsns(screen):
     screen.errors(0)
 
 
+def test_what_an_error_offers_is_in_its_cell_too(outward):
+    screen = outward
+    screen.page.get_by_role("button", name=re.compile("^Choices, HSN.SAC for .*SF.2$")).click()
+    options = screen.page.get_by_role("option")
+    expect(options).to_have_text(["Use 640299"])
+    options.click()
+    screen.message("Saved to Items")
+    expect(screen.cell("SF/2", "HSN/SAC")).to_have_value("640299")
+    expect(screen.page.get_by_role("button", name=re.compile("^Choices, .*SF.2$"))).to_have_count(0)
+    cell = screen.cell("CN/1", "HSN/SAC")  # it can still be typed in, or opened with the arrow key
+    cell.press("ArrowDown")
+    expect(options).to_have_count(1)
+    screen.page.keyboard.press("Escape")
+    screen.type("CN/1", "HSN/SAC", "4203")
+    expect(cell).to_have_value("4203")
+    screen.errors(2)
+
+
 def small_row(screen, place):
     return screen.page.locator("tbody tr").filter(has=screen.page.locator(".fixed")).nth(place)
 

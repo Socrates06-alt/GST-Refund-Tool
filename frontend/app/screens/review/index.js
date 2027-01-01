@@ -7,7 +7,7 @@ import { useHover } from "../../pop.js";
 import { count, readMonth, today } from "../../write.js";
 import { pathOf, useClaim } from "../claim.js";
 import { AddRow } from "./add-row.js";
-import { itemsOf } from "./choices.js";
+import { itemsOf, optionsFor } from "./choices.js";
 import { SIDES, fewer } from "./columns.js";
 import { useSheet } from "./sheet.js";
 import { Suggestions } from "./suggestions.js";
@@ -159,7 +159,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const anyErrors = Object.values(sheets).some(({ counts }) => counts.Errors > 0);
   const opened = open && sheet.row(open.id);
   const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} looks=${side.looks} columns=${shown} short=${short}
-    on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${openList} hover=${hover} start=${readMonth(claim.last)} />`;
+    on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} actions=${about1} onOpen=${openList} hover=${hover} start=${readMonth(claim.last)} />`;
   return html`
     <div class="page full">
       <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here=${side.name} step="Review" links=${{ Files: places.files(client, claim.id) }}
@@ -209,7 +209,7 @@ const Head = ({ looks, columns, short }) => html`
     })}${short && html`<td class="rest" />`}</tr>`;
 
 /** `start` is the month a calendar opens at, if its cell is blank. */
-function Row({ row, looks, columns, short, on, start, hover, onPick, onType, onOpen }) {
+function Row({ row, looks, columns, short, on, start, hover, onPick, onType, actions, onOpen }) {
   if (!row) return html`<tr><td /><td><span class="line">Loading…</span></td><td colspan=${columns.length} /></tr>`;
   const { id, cells, errors, notes, status, more } = row;
   const explains = !row.left_out && errors.length + notes.length > 0; // otherwise it only offers choices
@@ -228,7 +228,7 @@ function Row({ row, looks, columns, short, on, start, hover, onPick, onType, onO
         const { heading, headingWidth, right, ...look } = looks[column];
         if (row.alone && ofInvoice) return html`<td key=${column}><span class="fixed">${cells[column]}</span></td>`;
         return html`<td key=${column} class=${right ? "n" : ""}><${Cell} ...${look} id=${cellId(id, column)} label=${`${name} ${who}`} value=${cells[column]}
-          bad=${wrong.includes(column)} options=${options.length ? options : null} start=${start} last=${today()} onSave=${(typed) => onType(id, column, typed)} /></td>`;
+          bad=${wrong.includes(column)} options=${options.length ? options : null} offered=${optionsFor(row, actions(id), column)} start=${start} last=${today()} onSave=${(typed) => onType(id, column, typed)} /></td>`;
       })}
       ${short && html`<td class="rest" />`}
     </tr>`;

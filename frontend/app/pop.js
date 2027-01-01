@@ -148,7 +148,7 @@ export function Pop({ title, label = title, anchor, items, choices, beside, hove
       ${items.map(({ text, sub, then, dot, count, picked, go, picks }) => html`
         ${text && html`<button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>
           ${choices === "several" ? html`<span class="circle" aria-hidden="true" />` : dot && html`<span class=${`dot ${dot}`} aria-hidden="true" />`}
-          ${choices ? html`<span class="grow">${text}</span>${count && html`<span class="soft">${count}</span>`}${picked && choices !== "several" && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
+          ${choices ? html`<span class="grow">${text}</span>${(sub || count) && html`<span class="soft">${sub || count}</span>`}${picked && choices !== "several" && html`<${Icon} name="tick" size="14" />`}` : html`<span><strong>${text}</strong>${sub && html`<small>${sub}</small>`}${then && html`<small>${then}</small>`}</span>`}
         </button>`}
         ${picks?.length > 0 && html`<div class=${`picks${text ? "" : " of-row"}`}>${picks.map((one) => html`
           <button type="button" class="b" onClick=${one.go}>${one.text}${one.sub && html`<span class="soft">${one.sub}</span>`}</button>`)}</div>`}`)}

@@ -289,14 +289,14 @@ An HSN belongs to an **item**, not to a stock group. The tool looks for it in th
 If number 3 finds two different HSNs for the same item, the tool doesn't pick. The error is "Choose the HSN", with a button for each.
 
 ### Suggestions
-A suggestion is only offered, as a button such as **Use 640299** on the row, and in the **Suggestions** list. Nothing is filled until the client clicks it.
+A suggestion is only offered, as a button such as **Use 640299** on the row's status, in a dropdown in its cell, and in the **Suggestions** list. Nothing is filled until the client clicks it.
 
 | The document | The suggestion comes from | It's given only if |
 |---|---|---|
 | Has register lines | Other items in the same **Stock Group** | All of them with an HSN at that tax rate have the same one |
 | Has no register lines: every note, and an invoice only in GSTR-1 | What the **same buyer** bought at that tax rate in this claim | There's only one HSN |
 
-- If the buyer bought items with several HSNs at that rate, the error is "Choose the HSN", with a button for each. It's the same for an item sold at several rates, if each rate suggests another HSN.
+- If the buyer bought items with several HSNs at that rate, the error is "Choose the HSN", with a button for each, and the same HSNs in a dropdown in the cell. It's the same for an item sold at several rates, if each rate suggests another HSN.
 - "Primary" isn't a stock group: it's what Tally shows for an item without one. It gives no suggestion.
 - A buyer without a GSTIN gives no suggestion.
 - **Suggestions,** a button at the top of the sheet, lists them all before anything is filled: the item or the note, why, the HSN, how many rows, and every invoice it goes on.

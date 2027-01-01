@@ -276,8 +276,9 @@ export function MonthRange({ months, error, disabled, onPick }) {
  * `onSave` is called when the client leaves the cell or presses Enter. It must give a promise.
  * With `calendar`, "day" or "month", it can be picked too. That opens at `start` if the cell has none,
  * and stops at `last`.
+ * With `offered`, it can be typed or picked: each is { text, sub, go }, as in a Pop.
  */
-export function Cell({ id, label, value, bad, options, calendar, start, last, placeholder = "", inputmode = "text", width, shown, disabled, onSave }) {
+export function Cell({ id, label, value, bad, options, offered, calendar, start, last, placeholder = "", inputmode = "text", width, shown, disabled, onSave }) {
   const [typed, setTyped] = useState(null);
   const saving = useRef(0);
   const button = useRef();
@@ -293,7 +294,7 @@ export function Cell({ id, label, value, bad, options, calendar, start, last, pl
   };
   const same = {
     id, disabled, "aria-label": label, "aria-invalid": Boolean(bad), value: typed ?? value,
-    class: `f${bad ? " bad" : ""}${shown ? " shown" : ""}`, style: calendar ? null : { width, minWidth: width },
+    class: `f${bad ? " bad" : ""}${shown ? " shown" : ""}`, style: calendar || offered ? null : { width, minWidth: width },
   };
   if (options) return html`<${Select} ...${{ id, label, bad, shown, width, options }} value=${typed ?? value} onPick=${save} />`;
   const keys = (event) => {
@@ -304,6 +305,7 @@ export function Cell({ id, label, value, bad, options, calendar, start, last, pl
       form?.requestSubmit(); // in a pop-up, it's the same as its Add button
     }
     if (event.key === "Escape") setTyped(null);
+    if (offered && event.key === "ArrowDown") { event.preventDefault(); setOpen(true); }
   };
   const left = () => {
     if (typed === null) return;
@@ -312,6 +314,14 @@ export function Cell({ id, label, value, bad, options, calendar, start, last, pl
   };
   const input = html`<input ...${same} placeholder=${placeholder} inputmode=${inputmode} autocomplete="off" spellcheck=${false}
     onInput=${(event) => { saving.current++; setTyped(event.target.value); }} onFocus=${() => setOpen(false)} onBlur=${left} onKeyDown=${keys} />`;
+  if (offered) {
+    return html`
+      <span class="boxed" style=${{ width, minWidth: width }}>${input}
+        <button type="button" ref=${button} class="round" aria-label=${`Choices, ${label}`} aria-haspopup="listbox" aria-expanded=${open} disabled=${disabled} onClick=${() => setOpen(!open)}><${Icon} name="down" size="14" /></button>
+        ${open && html`<${Pop} anchor=${button.current.parentElement} choices onClose=${() => setOpen(false)}
+          items=${offered.map((one) => ({ ...one, go: () => { setOpen(false); setTyped(null); one.go(); } }))} />`}
+      </span>`;
+  }
   if (!calendar) return input;
   const read = calendar === "day" ? readDate : readMonth;
   const pick = (picked) => {
@@ -320,7 +330,7 @@ export function Cell({ id, label, value, bad, options, calendar, start, last, pl
     if (picked !== read(typed ?? value)) save(writeDate(picked));
   };
   return html`
-    <span class="dated" style=${{ width, minWidth: width }}>${input}
+    <span class="boxed" style=${{ width, minWidth: width }}>${input}
       <button type="button" ref=${button} class="round" aria-label=${`Calendar, ${label}`} aria-haspopup="dialog" aria-expanded=${open} disabled=${disabled} onClick=${() => setOpen(!open)}><${Icon} name="calendar" /></button>
       ${open && html`<${Calendar} by=${calendar} value=${read(typed ?? value)} start=${start} last=${last} anchor=${button.current.parentElement} onPick=${pick} onClose=${() => setOpen(false)} />`}
     </span>`;

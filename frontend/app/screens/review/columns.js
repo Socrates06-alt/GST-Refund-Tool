@@ -12,7 +12,7 @@ const INWARD = {
   number: text(150, { placeholder: "Number" }),
   port_code: text(84),
   date: text(142, { calendar: "day", heading: "Date (dd-mm-yyyy)", headingWidth: "90px", placeholder: "dd-mm-yyyy" }),
-  hsn: text(112, { placeholder: "Type HSN", inputmode: "numeric" }),
+  hsn: text(126, { placeholder: "Type HSN", inputmode: "numeric" }),
   rate: amount(68),
   category: text(148, { heading: "Category of Inward Supplies", headingWidth: "130px" }),
   value: amount(118),

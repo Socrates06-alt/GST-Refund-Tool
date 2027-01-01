@@ -82,7 +82,7 @@ def test_adding_a_client(screen):
     screen.sees("No match")
     screen.page.get_by_role("searchbox").fill("")
     screen.button("Remove Maple Bag Makers").click()
-    screen.page.locator(".pop").get_by_text("with all claims, files and lists").click()
+    screen.page.locator(".pop").get_by_text("Remove client and all data").click()
     screen.message("Maple Bag Makers removed")
     screen.sees("No clients yet")
 
@@ -375,6 +375,12 @@ def test_a_bill_entered_more_than_once(screen):
     expect(screen.status("BP/1")).to_have_count(1)
     expect(screen.cell("BP/1", "HSN/SAC")).to_have_value("4820")
     expect(screen.cell("BP/1", "Taxable Value")).to_have_value("1,000.00")
+    screen.button("Undo").click()  # the same from the cell: it does more than put the HSN in
+    cell = re.compile("^Choices, HSN.SAC for .*BP.1$")
+    screen.page.get_by_role("button", name=cell).first.click()
+    screen.page.get_by_role("option", name="4820").click()
+    screen.message("BP/1 equals 2B")
+    expect(screen.status("BP/1")).to_have_count(1)
     screen.status("BP/3").click()
     screen.sees("Remove the extra entry from your books")
 
@@ -395,6 +401,12 @@ def test_picking_an_hsn(screen):
     assert first["y"] == second["y"]
 
     keys = screen.page.keyboard
+    keys.press("Escape")
+    screen.page.get_by_role("button", name=re.compile("^Choices, HSN.SAC for .*BP.2$")).click()
+    options = screen.page.get_by_role("option")
+    expect(options).to_have_text(["4819Inputs", "4820Capital Goods"])
+    keys.press("Escape")
+    screen.status("BP/2").click()
     picks.nth(0).focus()
     keys.press("ArrowRight")
     expect(picks.nth(1)).to_be_focused()

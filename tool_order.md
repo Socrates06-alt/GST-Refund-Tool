@@ -358,7 +358,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 **If a row has more than one error:**
 - Status shows the first one and how many more there are, such as "HSN missing +2".
 - Clicking it lists all of them, each with [what it means and what to do](#what-the-client-reads). Clicking one goes to its cell. Any fixes are small buttons just below it. **Remove this row** and **Leave out invoice** are side by side at the bottom, below a line. The second one says how many rows go, such as "Leave out invoice (all 3 rows)".
-- "Choose the HSN" has a button for each HSN the master has for that supplier, with its category. One click fills it. "Entered more than once?" has one for each HSN in the register, if they differ.
+- "Choose the HSN" has a button for each HSN the master has for that supplier, with its category. One click fills it. The cell itself has the same HSNs in a dropdown. "Entered more than once?" has one for each HSN in the register, if they differ.
 - Every wrong cell is coloured, so all of them are seen without opening the list.
 - The row stays red until its last error is cleared.
 - An error that depends on another waits for it. If the HSN is blank, a missing category or 17(5) answer isn't shown yet, as the HSN may fill it. If the rate is blank or unusual, the tax isn't checked against it yet. If the invoice isn't in 2B, nothing else is shown.
@@ -554,7 +554,7 @@ There's nothing to choose first. These are optional:
 - **Leave out invoice**.
 
 ### How correcting works
-- **In the cell:** type, or pick from the dropdown. Date and GSTR-2B Return Period can also be picked from a calendar.
+- **In the cell:** type, or pick from the dropdown. Whenever an error offers values for a cell, such as HSNs, that cell has them in a dropdown too. Date and GSTR-2B Return Period can also be picked from a calendar.
 - **Typed rate:** a rate the client types is accepted if value × rate equals the tax within ₹1, even if it isn't in the GST list.
 - **Any cell:** see [Editing and adding rows](#editing-and-adding-rows).
 - **Leave out invoice:** any invoice can be left out, and brought back later with **Bring back invoice**.

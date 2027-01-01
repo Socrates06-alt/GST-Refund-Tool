@@ -48,7 +48,7 @@ export function Clients() {
           : html`<div class="empty"><strong>No clients yet</strong></div>`)}
       </main>
       ${removing && html`<${Pop} title=${removing.client.name} anchor=${removing.anchor} onClose=${() => setRemoving(null)}
-        items=${[{ text: "Remove this client with all claims, files and lists", go: () => remove(removing.client) }]} />`}
+        items=${[{ text: "Remove client and all data", go: () => remove(removing.client) }]} />`}
     </div>`;
 }
 

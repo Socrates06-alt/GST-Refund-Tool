@@ -256,11 +256,11 @@ dialog form { display: grid; gap: 20px; margin-top: 16px; }
 .cells button[aria-pressed="true"], .cells button[aria-pressed="true"]:enabled:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
 .calendar button:disabled { color: var(--mute); }
 
-/* A cell with a calendar. Its icon is inside the box */
-.dated { position: relative; display: inline-block; }
-.dated > .f { padding-right: 34px; }
-.dated > .round { position: absolute; right: 2px; top: 50%; width: 32px; height: 32px; margin-top: -16px; color: var(--body); }
-.dated > .round:enabled:hover, .dated > .round[aria-expanded="true"] { color: var(--ink); }
+/* A cell with a calendar, or with a list to pick from. Its icon is inside the box */
+.boxed { position: relative; display: inline-block; }
+.boxed > .f { padding-right: 34px; }
+.boxed > .round { position: absolute; right: 2px; top: 50%; width: 32px; height: 32px; margin-top: -16px; color: var(--body); }
+.boxed > .round:enabled:hover, .boxed > .round[aria-expanded="true"] { color: var(--ink); }
 
 /* --- New claim --- */
 
