@@ -84,6 +84,7 @@ def _read_gstr_1(file: ClaimFile, content: bytes) -> Rows:
     file.other_tables = [asdict(one) | {"value": str(one.value)} for one in result.others]
     file.amendments = _plain(result.amendments)
     file.unread = _plain(result.unread)
+    file.figures = {hsn: str(value) for hsn, value in result.by_hsn.items()}
     return {Gstr1Document: result.documents, Gstr1Small: result.small}
 
 

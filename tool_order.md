@@ -605,6 +605,7 @@ Saved only **after the recheck**, when the entry has no error:
 | Inward | Equals 2B, or Correct 3 rows |
 | Outward | Equals GSTR-1, or Correct 3 rows |
 | 3B check | Agrees, or 2 differences. Only if a 3B is uploaded |
+| HSN check | Agrees, or 2 differences. Only if GSTR-1 has an HSN summary |
 | Good to know | How many lists. Only if there's any |
 | Reversals | Filled from 3B, Filled by you, or Missing |
 
@@ -673,6 +674,30 @@ Imports and ISD, in 4(A)(1), (2) and (4), aren't compared. Nor are exports, SEZ,
 | 5 | Another GSTIN | It isn't the client's | Uploads this client's 3B |
 | 6 | Not in these months, Months not together | Its month isn't in the claim | Uploads the right month, changes From or To, or removes it |
 | 7 | Uploaded twice | That month already has one | Removes one |
+
+---
+
+## HSN check
+Shows whether an HSN in Outward may be wrong. It compares the sales of each HSN in 1A with the **HSN summary** in GSTR-1. It's only on Export, even while rows have errors.
+
+| HSN/SAC | In GSTR-1 | In 1A | Difference |
+|---|---|---|---|
+| HSN missing | 0.00 | 15,000.00 | 15,000.00 more in 1A |
+| 59031090 | 80,000.00 | 65,000.00 | 15,000.00 less in 1A |
+| 640299 | 5,00,000.00 | 5,00,000.00 | Agrees |
+
+**Rules**
+1. Only the taxable value is compared, and it agrees within ₹1. Credit notes are subtracted, as in the summary.
+2. It's by HSN, not by tax rate, as the summary can have a sale under another rate.
+3. The months of a claim are added up, as 1A has one B2C-Small for all of them.
+4. What the summary has at 0% isn't compared, as it isn't in 1A.
+5. If one has 4 digits and the other 6 or 8, they're compared as one: 64029990 in 1A counts under 6402 in the summary, if the summary doesn't have 64029990 itself.
+6. Rows without an HSN are together, as **HSN missing**.
+7. Those that differ come first. Clicking one opens Review with only its rows.
+8. A difference is never an error. It doesn't stop the client, and no row is changed.
+9. If a month with sales has no HSN summary, the check isn't shown.
+
+**Why they can correctly differ:** the summary also has exports, SEZ, deemed exports, sales under reverse charge and corrections to an earlier month, which aren't in 1A. Or the client left a document out.
 
 ---
 

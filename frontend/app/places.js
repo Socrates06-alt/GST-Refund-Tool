@@ -8,6 +8,7 @@ export const places = {
   files: (client, claim) => `#/clients/${client}/claims/${claim}/files`,
   review: (client, claim, side = "inward") => `#/clients/${client}/claims/${claim}/review${side === "inward" ? "" : `/${side}`}`,
   toCorrect: (client, claim, side) => `#/clients/${client}/claims/${claim}/review/${side}/errors`,
+  withHsn: (client, claim, hsn) => `#/clients/${client}/claims/${claim}/review/outward/${hsn}`,
   export: (client, claim) => `#/clients/${client}/claims/${claim}/export`,
 
   /** Where work on a claim goes on. */

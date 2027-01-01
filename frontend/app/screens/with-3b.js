@@ -1,4 +1,4 @@
-// The 3B check: GSTR-3B beside the portal's other files, and later beside 1A
+// The two checks: GSTR-3B beside the portal's other files and later 1A, and the HSNs of 1A beside GSTR-1
 import { html, useState } from "../lib.js";
 import { Icon } from "../parts.js";
 import { count, isZero, writeAmount } from "../write.js";
@@ -7,8 +7,8 @@ import { count, isZero, writeAmount } from "../write.js";
 export const compared = (months) => months.filter((one) => one.sides.length);
 
 /** How many lines differ, in words. */
-export function Differences({ months }) {
-  const differ = months.flatMap(({ sides }) => sides.flatMap((side) => side.lines)).filter((one) => !one.agrees).length;
+export function Differences({ months, lines = months.flatMap(({ sides }) => sides.flatMap((side) => side.lines)) }) {
+  const differ = lines.filter((one) => !one.agrees).length;
   return html`<span class=${differ ? "differs" : "agrees"}>${differ ? count(differ, "difference") : "Agrees"}</span>`;
 }
 
@@ -53,13 +53,23 @@ export function Months({ months: shown, alone = false }) {
   });
 }
 
-function Result({ theirs, ours, agrees }) {
+/** `lines` are of the HSNs, those that differ first. `linkTo` gives where the rows of one are, if they can be changed. */
+export const Hsns = ({ lines, linkTo }) => html`
+  <div class="scroll"><table class="t" aria-label="HSN check">
+    <thead><tr><th scope="col">HSN/SAC</th><th scope="col" class="n">In GSTR-1</th><th scope="col" class="n">In 1A</th><th scope="col" class="n">Difference</th></tr></thead>
+    <tbody>${lines.map(({ hsn, in_gstr1: theirs, in_1a: ours, agrees, has_rows: hasRows }) => html`
+      <tr key=${hsn}><th scope="row">${linkTo && !agrees && hasRows ? html`<a href=${linkTo(hsn)}>${hsn || "HSN missing"}</a>` : hsn || "HSN missing"}</th><td class="n">${writeAmount(theirs)}</td><td class="n">${writeAmount(ours)}</td>
+        <td class="n"><${Result} theirs=${ours} ours=${theirs} agrees=${agrees} file="1A" /></td></tr>`)}</tbody>
+  </table></div>`;
+
+/** How much more or less `theirs`, which is in the `file`, is. */
+function Result({ theirs, ours, agrees, file = "3B" }) {
   if (agrees) return html`<span class="agrees">Agrees</span>`;
   const more = paise(theirs) - paise(ours);
   // The same tax in all, but under other heads
   if (isZero(more)) return html`<span class="differs">Differs by tax</span>`;
   const [size, which] = more > 0n ? [more, "more"] : [-more, "less"];
-  return html`<span class="differs">${writeAmount(`${size / 100n}.${String(size % 100n).padStart(2, "0")}`)} ${which} in 3B</span>`;
+  return html`<span class="differs">${writeAmount(`${size / 100n}.${String(size % 100n).padStart(2, "0")}`)} ${which} in ${file}</span>`;
 }
 
 /** Exact, as amounts come as text with 2 decimals. */

@@ -46,6 +46,7 @@ const TIPS = {
   // Export
   totals: ["Totals", "Compares 1A with 2B and GSTR-1. Click a line to open it."],
   "to-correct": ["Rows to correct", "Opens the review with only the rows that have an error."],
+  "hsn-check": ["HSN check", "Compares the sales of each HSN in 1A with GSTR-1. A difference can mean a wrong HSN. It doesn't stop you."],
   "good-to-know": ["Good to know", "What the tool noticed or changed. Click a line to see the invoices."],
   "reversals-read": ["Reversals", "The ITC reversed in GSTR-3B. It's filled if every month's 3B is uploaded, and you can change it."],
   reversals: ["No reversals", "Click it if GSTR-3B has no ITC reversed. If it has, type the amounts below."],

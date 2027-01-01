@@ -125,10 +125,17 @@ def gstr_1(
         "b2cs": list(totals),
     }
     made |= {name: table for name, table in tables.items() if table}
-    return made | others | {
-        "hsn": {"flag": "N", "chksum": "0" * 64, "data": []},
+    return made | {
+        "hsn": hsn_summary(()),
         "doc_issue": {"flag": "N", "chksum": "0" * 64, "doc_det": []},
-    }  # fmt: skip
+    } | others  # fmt: skip
+
+
+def hsn_summary(lines: Iterable[tuple[str, float, float]]) -> dict:
+    """Each line has an HSN, its rate and its value."""
+    data = [{"num": n, "hsn_sc": hsn, "desc": "", "uqc": "PRS", "qty": 1, **amounts(value, rate)}
+            for n, (hsn, rate, value) in enumerate(lines, start=1)]  # fmt: skip
+    return {"flag": "N", "chksum": "0" * 64, "data": data}
 
 
 def to_json(made: object) -> bytes:
