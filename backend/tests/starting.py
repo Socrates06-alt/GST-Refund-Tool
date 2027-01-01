@@ -19,8 +19,15 @@ import httpx
 from app.export.reversals import FIELDS
 from app.local import ADDRESS
 from tests.export import utility
-from tests.samples import workbooks as samples
-from tests.speed import Person, edit, make_files, month_before_last
+from tests.speed import (
+    CLIENTS,
+    SIDES,
+    Person,
+    edit,
+    make_files,
+    month_before_last,
+    prepare,
+)
 
 MOST_SECONDS_TO_START = 600  # the first start downloads Python and the packages
 
@@ -51,34 +58,30 @@ def stop_hard(tool: subprocess.Popen) -> None:
 
 
 def do_a_claim(person: Person) -> str:
-    month = month_before_last()
-    two_b, register, master = make_files(samples.CLIENT, month, 300)
-    new = {"name": "Sample Footwear Exports", "gstin": samples.CLIENT}
-    client = f"/clients/{person.ask('POST', '/clients', json=new)['id']}"
-    person.ask("POST", f"{client}/master/file", files={"file": ("m.xlsx", master)})
-    claim = f"{client}/claims/{person.ask('POST', f'{client}/claims')['id']}"
-    for kind, content in (("GSTR-2B", two_b), ("Purchase register", register)):
-        sent = {"files": {"file": (f"{kind}.xlsx", content)}}
-        person.job(claim, "/files", **sent)
-    person.ask("PUT", f"{claim}/ticks", json={"final_2b": True, "registers_are_for_client": True})
-    person.job(claim, "/fill")
+    claim, _ = prepare(person, 0, make_files(CLIENTS[0], month_before_last(), 300))
     edit(person, claim)
-    while open_rows := rows(person, claim, only="Errors"):
-        row = open_rows[0]
-        for column, typed in (("hsn", "640620"), ("category", "Inputs"), ("rate", "18")):
-            [row] = [r for r in rows(person, claim) if r["id"] == row["id"]]
-            if row["status"] == "Ready":
-                break
-            cell = {"seen": row["version"], "column": column, "typed": typed}
-            person.ask("PATCH", f"{claim}/inward/rows/{row['id']}", json=cell)
-    version = person.ask("GET", f"{client}/claims")[0]["version"]
+    for side in SIDES:
+        correct(person, f"{claim}/{side}/rows")
+    version = person.ask("GET", claim.rsplit("/", 1)[0])[0]["version"]
     wanted = {"seen": version, "reversals": dict.fromkeys(FIELDS, "0")}
     person.job(claim, "/export/files", json=wanted)
     return claim
 
 
-def rows(person: Person, claim: str, **filters) -> list[dict]:
-    return person.ask("GET", f"{claim}/inward/rows", params={"limit": 1000, **filters})["rows"]
+def correct(person: Person, path: str) -> None:
+    """Types what's missing on every row of a side. Only inward has a category."""
+
+    def rows(**filters) -> list[dict]:
+        return person.ask("GET", path, params={"limit": 1000, **filters})["rows"]
+
+    while open_rows := rows(only="Errors"):
+        row = open_rows[0]
+        for column, typed in (("hsn", "640620"), ("category", "Inputs"), ("rate", "18")):
+            [row] = [r for r in rows() if r["id"] == row["id"]]
+            if row["status"] == "Ready":
+                break
+            cell = {"seen": row["version"], "column": column, "typed": typed}
+            person.ask("PATCH", f"{path}/{row['id']}", json=cell)
 
 
 def read_json(person: Person, claim: str) -> bytes:

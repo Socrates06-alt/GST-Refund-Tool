@@ -12,10 +12,10 @@ import { Tour } from "./tour.js";
 const CLAIM_SCREENS = { files: Files, review: Review, export: Export };
 
 function Screen() {
-  const [, client, part, claim, screen] = usePlace();
+  const [, client, part, claim, screen, side] = usePlace();
   const key = `${client}/${claim}/${screen ?? part}`; // so nothing of one claim is left on another's screen
   const ClaimScreen = CLAIM_SCREENS[screen];
-  if (part === "claims" && ClaimScreen) return html`<${ClaimScreen} key=${key} client=${client} claim=${claim} />`;
+  if (part === "claims" && ClaimScreen) return html`<${ClaimScreen} key=${key} client=${client} claim=${claim} side=${side} />`;
   if (part === "new-claim") return html`<${Files} key=${key} client=${client} />`;
   if (client) return html`<${ClientBox} key=${key} client=${client} />`;
   return html`<${Clients} />`;

@@ -1,4 +1,4 @@
-// Screen 4: Review. The 1A inward sheet, with a Status column
+// Screen 4: Review. The two sheets of 1A, inward and outward, each with a Status column
 import { api } from "../../api.js";
 import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
 import { Cell, Filter, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem, useKept } from "../../parts.js";
@@ -8,7 +8,7 @@ import { count, readMonth, today } from "../../write.js";
 import { pathOf, useClaim } from "../claim.js";
 import { AddRow } from "./add-row.js";
 import { itemsOf } from "./choices.js";
-import { LOOKS, fewer } from "./columns.js";
+import { SIDES, fewer } from "./columns.js";
 import { useSheet } from "./sheet.js";
 
 const DOTS = { Errors: "red", Ready: "green" };
@@ -16,34 +16,46 @@ const KIND_DOTS = { Error: "red", Ready: "green", Note: "grey", "Left out": "gre
 const EVERY = { All: "All statuses", Errors: "All errors", Ready: "All ready" };
 const cellId = (row, column) => `${column}-${row}`;
 
-export function Review({ client, claim }) {
+/** `side` is the sheet that's open. */
+export function Review({ client, claim, side = "inward" }) {
   const loaded = useClaim(client, claim, async (path, { status, needs_filling: old }) => {
     if (status !== "Draft" || old) return {};
-    await api.post(`${path}/inward/open`);
-    return { columns: await api.get(`${path}/inward/columns`) };
+    const load = async (name) => {
+      await api.post(`${path}/${name}/open`);
+      return [name, await api.get(`${path}/${name}/columns`)];
+    };
+    return { columns: Object.fromEntries(await Promise.all(Object.keys(SIDES).map(load))) };
   });
   const { value } = loaded;
   const elsewhere = value && !value.columns; // exported, or its files have changed
   useEffect(() => { if (elsewhere) go(places.claim(client, value.claim)); }, [elsewhere]);
   if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
   if (!value || elsewhere) return html`<div class="page" />`;
-  return html`<${SheetScreen} client=${client} path=${loaded.path} ...${value} />`;
+  return html`<${Sides} client=${client} path=${loaded.path} open=${side} ...${value} />`;
 }
 
-function SheetScreen({ client, path, about, claim, columns }) {
-  const sheet = useSheet(path);
+/** Both sheets are kept, so each is as it was left, and the errors of both are known. */
+function Sides({ path, open, columns, ...more }) {
+  const sheets = { inward: useSheet(`${path}/inward`), outward: useSheet(`${path}/outward`) };
+  const [problem, setProblem] = useState(null);
+  useEffect(() => { Promise.all(Object.values(sheets).map((sheet) => sheet.reload())).catch(setProblem); }, []);
+  if (problem) return html`<${NoScreen} problem=${problem} />`;
+  if (!Object.values(sheets).every((sheet) => sheet.counts)) return html`<div class="page" />`;
+  return html`<${SheetScreen} key=${open} side=${SIDES[open]} sheets=${sheets} sheet=${sheets[open]} columns=${columns[open]} ...${more} />`;
+}
+
+function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const [current, setCurrent] = useState(null); // the row clicked last, for Add row
   const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [adding, setAdding] = useState(null); // the row whose invoice gets a new one, while that pop-up is open
   const [checking, setChecking] = useState(false);
   const [onlyWrong, setOnlyWrong, keepOnlyWrong] = useKept("error-columns");
-  const [search, setSearch] = useState("");
-  const [problem, setProblem] = useState(null);
+  const [search, setSearch] = useState(sheet.search);
   const wanted = useRef(null); // the cell to go to, once it's drawn
   const bringIntoView = useRef();
   const typing = useRef();
 
-  useEffect(() => { sheet.reload().catch(setProblem); return () => clearTimeout(typing.current); }, []);
+  useEffect(() => () => clearTimeout(typing.current), []);
   useEffect(() => {
     const cell = wanted.current && document.getElementById(wanted.current);
     if (!cell) return;
@@ -52,11 +64,9 @@ function SheetScreen({ client, path, about, claim, columns }) {
   });
   const hover = useHover((pill) => setOpen({ id: Number(pill.dataset.row), pill, hovered: true }), () => setOpen((now) => (now?.hovered ? null : now)));
   const inView = useCallback((first, last) => { sheet.show(first, last).catch(sayProblem); }, []);
-  if (problem) return html`<${NoScreen} problem=${problem} />`;
-  if (!sheet.counts) return html`<div class="page" />`;
 
   const short = onlyWrong && sheet.only === "Errors";
-  const shown = short ? fewer(columns, sheet.toCorrect) : columns;
+  const shown = short ? fewer(columns, sheet.toCorrect, side.bill) : columns;
   const goTo = (id, column) => {
     setOpen(null);
     if (!shown.some((one) => one.column === column)) setOnlyWrong(false); // a note's cell can be a hidden one
@@ -76,7 +86,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
   const tell = (answer, done, always = false) => {
     if (!answer) return;
     const { saved_in: savedIn, also_filled: also } = answer;
-    const saved = savedIn.length && `Saved to the ${savedIn.join(" and the ")}`;
+    const saved = savedIn.length && `Saved to ${savedIn.map((list) => (list === "Items" ? list : `the ${list}`)).join(" and ")}`;
     const filled = also > 0 && `${saved ? "and filled" : "Filled"} on ${count(also, "more row")}`;
     const more = [saved, filled].filter(Boolean).join(", ");
     const text = always ? [done, more].filter(Boolean).join(". ") : more || done;
@@ -93,12 +103,13 @@ function SheetScreen({ client, path, about, claim, columns }) {
     const { cells, serial } = answer.rows.find((one) => one.id === answer.row);
     setAdding(null);
     setCurrent(answer.row);
-    tell(answer, answer.joined ? `Added to row ${serial}, which has the same HSN, rate and category` : `Row added to ${cells.number}`, true);
+    tell(answer, answer.joined ? `Added to row ${serial}, which has the same ${side.joins}` : `Row added to ${cells.number}`, true);
     for (const [place, one] of sheet.rows) if (one.id === answer.row) bringIntoView.current(place);
   };
   const about1 = (id) => ({
-    choose: (choice, done, option = "") => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/choice`, { seen: row.invoice_version, choice, option })).then((answer) => tell(answer, done)),
+    choose: (choice, done, option = "") => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/choice`, { seen: row.invoice_version, choice, option, row_id: id })).then((answer) => tell(answer, done)),
     leaveOut: (out, done) => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/left-out`, { seen: row.invoice_version, out })).then((answer) => tell(answer, done)),
+    leaveOutRow: (out, done) => sheet.change(id, (row) => api.post(`${sheet.path}/rows/${id}/left-out`, { seen: row.version, out })).then((answer) => tell(answer, done)),
     remove: () => sheet.change(id, (row) => api.remove(`${sheet.path}/rows/${id}`, row.version)).then((answer) => tell(answer, "Row removed")),
     addRow: () => startAdding(id),
     type: (column, typed) => type(id, column, typed),
@@ -108,6 +119,12 @@ function SheetScreen({ client, path, about, claim, columns }) {
   const undo = async () => {
     setOpen(null);
     tell(await sheet.change(null, () => api.post(`${sheet.path}/undo`, { change: sheet.lastChange })), "Undone");
+  };
+
+  const useSuggestions = async () => {
+    setOpen(null);
+    const rows = sheet.suggestions;
+    if (await sheet.change(null, () => api.post(`${sheet.path}/suggestions`))) say(`HSN filled on ${count(rows, "row")}. Saved to Items`);
   };
 
   const openList = (next) => {
@@ -120,7 +137,7 @@ function SheetScreen({ client, path, about, claim, columns }) {
     try {
       const filled = await sheet.recheck();
       const wrong = sheet.counts.Errors;
-      say([`Rechecked ${count(sheet.counts.All, "row")}`, filled && `${count(filled, "row")} filled from the master and 17(5) list`,
+      say([`Rechecked ${count(sheet.counts.All, "row")}`, filled && `${count(filled, "row")} filled from ${side.fills}`,
         wrong ? `${count(wrong, "row has an error", "rows have errors")}` : "No errors"].filter(Boolean).join(". "));
     } catch (problem) {
       sayProblem(problem);
@@ -129,15 +146,18 @@ function SheetScreen({ client, path, about, claim, columns }) {
   };
 
   const errors = sheet.counts.Errors;
+  const anyErrors = Object.values(sheets).some(({ counts }) => counts.Errors > 0);
   const opened = open && sheet.row(open.id);
-  const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} columns=${shown} short=${short}
+  const draw = (n) => html`<${Row} key=${sheet.rows.get(n)?.id ?? `wait-${n}`} row=${sheet.rows.get(n)} looks=${side.looks} columns=${shown} short=${short}
     on=${sheet.rows.get(n)?.id === current} onPick=${setCurrent} onType=${type} onOpen=${openList} hover=${hover} start=${readMonth(claim.last)} />`;
   return html`
     <div class="page full">
-      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here="Inward" step="Review" links=${{ Files: places.files(client, claim.id) }}>
+      <${Top} title=${`Review ${claim.title}`} path=${[...pathOf(client, about), [claim.title, places.files(client, claim.id)]]} here=${side.name} step="Review" links=${{ Files: places.files(client, claim.id) }}
+        beside=${html`<${Tabs} label="Side" tip="side" picked=${side.name} onPick=${(name) => go(places.review(client, claim.id, name.toLowerCase()))}
+          tabs=${Object.entries(SIDES).map(([key, { name }]) => ({ name, count: sheets[key].counts.Errors, dot: sheets[key].counts.Errors ? "red" : "green" }))} />`}>
         <button type="button" class="b" data-tip="recheck" disabled=${checking} onClick=${recheck}><${Icon} name="recheck" />${checking ? "Rechecking" : "Recheck"}</button>
         <button type="button" class="b" data-tip="undo" disabled=${sheet.lastChange === null} onClick=${undo}><${Icon} name="undo" />Undo</button>
-        ${errors
+        ${anyErrors
           ? html`<button type="button" class="b" data-tip="export" disabled>Export<${Icon} name="next" /></button>`
           : html`<a class="b dark" data-tip="export" href=${places.export(client, claim.id)}>Export<${Icon} name="next" /></a>`}
       <//>
@@ -150,31 +170,35 @@ function SheetScreen({ client, path, about, claim, columns }) {
             onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Flagged</button>`}
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
-          <${Search} label="Search supplier, invoice or HSN" value=${search} onInput=${find} />
+          ${sheet.suggestions > 0 && html`<button type="button" class="b" data-tip="use-suggestions" onClick=${useSuggestions}><${Icon} name="tick" />Use all suggestions</button>`}
+          <${Search} label=${side.search} value=${search} onInput=${find} />
           <button type="button" class="b" data-tip="add-row" onClick=${() => startAdding(current)}><${Icon} name="plus" />Add row</button>
         </div>
       </div>
-      <main class="card long" aria-label="1A inward rows">
-        <${LongTable} kind=${short ? "sheet short" : "sheet"} rows=${sheet.found} row=${draw} head=${html`<${Head} columns=${shown} short=${short} />`} columns=${shown.length + (short ? 3 : 2)}
+      <main class="card long" aria-label=${`1A ${side.name.toLowerCase()} rows`}>
+        <${LongTable} kind=${`sheet ${side.name.toLowerCase()}${short ? " short" : ""}`} rows=${sheet.found} row=${draw} head=${html`<${Head} looks=${side.looks} columns=${shown} short=${short} />`} columns=${shown.length + (short ? 3 : 2)}
           onView=${inView} control=${bringIntoView} />
         ${!sheet.found && html`<div class="empty"><strong>${sheet.search ? "No match" : sheet.only === "Errors" ? "No errors" : "No rows"}</strong></div>`}
       </main>
-      ${opened && html`<${Pop} key=${open.id} title=${[opened.cells.name || "New row", opened.cells.number].filter(Boolean).join(", ")} anchor=${open.pill} beside hover=${open.hovered ? hover : null}
+      ${opened && html`<${Pop} key=${open.id} title=${titleOf(opened)} anchor=${open.pill} beside hover=${open.hovered ? hover : null}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}
-      ${adding && html`<${AddRow} path=${sheet.path} columns=${columns} to=${adding} onAdd=${add} onClose=${() => setAdding(null)} />`}
+      ${adding && html`<${AddRow} path=${sheet.path} side=${side} columns=${columns} to=${adding} onAdd=${add} onClose=${() => setAdding(null)} />`}
     </div>`;
 }
 
+/** Whose bill it is. Outward has no names, so it's what kind of document it is. */
+const titleOf = ({ alone, cells: { name, supply_type: supply, document_type: kind, number } }) => (alone ? supply : [name ?? kind] .concat(number).filter(Boolean).join(", ") || "New row");
+
 /** With only a few columns, a blank one at the end takes up the rest of the width. */
-const Head = ({ columns, short }) => html`
+const Head = ({ looks, columns, short }) => html`
   <tr><th scope="col">Sr. No.</th><th scope="col">Status</th>
     ${columns.map(({ column, name }) => {
-      const { heading = name, headingWidth, right } = LOOKS[column];
+      const { heading = name, headingWidth, right } = looks[column];
       return html`<th scope="col" class=${right ? "n" : ""}><div style=${{ width: headingWidth }}>${heading}</div></th>`;
     })}${short && html`<td class="rest" />`}</tr>`;
 
 /** `start` is the month a calendar opens at, if its cell is blank. */
-function Row({ row, columns, short, on, start, hover, onPick, onType, onOpen }) {
+function Row({ row, looks, columns, short, on, start, hover, onPick, onType, onOpen }) {
   if (!row) return html`<tr><td /><td><span class="line">Loading…</span></td><td colspan=${columns.length} /></tr>`;
   const { id, cells, errors, notes, status, more } = row;
   const explains = !row.left_out && errors.length + notes.length > 0; // otherwise it only offers choices
@@ -189,8 +213,9 @@ function Row({ row, columns, short, on, start, hover, onPick, onType, onOpen }) 
         data-row=${id} onPointerMove=${explains ? hover.over : null} onPointerLeave=${explains ? hover.leave : null}
         onClick=${(event) => onOpen({ id, pill: event.currentTarget })}>
         <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Icon} name=${explains ? "info" : "down"} size="14" /></button></td>
-      ${columns.map(({ column, name, options }) => {
-        const { heading, headingWidth, right, ...look } = LOOKS[column];
+      ${columns.map(({ column, name, options, of_invoice: ofInvoice }) => {
+        const { heading, headingWidth, right, ...look } = looks[column];
+        if (row.alone && ofInvoice) return html`<td key=${column}><span class="fixed">${cells[column]}</span></td>`;
         return html`<td key=${column} class=${right ? "n" : ""}><${Cell} ...${look} id=${cellId(id, column)} label=${`${name} ${who}`} value=${cells[column]}
           bad=${wrong.includes(column)} options=${options.length ? options : null} start=${start} last=${today()} onSave=${(typed) => onType(id, column, typed)} /></td>`;
       })}

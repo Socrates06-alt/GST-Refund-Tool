@@ -1,0 +1,203 @@
+"""The outward side, used as a client would: its sheet, the switch, the items and the export."""
+
+import re
+from dataclasses import replace
+from datetime import date
+
+import pytest
+from playwright.sync_api import expect
+
+from tests.export import utility
+from tests.samples import sales, workbooks
+from tests.samples.sales import ASTER, BIRCH, CASH, CREDIT, GLUE, SANDAL_A, Sale
+
+NAMELESS = replace(SANDAL_A, name="SANDAL C", hsn="")
+BELT = replace(SANDAL_A, name="BELT", hsn="", group="SUNDRY")
+
+BILLS = [
+    Sale(ASTER, "SF/1", "04-03-2025", (SANDAL_A,)),
+    Sale(ASTER, "SF/2", "05-03-2025", (NAMELESS,)),
+    Sale(BIRCH, "SF/3", "06-03-2025", (BELT,)),
+    Sale(BIRCH, "SF/4", "07-03-2025", (SANDAL_A,)),
+    Sale(ASTER, "CN/1", "08-03-2025", (SANDAL_A,), kind=CREDIT),
+]
+SMALL = [sales.small(1000, 12), sales.small(500, 18)]
+BOOKS = [
+    *BILLS[:3],
+    replace(BILLS[3], lines=(replace(SANDAL_A, amount=900),)),
+    Sale(CASH, "C/1", "05-03-2025", (SANDAL_A, GLUE)),
+]
+FILES = {
+    "r1.json": sales.to_json(sales.gstr_1(BILLS, SMALL)),
+    "sales.xlsx": workbooks.to_bytes(sales.sales_register(BOOKS)),
+}
+NO_INWARD = [workbooks.Invoice(workbooks.NORTHGATE, "NS/1", "04/03/2025", 1000, cgst=90, sgst=90)]
+
+
+@pytest.fixture
+def outward(screen):
+    screen.to_outward(
+        two_b=workbooks.to_bytes(workbooks.gstr_2b(NO_INWARD)), register=None, outward=FILES
+    )
+    return screen
+
+
+def small_row(screen, place):
+    return screen.page.locator("tbody tr").filter(has=screen.page.locator(".fixed")).nth(place)
+
+
+def test_from_the_files_to_the_json(outward):
+    screen = outward
+    expect(screen.page.locator(".sheet th")).to_have_count(13)
+    screen.errors(4)
+    expect(screen.side("Inward")).to_have_text(re.compile("Inward 1$"))
+    expect(screen.side("Outward")).to_have_text(re.compile("Outward 4$"))
+
+    screen.button("Use all suggestions").click()
+    screen.message("HSN filled on 2 rows. Saved to Items")
+    screen.errors(2)
+    expect(screen.button("Use all suggestions")).to_have_count(0)
+    screen.button("Undo").click()
+    screen.errors(4)
+    screen.choose("SF/2", "Use 640299")
+    screen.message("Saved to Items")
+    screen.choose("CN/1", "Use 640299")
+    screen.type("SF/3", "HSN/SAC", "4203")
+    screen.choose("SF/4", "Use GSTR-1's amounts")
+    screen.message("SF/4 equals GSTR-1")
+    expect(screen.cell("SF/4", "Taxable Value")).to_have_value("1,000.00")
+    screen.errors(0)
+    expect(screen.button("Export")).to_be_disabled()  # the other side still has an error
+
+    screen.side("Inward").click()
+    screen.errors(1)
+    screen.type("NS/1", "HSN/SAC", "640620")
+    screen.type("NS/1", "Category", "Inputs")
+    screen.errors(0)
+    screen.link("Export").click()
+    screen.title("Export March 2025")
+    inward = screen.page.get_by_label("Inward totals")
+    totals = screen.page.get_by_label("Outward totals")
+    expect(inward).to_contain_text("Equals 2B. Total tax 180.00, eligible ITC 180.00")
+    expect(totals).to_contain_text("Equals GSTR-1. Total tax 570.00")
+    expect(totals.locator("tr.total")).to_contain_text("4,500.00")
+    given = screen.page.get_by_role("group", name="Outward").get_by_role("button")
+    given.filter(has_text="HSNs given by you").click()
+    screen.sees("SANDAL C: 640299, 1 row")
+    screen.button("No reversals").click()
+    with screen.page.expect_download() as download:
+        screen.button("Create JSON").click()
+    statement = utility.read(download.value.path().read_bytes())
+    assert utility.errors(statement, date(2025, 6, 15)) == []
+    assert ["ohsn" in one for one in statement["stmt01A"]] == [False] + [True] * 6
+
+    # The next claim has these items already
+    screen.link("Sample Footwear Exports").click()
+    screen.button("Items 2").click()
+    expect(screen.page.get_by_label("HSN/SAC, SANDAL C")).to_have_value("640299")
+
+
+def test_each_side_stays_as_it_was_left(outward):
+    screen = outward
+    screen.button("Errors 4").click()
+    screen.page.get_by_role("searchbox").fill("SF/2")
+    expect(screen.page.locator("tbody tr")).to_have_count(1)
+    screen.side("Inward").click()
+    expect(screen.button("All 1")).to_have_attribute("aria-pressed", "true")
+    expect(screen.page.get_by_role("searchbox")).to_have_value("")
+    screen.page.go_back()
+    expect(screen.page.get_by_label("1A outward rows")).to_be_visible()
+    expect(screen.page.get_by_role("searchbox")).to_have_value("SF/2")
+    expect(screen.page.locator("tbody tr")).to_have_count(1)
+    screen.page.reload()
+    expect(screen.side("Outward")).to_have_attribute("aria-pressed", "true")
+
+
+def test_only_the_columns_to_correct(outward):
+    outward.button("Errors 4").click()
+    outward.button("Flagged").click()
+    heads = outward.page.locator(".sheet th")
+    bill = ["Sr. No.", "Status", "No.", "HSN/SAC", "Taxable Value"]
+    expect(heads).to_have_text([*bill, "Tax Rate", "Central Tax", "State/UT Tax"])
+    outward.choose("SF/4", "Use GSTR-1's amounts")
+    expect(heads).to_have_text(bill)
+
+
+def test_b2c_small(outward):
+    """Its details can't be changed, and each row is left out alone."""
+    screen, row = outward, small_row(outward, 1)
+    expect(row.locator(".fixed")).to_have_text(
+        ["B2C-Small", "Invoice/Bill of Entry", "B2COTH", "01-07-2017"]
+    )
+    expect(row.locator("input")).to_have_count(7)
+    row.locator("button.pill").click()
+    buttons = screen.page.locator(".picks button")
+    expect(buttons).to_have_text(["Leave out this row"])
+    buttons.click()
+    expect(row.locator("button.pill")).to_have_text("Left out")
+    expect(small_row(screen, 0).locator("button.pill")).to_have_text("Ready")
+    row.locator("button.pill").click()
+    buttons.filter(has_text="Bring back this row").click()
+    expect(row.locator("button.pill")).to_have_text("Ready")
+
+
+def test_adding_a_row(outward):
+    screen, cell = outward, outward.page.get_by_label
+    screen.cell("SF/1", "Taxable Value").click()
+    screen.button("Add row").click()
+    box = screen.box
+    expect(box.get_by_label("No.", exact=True)).to_have_value("SF/1")
+    expect(box.get_by_label("Type of Document", exact=True)).to_have_text("Invoice/Bill of Entry")
+    expect(box.get_by_label("HSN/SAC", exact=True)).to_be_focused()  # the first blank one
+    for name, typed in (("HSN/SAC", "4202"), ("Tax Rate", "12"), ("Taxable Value", "100")):
+        cell(name, exact=True).fill(typed)
+    cell("Taxable Value", exact=True).press("Tab")
+    expect(cell("Central Tax", exact=True)).to_have_value("6.00")
+    screen.button("Add").click()
+    screen.message("Row added to SF/1")
+    expect(screen.status("SF/1")).to_have_count(1)
+    expect(screen.status("SF/1")).to_contain_text("Doesn't add up to GSTR-1")
+    screen.choose("SF/1", "Remove this row", 1)
+    expect(screen.status("SF/1")).to_have_text("Ready")
+    screen.button("Add row").click()
+    box.get_by_label("No.", exact=True).fill("SF/99")
+    screen.button("Add").click()
+    screen.sees("Not in GSTR-1")
+
+
+def test_the_items(screen):
+    screen.add_client()
+    screen.button("Items 0").click()
+    screen.sees("No items yet")
+    screen.button("Add row").click()
+    screen.button("Add").click()
+    expect(screen.box.locator(".error")).to_have_count(2)
+    screen.sees("Type the item's name")
+    cell = screen.page.get_by_label
+    cell("Item", exact=True).fill("Sandal A")
+    cell("HSN/SAC", exact=True).fill("640299")
+    screen.button("Add").click()
+    screen.message("Item added")
+    cell("HSN/SAC, Sandal A").fill("64")
+    cell("HSN/SAC, Sandal A").press("Enter")
+    screen.button("HSN invalid").click()
+    screen.sees("Type 4, 6 or 8 digits")
+    screen.page.keyboard.press("Escape")
+    cell("HSN/SAC, Sandal A").fill("6402")
+    cell("HSN/SAC, Sandal A").press("Enter")
+    screen.page.reload()
+    screen.button("Items 1").click()
+    expect(cell("HSN/SAC, Sandal A")).to_have_value("6402")
+    screen.button("Remove Sandal A").click()
+    screen.sees("No items yet")
+
+
+@pytest.mark.parametrize("new_user", [True])
+def test_the_tour(screen):
+    """What's only on this side is explained once it's there."""
+    screen.page.evaluate("localStorage.setItem('tour', '{\"skipped\": true}')")
+    screen.page.reload()
+    screen.to_outward(outward=FILES)
+    screen.button("What each button does").click()
+    screen.tours("Inward and Outward", "Status", "All, Errors, Ready", "Filter", "Add row",
+                 "Use all suggestions", "Recheck", "Undo", "Export")  # fmt: skip

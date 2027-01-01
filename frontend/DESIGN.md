@@ -1,6 +1,6 @@
 # Design
 
-How every screen looks, now and for outward. It follows [Ollama's file](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/ollama/DESIGN.md) in awesome-design-md: a white page, thin grey lines, black buttons and nothing extra. The values are at the top of [styles.css](styles.css), and nowhere else.
+How every screen looks. It follows [Ollama's file](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/ollama/DESIGN.md) in awesome-design-md: a white page, thin grey lines, black buttons and nothing extra. The values are at the top of [styles.css](styles.css), and nowhere else.
 
 ## Type
 

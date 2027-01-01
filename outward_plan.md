@@ -1,6 +1,6 @@
 # Plan: building the outward side
 
-How, and in what order, the outward side of 1A will be built. **Nothing of it is built yet.**
+How, and in what order, the outward side of 1A is built. **All its steps are built,** except the GSTR-1A, which waits for a sample file. What's left to check is in [section 7](#7-when-outward-is-finished).
 
 It continues [plan.md](plan.md), which built the inward side in steps 1 to 21, stages A to G. This one has steps 22 to 41, stages H to N.
 
@@ -561,20 +561,20 @@ So nothing is missed. Each line is ticked when it's done.
 
 | Rule file | Section | Step | Done |
 |---|---|---|---|
-| outward_tool_order.md | Client box: Items | 27, 37 | |
-| | Step 1. Upload | 24, 25, 28 | |
-| | Step 2. Read and clean | 24, 25 | |
-| | Step 3. Fill from GSTR-1 | 24, 29, 35 | |
-| | Step 4. Match with the register | 30 | |
-| | Step 5. Compare the amounts | 31 | |
-| | Step 6. Get the HSN | 32 | |
-| | Step 7. Make the rows | 33 | |
-| | Step 8. B2C-Small | 34 | |
-| | Step 9. Check | 35 | |
-| | The utility's rules | 35, 39 | |
-| | Step 10. Review | 36, 37, 40 | |
-| | Step 11. Export | 38, 39, 40 | |
-| | What the client reads | 27, 28, 35, 38 | |
+| outward_tool_order.md | Client box: Items | 27, 37 | Yes |
+| | Step 1. Upload | 24, 25, 28 | Yes, without GSTR-1A |
+| | Step 2. Read and clean | 24, 25 | Yes |
+| | Step 3. Fill from GSTR-1 | 24, 29, 35 | Yes |
+| | Step 4. Match with the register | 30 | Yes |
+| | Step 5. Compare the amounts | 31 | Yes |
+| | Step 6. Get the HSN | 32 | Yes |
+| | Step 7. Make the rows | 33 | Yes |
+| | Step 8. B2C-Small | 34 | Yes |
+| | Step 9. Check | 35 | Yes |
+| | The utility's rules | 35, 39 | Yes |
+| | Step 10. Review | 36, 37, 40 | Yes |
+| | Step 11. Export | 38, 39, 40 | Yes, without GSTR-1A |
+| | What the client reads | 27, 28, 35, 38 | Yes |
 
 ---
 

@@ -24,9 +24,11 @@ from app.export.reversals import FIELDS
 from app.storage.database import open_database
 from tests.conftest import alembic_config
 from tests.export import utility
+from tests.samples import sales
 from tests.samples import workbooks as samples
 
-ROWS, PEOPLE, EDITS = 10_000, 5, 12
+ROWS, PEOPLE, EDITS = 10_000, 5, 12  # rows on each side, and edits on each
+SIDES = ("inward", "outward")
 MOST_SECONDS_TO_FILL, MOST_SECONDS_TO_EDIT = 60, 1
 
 
@@ -37,8 +39,11 @@ def month_before_last() -> Month:
     return Month(months // 12, months % 12 + 1)
 
 
-def make_files(gstin: str, month: Month, rows: int) -> tuple[bytes, bytes, bytes]:
-    """Half the invoices have two items. The first 100 aren't in the register, so need typing."""
+def make_files(gstin: str, month: Month, rows: int) -> tuple[bytes, dict[str, bytes]]:
+    """The master and the other files, with as many rows on each side.
+
+    Half the invoices have two items. The first 100 aren't in the registers, so need typing.
+    """
     suppliers = [(f"Supplier {n}", samples.make_gstin("32", "K", n + 1)) for n in range(400)]
     on = f"05/{month.month:02d}/{month.year}"
     invoices, items, made, number = [], [], 0, 0
@@ -56,14 +61,25 @@ def make_files(gstin: str, month: Month, rows: int) -> tuple[bytes, bytes, bytes
     year = month.year if month.month >= 4 else month.year - 1
     period = (str(month).split()[0], f"{year}-{(year + 1) % 100:02d}")
     master = [(s, h, "Inputs") for s in suppliers for h in ("640620", "640610")]
-    return tuple(
-        samples.to_bytes(book)
-        for book in (
-            samples.gstr_2b(invoices, gstin=gstin, period=period),
-            samples.register(items),
-            samples.master(master),
-        )
-    )
+    sold = make_sales(month, rows)
+    return samples.to_bytes(samples.master(master)), {
+        "2B.xlsx": samples.to_bytes(samples.gstr_2b(invoices, gstin=gstin, period=period)),
+        "purchases.xlsx": samples.to_bytes(samples.register(items)),
+        "GSTR-1.json": sales.to_json(sales.gstr_1(sold, gstin=gstin, month=month.as_claim)),
+        "sales.xlsx": samples.to_bytes(sales.sales_register(sold[100:])),
+    }
+
+
+def make_sales(month: Month, rows: int) -> list[sales.Sale]:
+    buyers = [(f"Buyer {n}", samples.make_gstin("32", "L", n + 1)) for n in range(400)]
+    on = f"06-{month.as_period}"
+    made, sold = 0, []
+    while made < rows:
+        number = len(sold)
+        lines = (sales.SANDAL_A, sales.GLUE)[: 1 + (number % 3 == 0 and number >= 100)]
+        sold.append(sales.Sale(buyers[number % 400], f"B/{number}", on, lines))
+        made += len(lines)
+    return sold
 
 
 class Person:
@@ -88,17 +104,16 @@ class Person:
         return time.perf_counter() - started
 
 
-def prepare(person: Person, place: int, month: Month, files: tuple[bytes, bytes, bytes]):
+def prepare(person: Person, place: int, files: tuple[bytes, dict[str, bytes]]):
     """A client with a filled claim. Gives its path and the seconds each part took."""
-    two_b, register, master = files
+    master, uploads = files
     new = {"name": f"Client {place}", "gstin": CLIENTS[place]}
     client = f"/clients/{person.ask('POST', '/clients', json=new)['id']}"
     person.ask("POST", f"{client}/master/file", files={"file": ("m.xlsx", master)})
     claim = f"{client}/claims/{person.ask('POST', f'{client}/claims')['id']}"
     took = {}
-    for kind, content in (("GSTR-2B", two_b), ("Purchase register", register)):
-        sent = {"files": {"file": (f"{kind}.xlsx", content)}}
-        took[f"read {kind}"] = person.job(claim, "/files", **sent)
+    for name, content in uploads.items():
+        took[f"read {name}"] = person.job(claim, "/files", files={"file": (name, content)})
     person.ask("PUT", f"{claim}/ticks", json={"final_2b": True, "registers_are_for_client": True})
     took["fill"] = person.job(claim, "/fill")
     return claim, took
@@ -106,24 +121,30 @@ def prepare(person: Person, place: int, month: Month, files: tuple[bytes, bytes,
 
 def edit(person: Person, claim: str) -> list[float]:
     """Types an HSN on row after row. Each takes as long as the client waits for the answer."""
-    path = f"{claim}/inward/rows"
-    page = person.ask("GET", path, params={"only": "Errors", "limit": EDITS})
-    person.waits.clear()
-    for row in page["rows"]:
-        cell = {"seen": row["version"], "column": "hsn", "typed": "640620"}
-        person.ask("PATCH", f"{path}/{row['id']}", json=cell)
-    return person.waits[:]
+    waits = []
+    for side in SIDES:
+        path = f"{claim}/{side}/rows"
+        page = person.ask("GET", path, params={"only": "Errors", "limit": EDITS})
+        person.waits.clear()
+        for row in page["rows"]:
+            cell = {"seen": row["version"], "column": "hsn", "typed": "640620"}
+            person.ask("PATCH", f"{path}/{row['id']}", json=cell)
+        waits += person.waits
+    return waits
 
 
 def export(person: Person, claim: str) -> dict[str, float]:
-    while rows := person.ask("GET", f"{claim}/inward/rows", params={"only": "Errors"})["rows"]:
-        for row in rows:
-            cell = {"seen": row["version"], "column": "hsn", "typed": "640620"}
-            person.ask("PATCH", f"{claim}/inward/rows/{row['id']}", json=cell)
+    for side in SIDES:
+        path = f"{claim}/{side}/rows"
+        while rows := person.ask("GET", path, params={"only": "Errors"})["rows"]:
+            for row in rows:
+                cell = {"seen": row["version"], "column": "hsn", "typed": "640620"}
+                person.ask("PATCH", f"{path}/{row['id']}", json=cell)
     started = time.perf_counter()
     summary = person.ask("GET", f"{claim}/export/summary")
     took = {"summary": time.perf_counter() - started}
-    assert summary["in_1a"] == summary["in_2b"]
+    assert summary["inward"]["in_1a"] == summary["inward"]["in_2b"]
+    assert summary["outward"]["in_1a"] == summary["outward"]["in_gstr1"]
     [mine] = person.ask("GET", claim.rsplit("/", 1)[0])
     wanted = {"seen": mine["version"], "reversals": dict.fromkeys(FIELDS, "0")}
     took["JSON"] = person.job(claim, "/export/files", json=wanted)
@@ -159,14 +180,14 @@ def main(url: str) -> bool:
             for what in ([*web, "--log-level", "warning"], ["app.web.worker"], ["app.web.worker"])
         ]
         try:
-            return measure(f"http://127.0.0.1:{port}", month, files)
+            return measure(f"http://127.0.0.1:{port}", files)
         finally:
             for one in running:
                 one.terminate()
                 one.wait()
 
 
-def measure(address: str, month: Month, files: list[tuple[bytes, bytes, bytes]]) -> bool:
+def measure(address: str, files: list[tuple[bytes, dict[str, bytes]]]) -> bool:
     people = [Person(address) for _ in range(PEOPLE + 1)]
     for _ in range(100):
         try:
@@ -175,13 +196,13 @@ def measure(address: str, month: Month, files: list[tuple[bytes, bytes, bytes]])
         except httpx.TransportError:
             time.sleep(0.1)
     with ThreadPoolExecutor(PEOPLE + 1) as at_once:
-        claim, took = prepare(people[0], 0, month, files[0])
+        claim, took = prepare(people[0], 0, files[0])
         others = list(at_once.map(
-            lambda n: prepare(people[n], n, month, files[n])[0], range(1, PEOPLE)
+            lambda n: prepare(people[n], n, files[n])[0], range(1, PEOPLE)
         ))  # fmt: skip
         claims = [claim, *others]
         # Five people edit, while a sixth uploads and fills another 10,000 rows
-        busy = at_once.submit(prepare, people[PEOPLE], PEOPLE, month, files[PEOPLE])
+        busy = at_once.submit(prepare, people[PEOPLE], PEOPLE, files[PEOPLE])
         waits = [w for each in at_once.map(edit, people[:PEOPLE], claims) for w in each]
         assert not busy.done()
         busy.result()

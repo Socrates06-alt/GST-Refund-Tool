@@ -11,7 +11,9 @@ from playwright.sync_api import expect
 from tests.export import utility
 from tests.inward.review import SAMPLE
 from tests.samples import workbooks as samples
-from tests.web.test_full_claim import MASTER, REGISTER, TWO_B
+from tests.web.test_full_claim import MASTER, OUTWARD, REGISTER, TWO_B
+
+GSTR_1 = next(content for name, content in OUTWARD.items() if name.endswith(".json"))
 
 
 def test_a_full_claim(screen):
@@ -37,6 +39,7 @@ def test_a_full_claim(screen):
 
     screen.title("Export March 2025")
     screen.sees("Equals 2B")
+    screen.sees("Equals GSTR-1")
     screen.button("What each button does").click()
     screen.tours("Totals", "Good to know", "No reversals", "Create JSON")
     screen.button("Create JSON").click()
@@ -235,6 +238,11 @@ def test_the_files(screen):
     expect(screen.page.locator(".file.bad")).to_have_count(0)
     expect(screen.button("Continue to review")).to_be_disabled()
     screen.page.get_by_label("This is the final 2B").check()
+    expect(screen.button("Continue to review")).to_be_disabled()
+    screen.pick_file("Upload the GSTR-1 of March 2025", "r1.json", b"{}")
+    screen.sees("Upload the GSTR-1 as downloaded from the portal")
+    screen.pick_file("Replace r1.json", "r1.json", GSTR_1)
+    expect(screen.page.locator(".file.good")).to_have_count(2)
     expect(screen.button("Continue to review")).to_be_enabled()
     register = samples.to_bytes(samples.register(SAMPLE.items))
     for _ in range(2):
@@ -265,8 +273,10 @@ def test_picking_the_months(screen):
     expect(screen.page.get_by_text("2B missing")).to_have_count(0)  # nothing uploaded yet
     screen.pick_file("Upload the 2B of March 2025", "mar.xlsx", TWO_B)
     screen.sees("Upload the 2B of February 2025")
-    screen.pick_file("Upload the register", "register.xlsx", REGISTER)
-    screen.sees("Another register")
+    screen.pick_file("Upload the purchase register", "register.xlsx", REGISTER)
+    screen.sees("Another purchase register")
+    screen.pick_file("Upload the GSTR-1 of March 2025", "r1.json", GSTR_1)
+    screen.sees("Upload the GSTR-1 of February 2025")
     screen.pick_month(first, "April 2025")
     screen.title("April 2025")
     expect(last).to_have_text("April 2025")
@@ -274,7 +284,7 @@ def test_picking_the_months(screen):
     screen.pick_month(last, "March 2025")
     screen.title("March 2025")
     screen.page.get_by_label("This is the final 2B").check()
-    screen.page.get_by_label("This register is for").check()
+    screen.page.get_by_label("These registers are for").check()
     expect(screen.button("Continue to review")).to_be_enabled()
     screen.button("Remove mar.xlsx").click()
     screen.sees("March 2025")
@@ -300,6 +310,7 @@ def test_dropping_all_the_files_at_once(screen):
     screen.link("New claim").click()
     screen.title("New claim")
     files = {"2b.xlsx": list(TWO_B), "register.xlsx": list(REGISTER)}
+    files |= {name: list(content) for name, content in OUTWARD.items()}
     screen.page.evaluate(
         """files => {
           const dataTransfer = new DataTransfer();
@@ -312,7 +323,7 @@ def test_dropping_all_the_files_at_once(screen):
         files,
     )
     screen.title("March 2025")
-    screen.page.get_by_label("This register is for").check()
+    screen.page.get_by_label("These registers are for").check()
     screen.page.get_by_label("This is the final 2B").check()
     expect(screen.button("Continue to review")).to_be_enabled()
     screen.link("Sample Footwear Exports").click()
@@ -942,7 +953,7 @@ def test_the_tour(screen):
     """Each button is explained once, on the first visit or the first time it's there."""
     screen.tours("Add client")
     screen.add_client()
-    screen.tours("Claims", "Master", "17(5) list", "Add earlier claim", "New claim")
+    screen.tours("Claims", "Master", "17(5) list", "Items", "Add earlier claim", "New claim")
     screen.link("Clients").click()
     screen.tours("Open", "The bin")
     screen.page.reload()
@@ -955,9 +966,11 @@ def test_the_tour(screen):
     screen.pick_file("Upload files", "2b.xlsx", TWO_B)
     screen.tours("Final 2B", "Change due date")
     screen.page.get_by_label("This is the final 2B").check()
+    screen.pick_file("Upload files", "r1.json", GSTR_1)
     screen.button("Continue to review").click()
     screen.title("Review March 2025", wait=30)
-    screen.tours("Status", "All, Errors, Ready", "Filter", "Add row", "Recheck", "Undo", "Export")
+    screen.tours("Inward and Outward", "Status", "All, Errors, Ready", "Filter", "Add row",
+                 "Recheck", "Undo", "Export")  # fmt: skip
     screen.button(re.compile("^Errors")).click()
     screen.tours("Flagged")
 
@@ -991,7 +1004,7 @@ def test_the_tour_points_at_buttons_that_are_there():
     screens = "\n".join(file.read_text("utf-8") for file in (app / "screens").rglob("*.js"))
     used = set(re.findall(r'(?:data-tip|\btip)="([^"]+)"', screens))
     used |= set(re.findall(r'"\), "([a-z-]+)"\)\}', screens)) | {
-        f"tab-{name}" for name in ("claims", "master", "17(5) list")
+        f"tab-{name}" for name in ("claims", "master", "17(5) list", "items")
     }
     assert used == known
 
@@ -1011,6 +1024,7 @@ def test_the_words_match_the_backend():
     from app.config import SCREENS_FOLDER
     from app.export.reversals import FIELDS
     from app.inward.review.columns import COLUMNS
+    from app.outward.review.columns import COLUMNS as OUTWARD_COLUMNS
     from app.review.marks import Choice
 
     def read(name):
@@ -1019,6 +1033,7 @@ def test_the_words_match_the_backend():
     known = re.findall(r'^  ("[^"]+"): \(row', read("review/choices.js"), re.MULTILINE)
     assert {json.loads(name) for name in known} == set(Choice) - {Choice.KEEP_HSN}  # HSNs instead
     assert re.findall(r"^  (\w+): (?:text|amount)\(", read("review/columns.js"), re.M) == [*COLUMNS]
+    assert OUTWARD_COLUMNS.keys() <= COLUMNS.keys()
     export = read("export.js")
     for field in FIELDS:
         assert all(part in export for part in field.split("."))

@@ -7,7 +7,10 @@ import { monthName, monthsBetween, readDate, readMonth, writeDate } from "../wri
 import { pathOf } from "./claim.js";
 
 const TWO_B = "GSTR-2B";
-const REGISTER = "Purchase register";
+const GSTR_1 = "GSTR-1";
+const REGISTERS = ["Purchase register", "Sales register"];
+// What each month needs: its short name, the files its place takes, and where the screen says it's missing
+const OF_MONTH = { [TWO_B]: { short: "2B", takes: "excel", missing: "missing" }, [GSTR_1]: { short: "GSTR-1", takes: "portal", missing: "gstr_1_missing" } };
 
 /** `claim` is its number, or nothing if it's new. */
 export function Files({ client, claim }) {
@@ -28,7 +31,7 @@ function Screen({ client, about, next, screen: first }) {
   const [screen, setScreen] = useState(first);
   const [picked, setPicked] = useState({ first: next, last: next }); // shown until the claim has months
   const [monthsError, setMonthsError] = useState(null);
-  const [working, setWorking] = useState([]); // files being read: { key, name, step, insteadOf, month, register }
+  const [working, setWorking] = useState([]); // files being read: { key, name, step, insteadOf, month, kind }
   const [filling, setFilling] = useState("");
   const number = useRef(first?.claim.id);
   const hasMonths = useRef(Boolean(first?.months.length));
@@ -62,13 +65,13 @@ function Screen({ client, about, next, screen: first }) {
       else sayProblem(problem);
     }
   };
-  const read = async (file, { key, insteadOf, month }) => {
+  const read = async (file, { key, insteadOf, month, kind }) => {
     const tell = (step) => setWorking((now) => now.map((one) => (one.key === key ? { ...one, step: step || "Reading the file" } : one)));
     try {
       tell("Sending the file");
       if (month && !hasMonths.current) await saveMonths(picked); // its place was of a month only suggested so far
       else if (!number.current) await makeClaim();
-      const job = await api.sendFile(`${pathNow()}/files`, file, insteadOf && { instead_of: insteadOf });
+      const job = await api.sendFile(`${pathNow()}/files`, file, { ...(insteadOf && { instead_of: insteadOf }), ...(kind && { place: kind }) });
       await api.finish(pathNow(), job, tell);
       const now = await api.get(`${pathNow()}/files`);
       hasMonths.current = now.months.length > 0;
@@ -79,7 +82,7 @@ function Screen({ client, about, next, screen: first }) {
     }
     setWorking((now) => now.filter((one) => one.key !== key));
   };
-  /** `place` says where it was uploaded: { insteadOf }, { month } or { register }. */
+  /** `place` says where it was uploaded: the kind of file and the month its place is for, or { insteadOf }. */
   const upload = (files, place = {}) => {
     for (const file of files) {
       const one = { key: crypto.getRandomValues(new Uint32Array(2)).join(), name: file.name, step: "Waiting", ...place };
@@ -129,7 +132,7 @@ function Screen({ client, about, next, screen: first }) {
   return html`
     <div class="page narrow">
       <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files">
-        ${!locked && html`<${FileButton} tip="upload-files" many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
+        ${!locked && html`<${FileButton} tip="upload-files" takes="both" many disabled=${stopped} onFiles=${(files) => upload(files)}>Upload files<//>`}
       <//>
       <main class="stack">
         <section class="months" aria-label="Months">
@@ -152,11 +155,12 @@ function Screen({ client, about, next, screen: first }) {
 }
 
 /**
- * Files that belong to no month here come first, as each has an error. Then a place for the 2B of
- * each month, and one for a register. `busy` is while files are read, when more can still be added.
+ * Files that belong to no month here come first, as each has an error. Then a place for the 2B and
+ * the GSTR-1 of each month, and one for each register. `busy` is while files are read, when more can
+ * still be added.
  */
 function List({ files, months, working, busy, stopped, upload, remove }) {
-  const started = files.some((file) => file.kind === TWO_B);
+  const started = (kind) => files.some((file) => file.kind === kind);
   const known = months.map((one) => one.month);
   const reading = (is) => working.filter(is).map((one) => html`<${Working} key=${one.key} ...${one} />`);
   const line = (file) => {
@@ -168,7 +172,7 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
       <div key=${file.id} class=${`file ${file.error ? "bad" : "good"}`}><${Icon} name=${file.error ? "warning" : "tick"} />
         <div><strong>${title}</strong>${sub && html`<div class="soft small">${sub}</div>`}<${ErrorLine} error=${file.error} /></div>
         <div class="group">
-          <${FileButton} label=${`Replace ${file.name}`} disabled=${busy} onFiles=${(picked) => upload(picked, { insteadOf: file.id })}>Replace<//>
+          <${FileButton} label=${`Replace ${file.name}`} takes=${takes(file.kind)} disabled=${busy} onFiles=${(picked) => upload(picked, { insteadOf: file.id, kind: file.kind })}>Replace<//>
           <${Remove} label=${`Remove ${file.name}`} disabled=${busy} onClick=${() => remove(file)} />
         </div>
       </div>`;
@@ -176,23 +180,30 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
   const place = ({ key, title, sub, error, label, at }) => !stopped && html`
     <div key=${key} class=${`file ${error ? "bad" : "blank"}`}>${error && html`<${Icon} name="warning" />`}
       <div><strong>${title}</strong>${sub && html`<div class="soft small">${sub}</div>`}<${ErrorLine} error=${error} /></div>
-      <${FileButton} label=${label} disabled=${stopped} onFiles=${(picked) => upload(picked, at)}>Upload<//></div>`;
-  const ofMonth = ({ month, missing }) => {
-    const here = files.filter((file) => file.month === month);
-    const coming = reading((one) => one.month === month);
+      <${FileButton} label=${label} takes=${takes(at.kind)} disabled=${stopped} onFiles=${(picked) => upload(picked, at)}>Upload<//></div>`;
+  const ofMonth = (about) => Object.entries(OF_MONTH).map(([kind, { short, missing }]) => {
+    const { month } = about;
+    const here = files.filter((file) => file.month === month && file.kind === kind);
+    const coming = reading((one) => one.month === month && one.kind === kind);
     if (here.length || coming.length) return [...here.map(line), ...coming];
-    return place({ key: month, title: monthName(month), sub: TWO_B, error: started && missing, label: `Upload the 2B of ${monthName(month)}`, at: { month } });
+    return place({ key: `${kind} ${month}`, title: monthName(month), sub: kind, error: started(kind) && about[missing], label: `Upload the ${short} of ${monthName(month)}`, at: { kind, month } });
+  });
+  const ofRegister = (kind) => {
+    const here = files.filter((file) => file.kind === kind);
+    const name = kind.toLowerCase();
+    return html`${here.map(line)}${reading((one) => one.kind === kind && !one.insteadOf)}
+      ${place({ key: kind, title: here.length ? `Another ${name}` : kind, label: `Upload the ${name}`, at: { kind } })}`;
   };
-  const registers = files.filter((file) => file.kind === REGISTER);
   return html`
-    ${files.filter((file) => file.kind !== REGISTER && !known.includes(file.month)).map(line)}
-    ${reading((one) => !one.insteadOf && !one.month && !one.register)}
+    ${files.filter((file) => !REGISTERS.includes(file.kind) && !(file.kind && known.includes(file.month))).map(line)}
+    ${reading((one) => !one.insteadOf && !one.month && !REGISTERS.includes(one.kind))}
     ${months.map(ofMonth)}
-    ${!months.length && place({ key: "2b", title: TWO_B, label: "Upload the 2B", at: {} })}
-    ${registers.map(line)}
-    ${reading((one) => one.register)}
-    ${place({ key: "register", title: registers.length ? "Another register" : REGISTER, label: "Upload the register", at: { register: true } })}`;
+    ${!months.length && Object.entries(OF_MONTH).map(([kind, { short }]) => place({ key: kind, title: kind, label: `Upload the ${short}`, at: { kind } }))}
+    ${REGISTERS.map(ofRegister)}`;
 }
+
+/** What the file picker shows for a place. */
+const takes = (kind) => (kind ? OF_MONTH[kind]?.takes ?? "excel" : "both");
 
 const Working = ({ name, step }) => html`
   <div class="file" role="status"><div><strong>${name}</strong><div class="line">${step}…</div></div></div>`;

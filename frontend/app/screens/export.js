@@ -5,8 +5,13 @@ import { ErrorLine, Icon, NoScreen, Top, say, sayProblem, useLoaded } from "../p
 import { places } from "../places.js";
 import { isZero, writeAmount } from "../write.js";
 import { pathOf, useClaim } from "./claim.js";
-import { goodToKnow } from "./good-to-know.js";
+import { ofInward, ofOutward } from "./good-to-know.js";
 
+// Each side of 1A: the portal's file it must equal, and where the summary has that file's totals
+const SIDES = {
+  inward: { name: "Inward", file: "2B", whole: "in_2b", lists: ofInward },
+  outward: { name: "Outward", file: "GSTR-1", whole: "in_gstr1", lists: ofOutward },
+};
 const HEADS = { value: "Taxable Value", igst: "Integrated Tax", cgst: "Central Tax", sgst: "State/UT Tax", cess: "Cess" };
 // The two reversal lines of the utility, and its columns
 const REVERSALS = { rvslCGST: "Rules 38, 42 and 43, and section 17(5)", rvslOthr: "Others" };
@@ -59,8 +64,8 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
       <${Top} title=${`Export ${claim.title}`} path=${[...pathOf(client, about), ...(done ? [] : [[claim.title, places.review(client, claim.id)]])]} here=${done ? `${claim.title} / Export` : "Export"} step="Export"
         links=${done ? {} : { Files: places.files(client, claim.id), Review: places.review(client, claim.id) }} />
       <main class="stack">
-        ${problem && html`<section class="card empty wrong"><strong>${problem.errors[0].name}</strong>${problem.errors[0].line}</section>`}
-        ${summary && html`<${Totals} summary=${summary} /><${GoodToKnow} summary=${summary} />`}
+        ${problem && html`<section class="card empty wrong">${problem.errors.map(({ name, line }) => html`<div><strong>${name}</strong>${line}</div>`)}</section>`}
+        ${summary && html`${Object.entries(SIDES).map(([key, side]) => html`<${Totals} key=${key} side=${side} summary=${summary[key]} />`)}<${GoodToKnow} summary=${summary} />`}
         ${summary && !done && html`<${Reversals} typed=${typed} refused=${refused} onType=${setTyped} disabled=${Boolean(step)} />`}
       </main>
       ${wrong.map((error) => html`<${ErrorLine} error=${error} />`)}
@@ -74,42 +79,46 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
     </div>`;
 }
 
-function Totals({ summary }) {
-  const { added, credit_notes: credit, in_1a: net, in_2b: whole, left_out_total: left, changed_total: changed } = summary;
+function Totals({ side, summary }) {
+  const { added, credit_notes: credit, in_1a: net, [side.whole]: whole, left_out_total: left, changed_total: changed } = summary;
   const heads = Object.keys(HEADS).filter((head) => head !== "cess" || !isZero(net.cess) || !isZero(credit.totals.cess));
   const line = (name, documents, totals, kind = "") => html`
     <tr class=${kind}><th scope="row">${name}</th><td class="n">${documents ?? ""}</td>${heads.map((head) => html`<td class="n">${writeAmount(totals[head])}</td>`)}</tr>`;
   const differs = (totals) => Object.values(totals).some((amount) => !isZero(amount));
   const same = !differs(left) && !differs(changed);
   return html`
-    <section class="card" aria-label="Totals">
+    <section class="card" aria-label=${`${side.name} totals`}>
       <div class="scroll"><table class="t" style="min-width: 640px">
-        <thead><tr><th scope="col">Totals</th><th scope="col" class="n">Documents</th>${heads.map((head) => html`<th scope="col" class="n">${HEADS[head]}</th>`)}</tr></thead>
+        <thead><tr><th scope="col">${side.name}</th><th scope="col" class="n">Documents</th>${heads.map((head) => html`<th scope="col" class="n">${HEADS[head]}</th>`)}</tr></thead>
         <tbody>
           ${line("Invoices and debit notes", added.documents, added.totals)}
           ${line("Credit notes", credit.documents, credit.totals)}
           ${line("Net", summary.invoices, net, "total")}
-          ${!same && line("In 2B", null, whole)}
+          ${!same && line(`In ${side.file}`, null, whole)}
           ${differs(left) && line("Left out by you", null, left)}
-          ${differs(changed) && line("Changed from 2B", null, changed)}
+          ${differs(changed) && line(`Changed from ${side.file}`, null, changed)}
         </tbody>
       </table></div>
-      <div class="settled" data-tip="totals"><${Icon} name="tick" />${same ? "Equals 2B" : "Equals 2B, with what was left out and changed"}. Total tax ${writeAmount(net.total_tax)}, eligible ITC ${writeAmount(summary.eligible_itc)}</div>
+      <div class="settled" data-tip="totals"><${Icon} name="tick" />${`Equals ${side.file}${same ? "" : ", with what was left out and changed"}. Total tax ${writeAmount(net.total_tax)}${summary.eligible_itc === undefined ? "" : `, eligible ITC ${writeAmount(summary.eligible_itc)}`}`}</div>
     </section>`;
 }
 
 function GoodToKnow({ summary }) {
   const [open, setOpen] = useState(null);
-  const found = goodToKnow(summary);
+  const found = Object.entries(SIDES).map(([key, { name, lists }]) => ({ name, lists: lists(summary[key]) })).filter((side) => side.lists.length);
   if (!found.length) return null;
+  const line = (side, { title, number, lines }) => {
+    const mine = `${side}, ${title}`;
+    return html`
+      <div class="fold" key=${mine}>
+        <button type="button" aria-expanded=${open === mine} onClick=${() => setOpen(open === mine ? null : mine)}><span>${title}</span><span>${number}<${Icon} name="down" size="14" /></span></button>
+        ${open === mine && html`<ul>${lines.map((one) => html`<li>${one}</li>`)}</ul>`}
+      </div>`;
+  };
   return html`
     <section class="card" aria-label="Good to know" style="padding: 24px 16px 16px">
       <h2 data-tip="good-to-know" style="width: max-content; margin: 0 16px 8px">Good to know</h2>
-      ${found.map(({ title, number, lines }) => html`
-        <div class="fold" key=${title}>
-          <button type="button" aria-expanded=${open === title} onClick=${() => setOpen(open === title ? null : title)}><span>${title}</span><span>${number}<${Icon} name="down" size="14" /></span></button>
-          ${open === title && html`<ul>${lines.map((line) => html`<li>${line}</li>`)}</ul>`}
-        </div>`)}
+      ${found.map(({ name, lists }) => html`<div class="side" role="group" aria-label=${name} key=${name}><div class="line">${name}</div>${lists.map((one) => line(name, one))}</div>`)}
     </section>`;
 }
 

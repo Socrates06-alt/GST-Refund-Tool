@@ -15,9 +15,7 @@ The five screens: Clients, Client box, New claim (Files), Review and Export. The
 | `app/add.js` | The pop-up that every Add button opens |
 | `app/write.js` | How months, dates and amounts are written |
 | `app/screens` | One file or folder for each screen. `client-box` has a file for each tab |
-| `app/screens/review` | The sheet (`sheet` loads and saves the rows), its columns and its choices |
+| `app/screens/review` | Both sheets, inward and outward (`sheet` loads and saves the rows). `columns` has what differs between them, and `choices` what each button does |
 | `vendor`, `fonts` | Preact with htm, with Nunito and Inter, kept here so the tool works without the internet |
-
-Outward's sheet will use the same `parts.js`, and `review/sheet.js` with its own columns.
 
 The tests click through every screen in a real browser. They're in `backend/tests/screens`, and run with the other tests.

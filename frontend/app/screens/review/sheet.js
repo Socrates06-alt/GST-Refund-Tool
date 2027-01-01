@@ -7,7 +7,7 @@ const PAGE = 200; // rows loaded at once
 
 export class Sheet {
   constructor(path, redraw) {
-    Object.assign(this, { path: `${path}/inward`, redraw, only: "All", picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [] });
+    Object.assign(this, { path, redraw, only: "All", picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [], suggestions: 0 });
     this.view = [0, 1];
     this.loading = new Set(); // pages asked for
     this.asked = 0; // goes up when the rows shown must be loaded afresh
@@ -25,7 +25,7 @@ export class Sheet {
 
   #take(number, page) {
     page.rows.forEach((row, n) => this.rows.set(number * PAGE + n, row));
-    Object.assign(this, { found: page.found, counts: page.counts, statuses: page.statuses, lastChange: page.last_change, toCorrect: page.to_correct });
+    Object.assign(this, { found: page.found, counts: page.counts, statuses: page.statuses, lastChange: page.last_change, toCorrect: page.to_correct, suggestions: page.suggestions });
   }
 
   #pagesInView() {
@@ -111,7 +111,7 @@ export class Sheet {
     return work;
   }
 
-  async #apply({ rows, invoices, counts, statuses, last_change: lastChange }) {
+  async #apply({ rows, invoices, counts, statuses, last_change: lastChange, suggestions }) {
     const moved = counts.All !== this.counts.All; // a row was added, removed or merged
     const byId = new Map(rows.map((row) => [row.id, row]));
     let gone = false;
@@ -119,13 +119,14 @@ export class Sheet {
       if (byId.has(row.id)) this.rows.set(place, byId.get(row.id));
       else if (invoices.includes(row.invoice_id)) gone = true;
     }
-    Object.assign(this, { counts, statuses, lastChange });
+    Object.assign(this, { counts, statuses, lastChange, suggestions });
     // With a filter or a search, a corrected row may not belong here any more
     if (moved || gone || this.only !== "All" || this.picked.length || this.search) await this.reload();
     else this.redraw();
   }
 }
 
+/** `path` is of one side of the claim. */
 export function useSheet(path) {
   const [, draw] = useState(0);
   const sheet = useRef();

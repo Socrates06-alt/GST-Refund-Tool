@@ -4,6 +4,9 @@ import { Problem } from "./api.js";
 import { html, useLayoutEffect, useRef, useState } from "./lib.js";
 import { Cell, ErrorLine, Field, sayProblem } from "./parts.js";
 
+/** A dropdown is a button, which says "Pick one" while it's blank. */
+const isBlank = (box) => (box.matches("button") ? Boolean(box.querySelector(".none")) : !box.value);
+
 /**
  * Nothing is wrong until Add is pressed. If it's refused then, each error is shown below its box.
  * `onAdd` sends it, and closes the pop-up if that worked. The children are drawn by a function that
@@ -16,7 +19,7 @@ export function AddBox({ title, names = [], wide, onAdd, onClose, children }) {
   useLayoutEffect(() => {
     const before = document.activeElement;
     box.current.showModal();
-    [...box.current.querySelectorAll(".f")].find((one) => !one.value)?.focus();
+    [...box.current.querySelectorAll(".f")].find(isBlank)?.focus();
     return () => before?.focus();
   }, []);
   const add = async (event) => {

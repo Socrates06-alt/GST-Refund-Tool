@@ -1,6 +1,6 @@
 # GST refund tool
 
-Makes Statement 1A for the inverted duty refund, inward side first. The JSON can't be filed yet, as outward comes later.
+Makes Statement 1A for the inverted duty refund, with its inward and outward sides in one JSON. Before the first real claim, open that JSON once in the GST utility and compare it with the tool's summary.
 
 ## Start it on a Windows computer
 
@@ -21,6 +21,6 @@ Keep the black window open while you work. Close it to stop the tool. To start i
 | [tool_order.md](tool_order.md) | What each screen does, in order |
 | [setup_rules.md](setup_rules.md), [inward.md](inward.md), [GST_list.md](GST_list.md), [17(5)_list.md](<17(5)_list.md>) | The rules |
 | [plan.md](plan.md) | The plan, and what's done |
-| [outward_tool_order.md](outward_tool_order.md), [outward_plan.md](outward_plan.md) | The outward side: its rules step by step, and the plan to build it. Not built yet |
+| [outward_tool_order.md](outward_tool_order.md), [outward_plan.md](outward_plan.md) | The outward side: its rules step by step, and its plan |
 | [backend](backend/README.md) | The part that works behind the screens |
 | [frontend](frontend/README.md) | The screens |

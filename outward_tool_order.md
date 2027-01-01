@@ -1,6 +1,6 @@
 # Outward tool order (Statement 1A)
 
-How the **outward** side of 1A is filled, step by step: what happens, which rules apply, and which errors can come. It's not built yet. The plan is in [outward_plan.md](outward_plan.md).
+How the **outward** side of 1A is filled, step by step: what happens, which rules apply, and which errors can come. It's built, except the GSTR-1A, which waits for a sample file. The plan is in [outward_plan.md](outward_plan.md).
 
 It works like the inward side, for monthly filers only. Whatever is the same on both sides is written once, in [tool_order.md](tool_order.md), and only linked here.
 
@@ -193,7 +193,7 @@ Each document in these tables goes into 1A, with everything except its HSN:
 | Nil-rated, exempt and non-GST | Only totals, without documents |
 | Advances | Only totals, without documents |
 | Sales where the buyer pays the tax (reverse charge) | The client didn't charge this tax |
-| The part of an invoice that's at 0% | It has no tax. The invoice's other items are filled |
+| The part of an invoice that's at 0% | It has no tax. The invoice's other items are filled. A document that's only at 0% is left out, and listed at the export |
 | Amendments: corrections to an earlier month's document | Only listed for now. See [Still open](#still-open) |
 
 **Errors**
@@ -264,7 +264,7 @@ For each matched invoice, the register's lines are added up and compared with GS
 1. Repeated lines are kept if they already add up to GSTR-1. The same item can be on a bill twice.
 2. A line is repeated if its HSN, tax rate, value and taxes are the same as another's. The repeat is removed only from 1A, not from the client's books.
 3. If the tax is right but under the wrong head (IGST instead of CGST and SGST), GSTR-1's head is used.
-4. If part of the invoice is at 0%, the whole invoice is compared, with that part too. Then the 0% lines are left out of 1A.
+4. If part of the invoice is at 0%, the whole invoice is compared, with that part too. Then the 0% lines are left out of 1A. The value is also compared without the register's 0% lines, as GSTR-1 may have them in another table.
 5. If the register has no rate columns, a line's rate is its tax ÷ its amount.
 
 **Errors:** Doesn't add up to GSTR-1, Rate unclear
@@ -296,7 +296,7 @@ A suggestion is only a button, such as **Use 640299**. Nothing is filled until t
 | Has register lines | Other items in the same **Stock Group** | All of them with an HSN at that tax rate have the same one |
 | Has no register lines: every note, and an invoice only in GSTR-1 | What the **same buyer** bought at that tax rate in this claim | There's only one HSN |
 
-- If the buyer bought items with several HSNs at that rate, the error is "Choose the HSN", with a button for each.
+- If the buyer bought items with several HSNs at that rate, the error is "Choose the HSN", with a button for each. It's the same for an item sold at several rates, if each rate suggests another HSN.
 - "Primary" isn't a stock group: it's what Tally shows for an item without one. It gives no suggestion.
 - A buyer without a GSTIN gives no suggestion.
 - **Use all suggestions,** one button at the top of the sheet, accepts all of them in one click. **Undo** takes it back in one go. "Choose the HSN" isn't included, as the client must pick.
@@ -486,7 +486,7 @@ GSTR-1's own values are always kept, for matching and for the export summary.
 
 ### Adding, removing and leaving out
 1. **Add row** opens a pop-up. The client types the document's number and type, then the HSN, rate and taxable value. The tool works out the taxes under GSTR-1's head.
-2. It's refused until it's right, and so is a document that isn't in GSTR-1.
+2. It's refused until it's right, and so is a document that isn't in GSTR-1. "Not in GSTR-1" comes only there.
 3. **Remove this row** is for a row added by hand, or if the document has other rows and doesn't add up.
 4. **Leave out invoice** takes out the whole document. **Bring back invoice** returns it. B2C-Small has no invoices, so each of its rows is left out alone.
 
@@ -526,6 +526,7 @@ The rules run again at once on that document, on any document it clashes with, a
 - Buyers' GSTINs that differ
 - HSNs typed, picked or confirmed by the client
 - Values changed from GSTR-1, with the old and new value
+- Documents only at 0%, which aren't in 1A
 - Other GSTR-1 tables, which aren't used, with how many documents and their value
 - GSTR-1 dates the register doesn't cover
 - Unreadable cells counted as blank
@@ -540,7 +541,7 @@ Wording that's the same as on the inward side is in [tool_order.md](tool_order.m
 
 | Name | What it means | What to do |
 |---|---|---|
-| Supply type missing | 1A needs to know who this was sold to, and this cell is blank. | Pick B2B if the buyer has a GSTIN. If not, pick B2C-Large or B2C-Small |
+| Supply type missing | 1A needs to know who this was sold to, and this cell is blank. | Pick B2B if the buyer has a GSTIN. If not, pick B2C-Large |
 | HSN missing | The register has no HSN for Sandal A. | Type it. It's filled on all 12 lines of this item. With a suggestion: Click Use 640299 if it's right. Every other GENTS item at 12% has it |
 | HSN missing, on a note | GSTR-1 doesn't give the HSN of a credit note. | Type it from the note. With a suggestion: Click Use 640299 if it's right. It's the only HSN this buyer bought at 12% |
 | Choose the HSN | Sandal A has 2 HSNs in the register. Or: This buyer bought items with 3 HSNs at 18%. | Pick the right one, or type another |

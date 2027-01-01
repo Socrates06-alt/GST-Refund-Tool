@@ -1,26 +1,25 @@
-// The pop-up for a new row: one more item of an invoice that's in 2B
+// The pop-up for a new row: one more item of an invoice that's in 2B, or in GSTR-1
 import { AddBox, Fields, useTyped } from "../../add.js";
 import { api } from "../../api.js";
 import { html, useEffect, useRef, useState } from "../../lib.js";
 import { sayProblem } from "../../parts.js";
-import { LOOKS } from "./columns.js";
 
 /** The columns as boxes. In the pop-up they share its width, so they have none of their own. */
-const asBoxes = (columns) => columns.map(({ column, name, options }) => {
-  const { placeholder, inputmode } = LOOKS[column];
+const asBoxes = (columns, looks) => columns.map(({ column, name, options }) => {
+  const { placeholder, inputmode } = looks[column];
   return { name: column, label: name, placeholder, inputmode, options: options.length ? options : null };
 });
 
 /**
  * `to` is a row of the invoice the client had clicked, if any. The rest of its details come from
- * 2B. What the tool can work out is filled while the client types.
+ * the portal's file. What the tool can work out is filled while the client types.
  */
-export function AddRow({ path, columns, to, onAdd, onClose }) {
-  const known = to.left_out || !to.cells ? {} : { gstin: to.cells.gstin, number: to.cells.number };
+export function AddRow({ path, side, columns, to, onAdd, onClose }) {
+  const known = to.left_out || to.alone || !to.cells ? {} : Object.fromEntries(side.finds.map((name) => [name, to.cells[name]]));
   const { typed, type, now } = useTyped(known);
   const [filled, setFilled] = useState({ invoice: "", cells: {} });
   const asked = useRef(0);
-  const row = () => ({ cells: now(), invoice_id: to.invoice_id ?? null });
+  const row = () => ({ cells: now(), invoice_id: (!to.alone && to.invoice_id) || null });
   const fill = async () => {
     const mine = ++asked.current;
     try {
@@ -30,10 +29,10 @@ export function AddRow({ path, columns, to, onAdd, onClose }) {
       sayProblem(problem);
     }
   };
-  useEffect(() => { if (known.gstin) fill(); }, []);
+  useEffect(() => { if (known.number) fill(); }, []);
   const typeIn = (name, text) => { type(name, text); return fill(); };
-  const ofInvoice = asBoxes(columns.filter(({ column }) => column === "gstin" || column === "number"));
-  const ofRow = asBoxes(columns.filter((one) => !one.of_invoice));
+  const ofInvoice = asBoxes(columns.filter(({ column }) => side.finds.includes(column)), side.looks);
+  const ofRow = asBoxes(columns.filter((one) => !one.of_invoice), side.looks);
   return html`
     <${AddBox} title="Add row" names=${[...ofInvoice, ...ofRow].map((one) => one.name)} wide onClose=${onClose} onAdd=${() => onAdd(row())}>
       ${(problem) => html`

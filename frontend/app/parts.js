@@ -96,9 +96,9 @@ const Steps = ({ now, links = {} }) => html`
 
 /**
  * `path` is where the client is: [name, address] for each step before this screen.
- * `step` is the step of the claim, if it's one.
+ * `step` is the step of the claim, if it's one. `beside` comes after the title, and `children` at the end.
  */
-export function Top({ title, path = [], here, step, links, children }) {
+export function Top({ title, path = [], here, step, links, beside, children }) {
   return html`
     <header class="top">
       ${here && html`<div class="bar">
@@ -107,7 +107,7 @@ export function Top({ title, path = [], here, step, links, children }) {
       </div>`}
       <div class="bar">
         <div class="title"><h1>${title}</h1>
-          <button type="button" class="x help" aria-label="What each button does" title="What each button does" onClick=${showTour}><${Icon} name="help" /></button></div>
+          <button type="button" class="x help" aria-label="What each button does" title="What each button does" onClick=${showTour}><${Icon} name="help" /></button>${beside}</div>
         ${children && html`<div class="group">${children}</div>`}
       </div>
     </header>`;
@@ -172,8 +172,13 @@ export const Tabs = ({ label, tip, tabs, picked, onPick }) => html`
       </button>`)}
   </div>`;
 
-/** A button that opens the computer's own file picker. `label` is its full name, if `children` is short. */
-export function FileButton({ label, tip, many = false, onFiles, disabled, children }) {
+const EXCEL = ".xlsx,.xls,.xlsm";
+const PORTAL = ".json,.zip"; // as the portal gives a GSTR-1
+/**
+ * A button that opens the computer's own file picker. `label` is its full name, if `children` is short.
+ * `takes` is "excel", "portal" or "both".
+ */
+export function FileButton({ label, tip, takes = "excel", many = false, onFiles, disabled, children }) {
   const input = useRef();
   const picked = () => {
     const files = [...input.current.files];
@@ -181,7 +186,7 @@ export function FileButton({ label, tip, many = false, onFiles, disabled, childr
     if (files.length) onFiles(files);
   };
   return html`
-    <input ref=${input} type="file" accept=".xlsx,.xls,.xlsm" multiple=${many} hidden onChange=${picked} />
+    <input ref=${input} type="file" accept=${{ excel: EXCEL, portal: PORTAL, both: `${EXCEL},${PORTAL}` }[takes]} multiple=${many} hidden onChange=${picked} />
     <button type="button" class="b" data-tip=${tip} aria-label=${label} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name="upload" />${children}</button>`;
 }
 

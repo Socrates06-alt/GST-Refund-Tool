@@ -6,7 +6,7 @@ export const places = {
   client: (client) => `#/clients/${client}`,
   newClaim: (client) => `#/clients/${client}/new-claim`,
   files: (client, claim) => `#/clients/${client}/claims/${claim}/files`,
-  review: (client, claim) => `#/clients/${client}/claims/${claim}/review`,
+  review: (client, claim, side = "inward") => `#/clients/${client}/claims/${claim}/review${side === "inward" ? "" : `/${side}`}`,
   export: (client, claim) => `#/clients/${client}/claims/${claim}/export`,
 
   /** Where work on a claim goes on. */

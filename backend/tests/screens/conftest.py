@@ -17,7 +17,7 @@ from playwright.sync_api import Page, expect, sync_playwright
 from app.web.app import make_app
 from app.web.worker import do_next_job
 from tests.samples import workbooks as samples
-from tests.web.test_full_claim import MASTER, REGISTER, TWO_B
+from tests.web.test_full_claim import MASTER, OUTWARD, REGISTER, TWO_B
 
 expect.set_options(timeout=5_000)
 
@@ -134,15 +134,32 @@ class Screen:
         self.link("New claim").click()
         self.title("New claim")
 
-    def fill(self, two_b: bytes = TWO_B, register: bytes | None = REGISTER):
+    def fill(
+        self,
+        two_b: bytes = TWO_B,
+        register: bytes | None = REGISTER,
+        outward: dict[str, bytes] = OUTWARD,
+    ):
         self.pick_file("Upload files", "2b.xlsx", two_b)
         self.title("March 2025")
         self.page.get_by_label("This is the final 2B").check()
-        if register:
-            self.pick_file("Upload files", "register.xlsx", register)
-            self.page.get_by_label("This register is for").check()
+        files = ({"register.xlsx": register} if register else {}) | outward
+        for name, content in files.items():
+            self.pick_file("Upload files", name, content)
+        expect(self.page.locator(".file.good")).to_have_count(len(files) + 1)
+        self.page.get_by_label("These registers are for").check()
         self.button("Continue to review").click()
         self.title("Review March 2025", wait=30)  # filling a long 2B takes a slow computer a while
+
+    def to_outward(self, **files):
+        self.to_review(**files)
+        self.side("Outward").click()
+        expect(self.page.get_by_label("1A outward rows")).to_be_visible()
+
+    def side(self, name: str):
+        """Its button in the switch of the review."""
+        sides = self.page.get_by_role("group", name="Side")
+        return sides.get_by_role("button", name=re.compile(f"^{name}"))
 
     def to_review(self, **files):
         self.add_client()
@@ -169,7 +186,7 @@ class Screen:
 
     def row(self, number: str, place: int = 0):
         """The row with this invoice number."""
-        box = self.page.locator(f'input[aria-label^="No./B/E No."][aria-label$=" {number}"]')
+        box = self.page.locator(f'input[aria-label^="No."][aria-label$=" {number}"]')
         return self.page.locator("tbody tr").filter(has=box).nth(place)
 
     def cell(self, number: str, column: str, place: int = 0):

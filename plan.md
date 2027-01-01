@@ -77,17 +77,18 @@ This plan says **how and in what order** to build. The rules stay in those files
 
 ### Folders
 
-Whatever inward and outward both need is written once, in shared folders. When outward starts, it gets its own folder beside inward. What both reviews need moves to a shared folder, and no inward rule changes. See [outward_plan.md](outward_plan.md#folders).
+Whatever inward and outward both need is written once, in shared folders. Outward has its own folder beside inward, and what both reviews need is in `review`. See [outward_plan.md](outward_plan.md#folders).
 
 | Folder in `backend/app` | Holds | Used by |
 |---|---|---|
 | `core` | Basic checks | Everything |
 | `lists` | GST rates and 17(5) HSNs, kept as data files | Inward. Outward uses the rates |
-| `readers` | One reader for each kind of file | Inward now, outward later |
+| `readers` | One reader for each kind of file | Both |
 | `storage` | Saved data | Everything |
 | `setup` | Clients, client box, new claim | Both |
 | `inward` | Filling, checking and editing the inward side. Its `review` folder is the Review screen | Inward |
-| `outward` | The same for outward (later) | Outward |
+| `review` | What the reviews of both sides share | Inward and outward |
+| `outward` | The same for outward | Outward |
 | `export` | Summary and JSON | Both |
 | `web` | Link to the screens | Everything |
 
@@ -691,4 +692,4 @@ So nothing is missed. Every line is done.
 
 **The screens are built too,** in [frontend](frontend/README.md), and `start.bat` runs the whole tool on one Windows computer. The steps are in the [README](README.md).
 
-**After that:** the one sign-in, putting the web app online, then [outward](outward_plan.md), then 3B and reversals. Only then can the final JSON be filed.
+**After that:** [outward](outward_plan.md), which is built, then 3B and reversals, the one sign-in, and putting the web app online.

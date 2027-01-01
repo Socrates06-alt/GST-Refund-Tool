@@ -1,13 +1,14 @@
-// Screen 2: Client box, with the client's claims, master and 17(5) list
+// Screen 2: Client box, with the client's claims, master, 17(5) list and items
 import { api } from "../../api.js";
 import { html, useState } from "../../lib.js";
 import { Icon, NoScreen, Tabs, Top, useLoaded } from "../../parts.js";
 import { places } from "../../places.js";
 import { Answers } from "./answers.js";
 import { Claims } from "./claims.js";
+import { Items } from "./items.js";
 import { Master } from "./master.js";
 
-const PARTS = { Claims, Master, "17(5) list": Answers };
+const PARTS = { Claims, Master, "17(5) list": Answers, Items };
 
 export function ClientBox({ client }) {
   const path = `/clients/${client}`;
@@ -17,6 +18,7 @@ export function ClientBox({ client }) {
     Claims: useLoaded(() => api.get(`${path}/claims`), []),
     Master: useLoaded(() => api.get(`${path}/master`), []),
     "17(5) list": useLoaded(() => api.get(`${path}/blocked-credit`), []),
+    Items: useLoaded(() => api.get(`${path}/items`), []),
   };
   const problem = about.problem ?? Object.values(lists).find((list) => list.problem)?.problem;
   if (problem) return html`<${NoScreen} problem=${problem} />`;

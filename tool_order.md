@@ -1,6 +1,6 @@
 # Unified order (Statement 1A)
 
-How the tool works, screen by screen. It covers **inward** for now (2B sheets B2B and B2B-CDNR) and monthly filers only. The outward side is in [outward_tool_order.md](outward_tool_order.md), and isn't built yet.
+How the tool works, screen by screen. It covers the screens of both sides, and the **inward** rules (2B sheets B2B and B2B-CDNR), for monthly filers only. The outward rules are in [outward_tool_order.md](outward_tool_order.md).
 
 - Rules for each 1A column: [inward.md](inward.md)
 - Setup rules in full: [setup_rules.md](setup_rules.md)
@@ -12,7 +12,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 | | Screen | What happens | Errors shown there |
 |---|---|---|---|
 | 1 | [Clients](#screen-1-clients) | Add clients | Client details |
-| 2 | [Client box](#screen-2-client-box) | Master, 17(5) list and claims of one client | Master and 17(5) entries |
+| 2 | [Client box](#screen-2-client-box) | Master, 17(5) list, [Items](outward_tool_order.md#client-box-items) and claims of one client | Master, 17(5) and item entries |
 | 3 | [New claim](#screen-3-new-claim) | Pick the months and add the files | Files and claim period |
 | – | [Tool's work](#the-tools-work) | Read, match, fill and check. No screen, no questions | – |
 | 4 | [Review](#screen-4-review) | Check, and correct if needed | Invoices and rows |
@@ -40,7 +40,7 @@ How the tool works, screen by screen. It covers **inward** for now (2B sheets B2
 
 The list shows each client with their latest claim and its status, and can be searched by name or GSTIN. Add any number of clients, by GST name and GSTIN. For now it's only for clients who file monthly, so it doesn't ask how they file.
 
-**Removing a client:** the bin beside each one asks once, then removes the client with all their claims (exported and filed ones too), files, master and 17(5) list. It can't be undone.
+**Removing a client:** the bin beside each one asks once, then removes the client with all their claims (exported and filed ones too), files, master, 17(5) list and items. It can't be undone.
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -116,20 +116,21 @@ Months claimed before using this tool can be entered here, so the tool can catch
 
 ## Screen 3: New claim
 
-The client picks the months, From and To, and uploads each file in its own place: one for the 2B of each month, and one for the register. **Upload files**, at the top, takes all of them at once, and they can also be dropped anywhere on the screen. The tool tells which is a 2B and which is a register.
+The client picks the months, From and To, and uploads each file in its own place: one for the 2B and one for the GSTR-1 of each month, and one for each register. **Upload files**, at the top, takes all of them at once, and they can also be dropped anywhere on the screen. The tool tells which file is which. The rules of GSTR-1 and the sales register are in [outward's step 1](outward_tool_order.md#step-1-upload).
 
 | File | Needed |
 |---|---|
 | **GSTR-2B** | For each month in the claim. If the portal gives a month in several files, all of them |
 | **Purchase register** | Optional. One or more, including nearby months, expenses, and credit/debit notes |
-| **Sales register** | Later, with outward |
+| **GSTR-1** | For each month in the claim |
+| **Sales register** | Optional. One or more |
 | **GSTR-3B** | Later |
 
 **The months:**
 - From and To are picked from a calendar of months, and a 3B due date from a calendar or by typing. Months before July 2017 and future months can't be picked.
 - From and To start with the next month to claim, if there's an earlier claim. If one passes the other, both become that month. They can cross financial years.
 - Months the client picked stay, whatever is uploaded.
-- If the client picks none and uses **Upload files**, the months run from the first 2B to the last, and change as files are added or removed.
+- If the client picks none and uses **Upload files**, the months run from the first 2B or GSTR-1 to the last, and change as files are added or removed.
 - Uploading in a month's place picks that month.
 - Once a 2B is uploaded, any month without one is shown as "2B missing".
 - A 2B with an error in its month or GSTIN adds no month.
@@ -140,7 +141,7 @@ The client picks the months, From and To, and uploads each file in its own place
 
 The client also ticks:
 - "This is the final 2B, made after the IMS actions" (from Oct 2024)
-- "This register is for this client" (the register doesn't show the client's GSTIN, so the tool can't check)
+- "These registers are for this client" (the registers don't show the client's GSTIN, so the tool can't check)
 
 Each error is shown beside its file:
 
@@ -662,11 +663,11 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | New claim | Wrong month | Upload the right 2B. This one has a bill of 05-04-2025 |
 | New claim | Final 2B not ticked | Tick it, or upload the final 2B |
 | New claim | Uploaded twice (register) | Remove one, so its items don't double |
-| New claim | Client not ticked | Tick it, or remove the register |
+| New claim | Client not ticked | Tick it, or remove the registers |
 | Review, Add row | Not in 2B | Correct the GSTIN and number |
 | Review, Add row | Left out | Bring this invoice back first |
 | Export | Errors still open | Correct 3 rows in Review |
-| Export | Nothing to export | Every invoice was left out. If there were none: The 2B has no invoices |
+| Export | Nothing to export | Every inward invoice was left out. If there were none: The 2B has no invoices |
 | Export | Reversals missing | Type all eight amounts, or click No reversals |
 | Export | Reversal invalid | Type an amount, such as 1500.00 |
 
@@ -688,7 +689,6 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 ---
 
 ## Later
-- Outward, with GSTR-1 and the sales register. See [outward_tool_order.md](outward_tool_order.md).
 - 3B, reversals and the net ITC comparison.
 - Clients who file quarterly.
 

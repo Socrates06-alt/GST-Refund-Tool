@@ -166,13 +166,15 @@ button.pill { height: 32px; }
 
 /* --- Review sheet: Sr. No. and Status stay in view --- */
 
-.sheet { min-width: 3100px; }
+.sheet.inward { min-width: 3100px; }
+.sheet.outward { min-width: 1780px; }
 .sheet.short { min-width: 0; }
 .sheet .rest { width: 100%; }
 .sheet th, .sheet td { padding-inline: 4px; white-space: nowrap; }
 .sheet thead th:nth-child(n+3) { padding-inline: 17px; }
 .sheet thead th > div { white-space: normal; }
 .sheet td > .f { margin-left: 0; }
+.sheet .fixed { padding: 0 13px; }
 .sheet .n .f { text-align: right; }
 .sheet tr > :first-child { width: 72px; min-width: 72px; color: var(--body); }
 .sheet .on > * { background: var(--soft); }
@@ -213,7 +215,8 @@ button.pill { height: 32px; }
 
 /* --- Tour for a new user --- */
 
-.top .title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.top .title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.top .title .tabs { margin-left: 16px; }
 .x.help { width: 28px; height: 28px; border: 1px solid var(--line-strong); }
 .ring { position: fixed; z-index: 8; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 24px; pointer-events: none; }
 .tour { position: fixed; z-index: 8; box-sizing: border-box; width: 320px; max-width: calc(100vw - 24px); padding: 20px; border: 1px solid var(--line-strong); border-radius: var(--card); background: var(--canvas); font: var(--small); color: var(--charcoal); }
@@ -274,6 +277,8 @@ dialog form { display: grid; gap: 20px; margin-top: 16px; }
 .settled { display: flex; align-items: center; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); background: var(--green-back); color: var(--green); font: var(--small-strong); }
 .reversals { display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(4, minmax(100px, 1fr)); align-items: center; gap: 8px; min-width: 600px; padding: 4px; font: var(--small); }
 .reversals .f { text-align: right; }
+.side > .line { padding: 8px 16px 4px; }
+.empty > div + div { margin-top: 24px; }
 .fold > button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--full); background: transparent; text-align: left; font: var(--small-strong); }
 .fold > button:hover, .fold > button[aria-expanded="true"] { background: var(--soft); }
 .fold > button > span:last-child { display: inline-flex; align-items: center; gap: 8px; }

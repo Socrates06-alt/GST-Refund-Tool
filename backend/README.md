@@ -8,20 +8,21 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 |---|---|
 | `app/core` | Basic checks: GSTIN, HSN, amounts, dates, invoice numbers, names |
 | `app/lists` | GST rates and 17(5) HSNs. The lists themselves are in `app/lists/data` |
-| `app/readers` | Reads the 2B, register and master files. Never fixes or fills |
+| `app/readers` | Reads the 2B, GSTR-1, register and master files. Never fixes or fills |
 | `app/storage` | Saved data: the database tables, uploaded files, and backups |
 | `app/setup` | Screens 1 to 3: clients, client box and new claim |
-| `app/inward` | Fills the inward side of 1A, one file for each step. Only `claim.py` reads or saves anything |
-| `app/inward/review` | The Review screen: checking (`check_…`), what follows from an edit (`edit`), the client's actions with Undo (`actions`, `change`) and the sheet as shown (`listing`) |
-| `app/export` | The Export screen: the last check, the summary and the JSON (`json_file` is for both sides) |
+| `app/review` | What the two reviews share: saving rows, comparing and checking amounts, Undo (`change`) and the sheet as shown (`listing`). `side.py` says what each side gives it |
+| `app/inward`, `app/outward` | Fill their side of 1A, one file for each step. Only `claim.py` reads or saves anything |
+| `app/inward/review`, `app/outward/review` | The Review screen of each side: checking (`check_…`), what follows from an edit (`edit`) and the client's actions (`actions`) |
+| `app/export` | The Export screen: the last check, the summary and the JSON. Each side has its own two files, and `summary` and `json_file` are for both |
 | `app/web` | The link to the screens. `routes` has one file for each screen, and `worker` does the long work in the background |
 | `app/local.py` | Runs everything on one computer, with its own database. `start.bat` starts it |
 | `tests` | Tests, in the same folders as `app`. `tests/screens` clicks through the screens in a real browser |
-| `tests/samples` | Makes made-up 2B, register and master files |
+| `tests/samples` | Makes made-up 2B, GSTR-1, register and master files |
 
-Outward comes later, beside inward. All the folders are in [plan.md](../plan.md#folders).
+All the folders are in [plan.md](../plan.md#folders).
 
-**Which folder may use which:** `core` uses nothing else. `lists` and `readers` use only `core`. `storage` uses `core` and `lists`. `setup` uses all four, and `inward` uses `setup`. Outward will do the same, and the two never use each other. `export` uses them both, and `web` uses everything. No other folder uses `web`.
+**Which folder may use which:** `core` uses nothing else. `lists` and `readers` use only `core`. `storage` uses `core` and `lists`. `setup` uses all four, `review` uses `setup`, and `inward` and `outward` use `review`. The two never use each other. `export` uses them both, and `web` uses everything. No other folder uses `web`.
 
 ## Set up
 
@@ -43,7 +44,7 @@ export TEST_DATABASE_URL=postgresql+psycopg://user:password@localhost/gst_test
 pytest
 ```
 
-To see how long 10,000 rows take with five people at once, on the same test database:
+To see how long 10,000 rows on each side take with five people at once, on the same test database:
 
 ```bash
 python -m tests.speed
