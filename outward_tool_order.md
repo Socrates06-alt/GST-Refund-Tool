@@ -130,6 +130,8 @@ Columns: Item, HSN, First found in.
 
 **Not errors:** no register at all, no GSTR-1A, a GSTR-1 month without sales, and a register without rate columns.
 
+Registers with other headings will be matched by meaning, with the client confirming: see [register headings](setup_rules.md#3-register-headings). It isn't built yet.
+
 ---
 
 ## Step 2. Read and clean

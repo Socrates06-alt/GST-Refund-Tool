@@ -93,9 +93,73 @@ Screen: [Client box](tool_order.md#175-list)
 4. Every cell can be edited, and rows can be added or removed, by hand. Claims already exported or filed don't change.
 5. Each HSN is listed only once, must be 4, 6 or 8 digits, and needs an answer: No, Yes or Partially.
 
-## 3. Parked
+## 3. Register headings
+
+**Agreed, but not built yet.** Until it is, a register needs the headings the tool reads today (the last two columns below), and is refused with **Columns missing** without them. That includes Stock Group.
+
+The tool has its own fixed headings, the same for both registers. Any register's columns are matched to them by meaning, and the client confirms them once.
+
+### Fixed headings
+
+| # | Fixed heading | Inward | Outward | Needed | Today, in the purchase register | Today, in the sales register |
+|---|---|---|---|---|---|---|
+| 1 | Invoice No. | Supplier's invoice number, to match with 2B | Client's own invoice number, to match with GSTR-1 | Yes | Inv/Ref No | Voucher No |
+| 2 | Invoice Date | Date of that invoice | Date of that invoice | Yes | Inv/Ref Date | Voucher Date |
+| 3 | Party Name | Supplier | Buyer | Yes | Party Name | Party Name |
+| 4 | GSTIN | Supplier's | Buyer's. Blank for a B2C sale | Yes | GSTIN | GSTIN |
+| 5 | Item Name | What was bought | What was sold, and to find its HSN in the master | Yes | Stock Item Name | Stock Item Name |
+| 6 | Stock Group | To spot fixed assets | To suggest a missing HSN | Optional | Stock Group | Stock Group |
+| 7 | HSN | HSN in 1A | HSN in 1A | Yes | HSN Code | HSN Code |
+| 8 | Taxable Value | To match and split the invoice | To match and split the invoice | Yes | Amount | Amount |
+| 9 | IGST | Each item's tax | To check with GSTR-1, and find the rate | Yes | IGST Amt | IGST Amt |
+| 10 | CGST | Same | Same | Yes | CGST Amt | CGST Amt |
+| 11 | SGST | Same | Same | Yes | SGST Amt | SGST Amt |
+| 12 | IGST % | Rate. If it isn't there, tax ÷ value | Same | Optional | IGST % | IGST % |
+| 13 | CGST % | Same | Same | Optional | CGST % | CGST % |
+| 14 | SGST % | Same | Same | Optional | SGST % | SGST % |
+
+### Steps
+
+1. The client uploads a purchase or sales register.
+2. The tool finds the heading row, and reads every column heading in it.
+3. If the needed headings are ones the tool knows, or the client confirmed them before, the register is read straight away.
+4. If not, a decision model such as Jev gets the fixed headings and the file's headings, and suggests a column for each fixed heading.
+5. The client sees all of them in one list, each with a dropdown of all the file's columns, changes any that are wrong, and confirms once.
+6. The tool checks what's inside the columns picked. If one looks wrong, the list stays open with the error beside it.
+7. The headings are saved for that client, and the register is read.
+
+### Rules
+
+1. Only heading names go to the model, never any rows.
+2. Nothing is read into the claim until the client confirms.
+3. If the model isn't sure, that heading is left blank for the client to pick. If the model can't be reached, the same list opens with the unmatched ones blank.
+4. One column can't be used for two headings. Columns that aren't needed are ignored.
+5. For an optional heading, the client can pick **Not in my file**.
+6. Without **Stock Group**, fixed assets can't be spotted in the purchase register, so the tool warns the client to check for them. For the sales register, there are only fewer HSN suggestions.
+7. In the purchase register, Invoice No. must be the supplier's number, not the client's own voucher number.
+8. The purchase and sales registers are saved separately.
+9. If a saved heading changes later, the list opens again with the others filled.
+
+### Checks after confirming
+
+| Column | Must be |
+|---|---|
+| Invoice Date | Dates |
+| GSTIN | 15-character GSTINs, or blank |
+| HSN | 4, 6 or 8 digits, or blank |
+| Taxable Value and taxes | Numbers, and the value × a GST rate gives the tax. This catches an amount that includes tax |
+
+The file stops only if most of a column is wrong. A few bad cells become errors in the review, as now.
+
+### Needed before building
+
+- An account and a key for the model, and a check of its own price and privacy pages.
+- Sample registers from other clients, with only the heading row and a few made-up rows.
+- **To be decided:** a register without a tax column, such as no IGST when every bill is within the state.
+
+## 4. Parked
 
 - **3B rules:** see [3B check](tool_order.md#3b-check).
 - **2B's other sheets, and invoice types other than Regular** (such as SEZ and deemed export): to be decided together. Until then, they aren't filled into 1A.
 - **Outward setup and sales register:** now in [outward_tool_order.md](outward_tool_order.md#step-1-upload).
-- **Registers and masters with other headings:** the tool has its own fixed headings, and matches the client's to them. Known names and what's inside a column come first, then a decision model such as Jev suggests the rest, from the heading names only. The client confirms, and it's remembered for that client. First needed: sample registers from other clients, and a check of Jev's own price and privacy pages.
+- **Masters with other headings:** to be matched in the same way as the [registers](#3-register-headings), if clients need it.
