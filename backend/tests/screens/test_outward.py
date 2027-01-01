@@ -55,17 +55,17 @@ def test_suggestions_with_several_hsns(screen):
     }
     screen.to_outward(outward=files)
     screen.button("Suggestions").click()
-    lines = screen.page.locator("dialog tbody tr")
+    lines = screen.page.locator("dialog .offer")
     item, several = lines.nth(0), lines.nth(1)
     expect(item).not_to_contain_text("SF/11")
     screen.button("Show all 10").click()
     expect(item).to_contain_text("SF/11")
     expect(several.get_by_role("checkbox")).to_be_disabled()
-    expect(screen.button("Fill 10 rows")).to_be_enabled()
+    expect(screen.button("Fill the HSN on 10 rows")).to_be_enabled()
     several.get_by_role("combobox").click()
     screen.page.get_by_role("option", name="4202").click()
     expect(several.get_by_role("checkbox")).to_be_checked()
-    screen.button("Fill 11 rows").click()
+    screen.button("Fill the HSN on 11 rows").click()
     screen.message("HSN filled on 11 rows. Saved to the master")
     screen.errors(0)
 
@@ -100,19 +100,21 @@ def test_from_the_files_to_the_json(outward):
     expect(screen.side("Outward")).to_have_text(re.compile("Outward 4$"))
 
     screen.button("Suggestions").click()
-    lines = screen.page.locator("dialog tbody tr")
-    expect(lines).to_have_text([
-        re.compile("SANDAL C.*Every other GENTS item at 12% has it.*640299.*1.*SF/2"),
-        re.compile("Credit Note to Aster Footwear.*the only HSN this buyer.*640299.*1.*CN/1"),
+    expect(screen.page.locator("dialog h2")).to_have_text("Suggestions for missing HSNs")
+    expect(screen.page.locator("dialog tbody tr")).to_have_text([
+        "Use 640299Every other GENTS item at 12% has it",
+        "SANDAL C6402991SF/2",
+        "Use 640299It's the only HSN this buyer bought at 12%",
+        "Credit Note to Aster Footwear6402991CN/1",
     ])  # fmt: skip
     use = screen.page.get_by_role("checkbox")
     use.nth(1).uncheck()
-    expect(screen.button("Fill 1 row")).to_be_enabled()
+    expect(screen.button("Fill the HSN on 1 row")).to_be_enabled()
     use.nth(0).uncheck()
-    expect(screen.button("Fill")).to_be_disabled()
+    expect(screen.button("Fill the HSN")).to_be_disabled()
     use.nth(0).check()
     use.nth(1).check()
-    screen.button("Fill 2 rows").click()
+    screen.button("Fill the HSN on 2 rows").click()
     screen.message("HSN filled on 2 rows. Saved to the master")
     expect(screen.page.locator("dialog")).to_have_count(0)
     screen.errors(2)
