@@ -6,7 +6,7 @@ from decimal import Decimal as D
 
 from app.core.dates import Month
 from app.core.document_type import DocumentType
-from app.inward.fill import Choices, fill_all, identities
+from app.inward.fill import Choices, fill_all
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice
 from app.inward.review.check_invoice import check_invoice
 from app.inward.review.context import Context
@@ -15,6 +15,7 @@ from app.inward.rows import Master
 from app.readers.gstr_2b import Document
 from app.readers.master import MasterRow
 from app.readers.register import Item, group_items
+from app.review.fill import numbered
 from tests.samples.workbooks import CLIENT, KESTREL, NORTHGATE
 
 SUPPLIER, OTHER = NORTHGATE[1], KESTREL[1]
@@ -72,7 +73,7 @@ def entries(*items):
 
 def fill(two_b, *items, using=SOLES, answers=None, **choices):
     """Fills one invoice."""
-    chosen = {identities([two_b])[0]: Choices(**choices)}
+    chosen = {numbered([two_b.identity])[0]: Choices(**choices)}
     [filled] = fill_all([two_b], entries(*items), using, answers or {}, chosen).invoices
     return filled
 

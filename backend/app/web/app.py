@@ -28,7 +28,8 @@ def make_app(engine: Engine, store: FileStore) -> FastAPI:
     app.include_router(lists.router, prefix=CLIENT, tags=["Client box"])
     app.include_router(claims.router, prefix=CLIENT + "/claims", tags=["Claims"])
     app.include_router(upload.router, prefix=CLAIM, tags=["Upload"])
-    app.include_router(review.router, prefix=CLAIM + "/inward", tags=["Review"])
+    app.include_router(review.inward, prefix=CLAIM + "/inward", tags=["Review, inward"])
+    app.include_router(review.outward, prefix=CLAIM + "/outward", tags=["Review, outward"])
     app.include_router(export.router, prefix=CLAIM + "/export", tags=["Export"])
     app.mount("/", Screens(directory=config.SCREENS_FOLDER, html=True))  # last: it takes the rest
     return app

@@ -16,13 +16,14 @@ from app.core.text import clean_text
 from app.inward.eligibility import smaller_reduction
 from app.inward.from_2b import TwoBInvoice, fill_details, is_covered
 from app.inward.matching import MatchKind, dates_not_covered
-from app.inward.review.columns import COLUMNS, DETAILS, TAXES, write_cell
+from app.inward.review.columns import COLUMNS, DETAILS, TAXES
 from app.inward.review.sheet import SheetInvoice
 from app.inward.review.store import TABLES
 from app.inward.totals import Totals as Compared
 from app.readers.gstr_2b import B2B
 from app.readers.register import Entry, group_items
 from app.readers.register_lines import how_many_times
+from app.review.cells import write_cell
 from app.review.store import load_sheet
 from app.setup.upload import list_files
 from app.setup.uploaded_rows import list_documents, list_register_items

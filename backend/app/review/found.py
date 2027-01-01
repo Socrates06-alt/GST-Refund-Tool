@@ -6,7 +6,7 @@ from dataclasses import asdict
 from sqlalchemy import bindparam, select, update
 from sqlalchemy.orm import Session
 
-from app.review.marks import RowMarks
+from app.review.marks import Mark, RowMarks
 from app.storage.tables import Base, Claim
 
 
@@ -14,8 +14,8 @@ def save_found(session: Session, rows: type[Base], marks: Iterable[tuple[int, Ro
     """Only the rows where something changed. The version of a row stays the same."""
     found = {
         row_id: {
-            "errors": [_to_saved(mark) for mark in each.errors],
-            "notes": [_to_saved(mark) for mark in each.notes],
+            "errors": [to_saved(mark) for mark in each.errors],
+            "notes": [to_saved(mark) for mark in each.notes],
         }
         for row_id, each in marks
     }
@@ -33,9 +33,13 @@ def save_found(session: Session, rows: type[Base], marks: Iterable[tuple[int, Ro
         )
 
 
-def _to_saved(mark: object) -> dict:
+def to_saved(mark: Mark) -> dict:
     """Only what's filled, as most marks need just a name, a line and a cell."""
-    return {name: value for name, value in asdict(mark).items() if value}
+    return {
+        name: list(value) if isinstance(value, tuple) else value
+        for name, value in asdict(mark).items()
+        if value
+    }
 
 
 def claim_names(session: Session, ids: Collection[int]) -> dict[int, str]:

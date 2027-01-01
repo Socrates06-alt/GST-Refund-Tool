@@ -2,26 +2,28 @@
 
 from dataclasses import asdict
 
-from sqlalchemy import delete, insert, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.file_kind import FileKind
 from app.core.progress import Tell, tell_no_one
 from app.core.side_name import SideName
-from app.core.source import Source
-from app.inward.fill import Choices, Filled, FilledInvoice, Identity, fill_all
+from app.inward.fill import Choices, Filled, FilledInvoice, fill_all
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, is_covered
 from app.inward.review.actions import join_added_rows
 from app.inward.review.recheck import recheck
 from app.inward.review.sheet import ADDED
+from app.inward.review.store import TABLES
 from app.inward.rows import Master
 from app.readers.register import group_items
+from app.review.fill import FilledInvoice as ToSave
+from app.review.fill import Identity, by_identity, forget_changes, save_filled
 from app.setup.blocked_credit import list_answers
 from app.setup.claims import NotAllowed, get_draft
 from app.setup.master import usable_master
 from app.setup.upload import check_claim_files
 from app.setup.uploaded_rows import list_documents, list_register_items
-from app.storage.tables import Change, Claim, Client, InwardInvoice, InwardRow
+from app.storage.tables import Claim, Client, InwardInvoice
 
 
 def fill_claim(session: Session, client: Client, claim_id: int, tell: Tell = tell_no_one) -> Filled:
@@ -32,7 +34,8 @@ def fill_claim(session: Session, client: Client, claim_id: int, tell: Tell = tel
     claim = get_draft(session, client, claim_id)
     if not check_claim_files(session, client, claim).ready:
         raise NotAllowed
-    before = _by_identity(session, claim)
+    saved = by_identity(session, TABLES, claim)
+    before = {identity: invoice for identity, invoice in saved.items() if identity[0] != ADDED}
     choices = {
         identity: Choices(invoice.match_removed, invoice.use_2b)
         for identity, invoice in before.items()
@@ -40,14 +43,12 @@ def fill_claim(session: Session, client: Client, claim_id: int, tell: Tell = tel
     tell("Filling 1A", 1, 3)
     filled = _fill(session, client, claim, choices)
     tell("Saving the rows", 2, 3)
-    _save(session, claim, filled, before)
+    save_filled(session, TABLES, claim, list(map(_to_save, filled.invoices)), before)
+    _keep_added_last(session, claim, len(filled.invoices))
     claim.needs_filling = False
     session.flush()
     join_added_rows(session, client, claim)
-    # The files have changed, so earlier changes can't be undone one by one any more
-    session.execute(
-        delete(Change).where(Change.claim_id == claim.id, Change.side == SideName.INWARD)
-    )
+    forget_changes(session, SideName.INWARD, claim)
     tell("Checking every row", 3, 3)
     recheck(session, client, claim)
     return filled
@@ -68,91 +69,31 @@ def _fill(
     return Filled(filled.invoices, (*filled.unused, *without_gstin))
 
 
-def _by_identity(session: Session, claim: Claim) -> dict[Identity, InwardInvoice]:
-    """Without the ones the client added, which aren't in 2B."""
-    invoices = session.scalars(
-        select(InwardInvoice).where(
-            InwardInvoice.claim_id == claim.id, InwardInvoice.identity[0].astext != ADDED
-        )
+def _to_save(one: FilledInvoice) -> ToSave:
+    return ToSave(
+        identity=one.identity,
+        known={
+            "document_id": one.source.document.id,
+            "match": one.match,
+            "register_number": one.register_number,
+            "register_value": one.register_value,
+            "register_tax": one.register_tax,
+            "totals": one.totals,
+            "old_rates": [rate if rate is None else str(rate) for rate in one.old_rates],
+        },
+        details=asdict(one.details) | {"sources": dict(DETAIL_SOURCES), "unreadable": {}},
+        rows=[
+            asdict(row) | asdict(eligibility) | {"sources": row.sources | eligibility.sources}
+            for row, eligibility in one.rows
+        ],
     )
-    return {tuple(invoice.identity): invoice for invoice in invoices}
 
 
-def _save(
-    session: Session, claim: Claim, filled: Filled, before: dict[Identity, InwardInvoice]
-) -> None:
-    changed = _changed_by_client(session, claim, before)
-    identities = {one.identity for one in filled.invoices}
-    for identity, invoice in before.items():
-        if identity not in identities:
-            session.delete(invoice)
-        invoice.document_id = None  # given again below, so two never have the same one
-    session.flush()
-
-    to_fill: list[tuple[InwardInvoice, FilledInvoice]] = []
-    for position, one in enumerate(filled.invoices, start=1):
-        invoice = before.get(one.identity) or InwardInvoice(
-            claim_id=claim.id, identity=list(one.identity)
-        )
-        invoice.document_id = one.source.document.id
-        invoice.position = position
-        invoice.match = one.match
-        invoice.register_number = one.register_number
-        invoice.register_value = one.register_value
-        invoice.register_tax = one.register_tax
-        invoice.totals = one.totals
-        invoice.old_rates = [rate if rate is None else str(rate) for rate in one.old_rates]
-        if one.identity not in changed:
-            for field, value in asdict(one.details).items():
-                setattr(invoice, field, value)
-            invoice.sources, invoice.unreadable = dict(DETAIL_SOURCES), {}
-            to_fill.append((invoice, one))
-        session.add(invoice)
-    session.flush()
-
+def _keep_added_last(session: Session, claim: Claim, after: int) -> None:
+    """Invoices the client added, which aren't in 2B, stay at the end."""
     added = select(InwardInvoice).where(
         InwardInvoice.claim_id == claim.id, InwardInvoice.identity[0].astext == ADDED
     )
     for place, invoice in enumerate(session.scalars(added.order_by(InwardInvoice.position))):
-        invoice.position = len(filled.invoices) + place + 1  # they stay at the end
+        invoice.position = after + place + 1
     session.flush()
-
-    ids = [invoice.id for invoice, one in to_fill if one.identity in before]
-    session.execute(delete(InwardRow).where(InwardRow.invoice_id.in_(ids)))
-    rows = [
-        asdict(row)
-        | asdict(eligibility)
-        | {
-            "invoice_id": invoice.id,
-            "position": position,
-            "sources": row.sources | eligibility.sources,
-            "version": 1,
-            "added": False,
-            "unreadable": {},
-        }
-        for invoice, one in to_fill
-        for position, (row, eligibility) in enumerate(one.rows, start=1)
-    ]
-    if rows:
-        session.execute(insert(InwardRow), rows)
-
-
-def _changed_by_client(
-    session: Session, claim: Claim, before: dict[Identity, InwardInvoice]
-) -> set[Identity]:
-    """Invoices with anything typed or a row added, in its details or in any of its rows."""
-    rows = session.execute(
-        select(InwardRow.invoice_id, InwardRow.sources, InwardRow.added)
-        .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
-        .where(InwardInvoice.claim_id == claim.id)
-    )
-    typed = {
-        invoice_id
-        for invoice_id, sources, added in rows
-        if added or Source.TYPED in sources.values()
-    }
-    return {
-        identity
-        for identity, invoice in before.items()
-        if invoice.id in typed or Source.TYPED in invoice.sources.values()
-    }

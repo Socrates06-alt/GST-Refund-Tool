@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.review.side import Tables
-from app.storage.tables import ClaimFile, InwardInvoice, InwardRow, TwoBDocument
+from app.storage.tables import Claim, ClaimFile, InwardInvoice, InwardRow, TwoBDocument
 
 
-def _attach_documents(session: Session, invoices: Collection[SheetInvoice]) -> None:
+def _attach_documents(session: Session, claim: Claim, invoices: Collection[SheetInvoice]) -> None:
     ids = {invoice.document_id for invoice in invoices if invoice.document_id}
     query = (
         select(TwoBDocument, ClaimFile.month)

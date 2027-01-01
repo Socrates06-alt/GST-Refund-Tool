@@ -21,7 +21,8 @@ from app.core.file_kind import FileKind
 from app.core.progress import Tell
 from app.export.claim import create_files
 from app.export.reversals import read_reversals
-from app.inward.claim import fill_claim
+from app.inward.claim import fill_claim as fill_inward
+from app.outward.claim import fill_claim as fill_outward
 from app.setup.clients import get_client
 from app.setup.upload import add_file, remove_file
 from app.storage.database import action, open_database
@@ -45,7 +46,14 @@ def _upload(session: Session, store: FileStore, client: Client, job: Job, tell: 
 
 
 def _fill(session: Session, store: FileStore, client: Client, job: Job, tell: Tell) -> None:
-    fill_claim(session, client, job.claim_id, tell)
+    """Both sides or neither, as it's one change in the database."""
+    sides = fill_inward, fill_outward
+    for place, fill in enumerate(sides):
+
+        def tell_of_all(step: str, number: int, of: int, before: int = place) -> None:
+            tell(step, before * of + number, len(sides) * of)
+
+        fill(session, client, job.claim_id, tell_of_all)
 
 
 def _export(session: Session, store: FileStore, client: Client, job: Job, tell: Tell) -> None:

@@ -41,11 +41,18 @@ def take_invoice(work: Work, invoice_id: int, seen: int) -> object:
 
 
 def is_offered(
-    session: Session, side: Side, invoice_id: int, choice: Choice, option: str = ""
+    session: Session,
+    side: Side,
+    invoice_id: int,
+    choice: Choice,
+    option: str = "",
+    row_id: int | None = None,
 ) -> bool:
-    """Only what the last check offered on one of its rows."""
+    """Only what the last check offered on one of its rows, or on this row."""
     rows = side.tables.rows
     query = select(rows.errors, rows.notes).where(rows.invoice_id == invoice_id)
+    if row_id is not None:
+        query = query.where(rows.id == row_id)
     marks = [mark for errors, notes in session.execute(query) for mark in (*errors, *notes)]
     if option:
         return any(

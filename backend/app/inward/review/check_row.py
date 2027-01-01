@@ -3,11 +3,8 @@
 An error that depends on another waits for it: only the first of the two is shown.
 """
 
-from decimal import Decimal
-
 from app.core.category import Category
-from app.core.money import add_up, agree, check_amount, tax_at, write_amount, write_rate
-from app.core.problems import Problem
+from app.core.money import add_up, write_amount, write_rate
 from app.core.source import Source
 from app.inward.eligibility import NO, PARTIALLY, expected_eligible
 from app.inward.review.columns import AMOUNTS, COLUMNS
@@ -15,18 +12,24 @@ from app.inward.review.context import Context
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.lists.blocked_credit import BlockedAnswer
 from app.lists.gst_rates import RateAnswer, judge_rate
+from app.review.check_amounts import (
+    FROM_BILL,
+    NUMBERS_ONLY,
+    check_amounts,
+    check_value_and_taxes,
+    tax_of,
+)
 from app.review.marks import Choice, Mark, Option
 from app.setup.wording import BLOCKED_OR_NOT, category_finding, hsn_finding
-
-FROM_BILL = "Type it from the bill"
-NUMBERS_ONLY = "Type numbers only"
 
 
 def check_row(invoice: SheetInvoice, row: SheetRow, context: Context) -> list[Mark]:
     hsn, rate = _hsn(invoice, row, context), _rate(invoice, row)
-    bad_amounts = _amounts(row)
+    bad_amounts = check_amounts(row, AMOUNTS, COLUMNS)
     unclear = {mark.field for mark in bad_amounts}
-    amounts = _value_and_taxes(row, unclear, rate_is_right=rate is None)
+    amounts = check_value_and_taxes(
+        row, unclear, rate_is_right=rate is None, so="so there's no ITC to claim on it."
+    )
     # Without the tax there's no rate to find. On a split row it's the other way round
     if rate and row.rate is None and any(mark.name == "Tax missing" for mark in amounts):
         if len(invoice.rows) == 1:
@@ -113,63 +116,6 @@ def _category(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | 
     if not row.category:
         why = "The master has no category for this supplier and HSN yet, so the tool can't fill it."
     return Mark(finding.name, finding.line, finding.field, why)
-
-
-def _amounts(row: SheetRow) -> list[Mark]:
-    found = []
-    for name in AMOUNTS:
-        problem = check_amount(getattr(row, name))
-        if name in row.unreadable:
-            found.append(Mark(f"{COLUMNS[name]} invalid", NUMBERS_ONLY, name))
-        elif problem is Problem.TOO_LONG:
-            found.append(Mark("Amount too long", "Correct it from the bill", name))
-        elif problem is Problem.MINUS:
-            found.append(Mark("Minus amount", "Type it without the minus sign", name))
-    return found
-
-
-def tax_of(row: SheetRow) -> Decimal:
-    """Without cess."""
-    return add_up(row.igst, row.cgst, row.sgst)
-
-
-def _value_and_taxes(row: SheetRow, unclear: set[str], *, rate_is_right: bool) -> list[Mark]:
-    if unclear & {"value", "igst", "cgst", "sgst"}:
-        return []
-    if row.value is None:
-        return [Mark("Value missing", FROM_BILL, "value")]
-    if row.igst and (row.cgst or row.sgst):
-        return [Mark("IGST with CGST or SGST", "Remove the one that isn't on the bill", "igst")]
-    line = "Type the tax from the bill, or leave the invoice out"
-    if not tax_of(row):
-        why = "This row has no IGST, CGST or SGST, so there's no ITC to claim on it."
-        return [Mark("Tax missing", line, "igst", why)]
-    if not row.igst and not (row.cgst and row.sgst):
-        there, blank = ("CGST", "SGST") if row.cgst else ("SGST", "CGST")
-        why = f"This row has {there} but no {blank}. A sale within a state has both."
-        return [Mark("Tax missing", line, blank.lower(), why)]
-
-    tax, found, first_tax = tax_of(row), [], "igst" if row.igst else "cgst"
-    if tax > row.value:  # to the paisa, as in the utility
-        value = write_amount(row.value)
-        why = f"The tax is {write_amount(tax)}, which is more than the value, {value}."
-        found.append(Mark("Tax is more than value", "Correct them from the bill", "value", why))
-    if not agree(row.cgst or 0, row.sgst or 0):
-        cgst, sgst = write_amount(row.cgst or 0), write_amount(row.sgst or 0)
-        why = (
-            f"CGST is {cgst} and SGST is {sgst}. Each is half of the tax, so they must be the same."
-        )
-        line = "Correct them from the bill, or leave the invoice out"
-        found.append(Mark("CGST and SGST differ", line, "cgst", why))
-    elif rate_is_right and not agree(tax_at(row.value, row.rate), tax):
-        at_rate = write_amount(tax_at(row.value, row.rate))
-        why = (
-            f"At {write_rate(row.rate)}%, the tax on {write_amount(row.value)} should be "
-            f"{at_rate}. This row has {write_amount(tax)}."
-        )
-        line = "Correct the rate, the value or the tax from the bill"
-        found.append(Mark("Tax doesn't match rate", line, first_tax, why))
-    return found
 
 
 def _total(row: SheetRow, unclear: set[str]) -> Mark | None:

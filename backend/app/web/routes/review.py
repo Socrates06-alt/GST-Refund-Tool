@@ -1,7 +1,8 @@
-"""Screen 4, Review."""
+"""Screen 4, Review. Both sides of 1A have the same requests, each at its own address."""
 
-from collections.abc import Sequence
-from enum import StrEnum
+from collections.abc import Iterable, Mapping, Sequence
+from functools import partial
+from types import ModuleType
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -9,24 +10,24 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.core.explain import explain
-from app.inward.review import actions
-from app.inward.review.columns import COLUMNS, DETAILS, OPTIONS, write_cell
-from app.inward.review.sheet import SheetRow
+from app.inward.review import actions as inward_actions
+from app.inward.review.columns import OPTIONS as INWARD_OPTIONS
 from app.inward.review.side import INWARD
+from app.outward.review import actions as outward_actions
+from app.outward.review.columns import OPTIONS as OUTWARD_OPTIONS
+from app.outward.review.side import OUTWARD
+from app.review.cells import NotAnOption, write_cell
 from app.review.change import Changed, undo
-from app.review.listing import PAGE, Filter, Kind, Shown, list_rows, open_review
+from app.review.listing import PAGE, Filter, Kind, Page, Shown, list_rows, open_review
 from app.review.marks import Choice
-from app.storage.tables import Client, InwardInvoice, InwardRow
+from app.review.side import Side
+from app.storage.tables import Client
 from app.web.needs import Box
 from app.web.shapes import Seen
 
-router = APIRouter()
-
-Column = StrEnum("Column", {name: name for name in COLUMNS})
-
 
 class ColumnShape(BaseModel):
-    column: Column
+    column: str
     name: str
     options: tuple[str, ...]  # of its dropdown, if it has one
     of_invoice: bool  # the same on every row of the invoice
@@ -46,6 +47,7 @@ class MarkShape(BaseModel):
     field: str = ""
     choices: list[Choice] = []
     options: list[OptionShape] = []
+    suggested: str = ""  # the option that's likely to be right
     pick: Choice | None = None  # what picking an option does. Otherwise it's typed in the cell
 
 
@@ -61,8 +63,9 @@ class RowShape(BaseModel):
     status: str
     more: int
     left_out: bool
+    alone: bool  # B2C-Small: each row is left out alone, and its details can't be changed
     added: bool
-    cells: dict[Column, str]
+    cells: dict[str, str]
     errors: list[MarkShape]
     notes: list[MarkShape]
     choices: list[Choice]
@@ -82,7 +85,8 @@ class PageShape(BaseModel):
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusShape]]
     last_change: int | None  # to undo
-    to_correct: list[Column] = []  # the columns needed to correct these rows. Only under Errors
+    suggestions: int = 0  # rows with an HSN to accept. Only on the outward side
+    to_correct: list[str] = []  # the columns needed to correct these rows. Only under Errors
 
 
 class ChangedShape(PageShape):
@@ -100,14 +104,14 @@ class Rechecked(BaseModel):
 
 
 class Typed(Seen):
-    column: Column
+    column: str
     typed: str
 
 
 class NewRow(BaseModel):
     """`cells` is what the client typed. The invoice is the one they had clicked, if any."""
 
-    cells: dict[Column, str]
+    cells: dict[str, str]
     invoice_id: int | None = None
 
 
@@ -115,7 +119,7 @@ class TriedRow(BaseModel):
     """What the row would have. Blank until its invoice is found in 2B."""
 
     invoice: str = ""  # in words, to see it's the right one
-    cells: dict[Column, str] = {}
+    cells: dict[str, str] = {}
 
 
 class LeaveOut(Seen):
@@ -125,17 +129,14 @@ class LeaveOut(Seen):
 class Picked(Seen):
     choice: Choice
     option: str = ""  # the one picked, if the choice has several
+    row_id: int | None = None  # the row it was picked on
 
 
 class Undo(BaseModel):
     change: int
 
 
-def _cell(shown: Shown, name: str) -> str:
-    return _text(shown.invoice if name in DETAILS else shown.row, name)
-
-
-def _text(record: InwardInvoice | InwardRow | SheetRow, name: str) -> str:
+def _text(record: object, name: str) -> str:
     return record.unreadable.get(name) or write_cell(name, getattr(record, name))
 
 
@@ -145,8 +146,11 @@ def _marks(marks: list[dict], cells: dict[str, str]) -> list[dict]:
     ]
 
 
-def _row(shown: Shown) -> RowShape:
-    cells = {name: _cell(shown, name) for name in COLUMNS}
+def _row(side: Side, shown: Shown) -> RowShape:
+    cells = {
+        name: _text(shown.invoice if name in side.details else shown.row, name)
+        for name in side.columns
+    }
     return RowShape(
         id=shown.row.id,
         version=shown.row.version,
@@ -156,7 +160,8 @@ def _row(shown: Shown) -> RowShape:
         invoice_rows=shown.invoice_rows,
         status=shown.status,
         more=shown.more,
-        left_out=shown.invoice.left_out,
+        left_out=shown.left_out,
+        alone=shown.alone,
         added=shown.row.added,
         cells=cells,
         errors=_marks(shown.errors, cells),
@@ -165,17 +170,25 @@ def _row(shown: Shown) -> RowShape:
     )
 
 
+def _page(side: Side, page: Page) -> dict:
+    return {
+        "rows": [_row(side, shown) for shown in page.rows],
+        "found": page.found,
+        "counts": page.counts,
+        "statuses": page.statuses,
+        "last_change": page.last_change,
+        "suggestions": page.suggestions,
+        "to_correct": page.to_correct,
+    }
+
+
 def _changed(
-    session: Session, client: Client, claim_id: int, changed: Changed | None
+    side: Side, session: Session, client: Client, claim_id: int, changed: Changed | None
 ) -> ChangedShape:
     changed = changed or Changed(set())  # what was typed was already there
-    page = list_rows(session, INWARD, client, claim_id, of=changed.invoices, limit=None)
+    page = list_rows(session, side, client, claim_id, of=changed.invoices, limit=None)
     return ChangedShape(
-        rows=map(_row, page.rows),
-        found=page.found,
-        counts=page.counts,
-        statuses=page.statuses,
-        last_change=page.last_change,
+        **_page(side, page),
         invoices=sorted(changed.invoices),
         saved_in=changed.saved_in,
         also_filled=changed.also_filled,
@@ -184,120 +197,152 @@ def _changed(
     )
 
 
-@router.get("/columns")
-def columns() -> list[ColumnShape]:
-    """The columns of 1A, in order."""
-    return [
-        ColumnShape(
-            column=column, name=name, options=OPTIONS.get(column, ()), of_invoice=column in DETAILS
-        )
-        for column, name in COLUMNS.items()
-    ]
+def _check_columns(side: Side, names: Iterable[str]) -> None:
+    if unknown := set(names) - set(side.columns):
+        raise NotAnOption(f"not a column: {', '.join(sorted(unknown))}")
 
 
-@router.post("/open", status_code=204)
-def check_again(box: Box, claim_id: int) -> None:
-    """When the screen opens, as the master may have changed since."""
-    with box() as (session, client):
-        open_review(session, INWARD, client, claim_id)
+def make_router(
+    side: Side, actions: ModuleType, options: Mapping[str, tuple[str, ...]]
+) -> APIRouter:
+    """The actions are what the client can do on this side, with the same names on both."""
+    router = APIRouter()
+    after = partial(_changed, side)
+
+    @router.get("/columns")
+    def columns() -> list[ColumnShape]:
+        """The columns of 1A, in order."""
+        return [
+            ColumnShape(
+                column=column,
+                name=name,
+                options=options.get(column, ()),
+                of_invoice=column in side.details,
+            )
+            for column, name in side.columns.items()
+        ]
+
+    @router.post("/open", status_code=204)
+    def check_again(box: Box, claim_id: int) -> None:
+        """When the screen opens, as the master may have changed since."""
+        with box() as (session, client):
+            open_review(session, side, client, claim_id)
+
+    @router.post("/recheck")
+    def recheck_all(box: Box, claim_id: int) -> Rechecked:
+        with box() as (session, client):
+            return Rechecked(filled=actions.recheck_all(session, client, claim_id))
+
+    @router.get("/rows")
+    def show(
+        box: Box,
+        claim_id: int,
+        only: Filter = Filter.ALL,
+        status: Annotated[Sequence[str], Query()] = (),
+        search: str = "",
+        start: int = Query(0, ge=0),
+        limit: int = Query(PAGE, ge=1, le=1000),
+    ) -> PageShape:
+        with box() as (session, client):
+            page = list_rows(
+                session,
+                side,
+                client,
+                claim_id,
+                only=only,
+                statuses=status,
+                search=search,
+                start=start,
+                limit=limit,
+            )
+            return PageShape(**_page(side, page))
+
+    @router.patch("/rows/{row_id}")
+    def change(box: Box, claim_id: int, row_id: int, cell: Typed) -> ChangedShape:
+        _check_columns(side, [cell.column])
+        with box() as (session, client):
+            changed = actions.change_cell(
+                session, client, claim_id, row_id, cell.seen, cell.column, cell.typed
+            )
+            return after(session, client, claim_id, changed)
+
+    @router.post("/rows", status_code=201)
+    def add_row(box: Box, claim_id: int, new: NewRow) -> ChangedShape:
+        _check_columns(side, new.cells)
+        with box() as (session, client):
+            changed = actions.add_row(session, client, claim_id, new.cells, new.invoice_id)
+            return after(session, client, claim_id, changed)
+
+    @router.post("/rows/try")
+    def try_row(box: Box, claim_id: int, new: NewRow) -> TriedRow:
+        """Fills what it can from what's typed so far. Nothing is saved."""
+        _check_columns(side, new.cells)
+        with box() as (session, client):
+            made = actions.try_row(session, client, claim_id, new.cells, new.invoice_id)
+            if made is None:
+                return TriedRow()
+            invoice, row = made
+            words = (invoice.name, invoice.document_type, write_cell("date", invoice.date))
+            return TriedRow(
+                invoice=", ".join(filter(None, words)),
+                cells={name: _text(row, name) for name in side.columns if name not in side.details},
+            )
+
+    @router.delete("/rows/{row_id}")
+    def remove_row(box: Box, claim_id: int, row_id: int, seen: int) -> ChangedShape:
+        with box() as (session, client):
+            changed = actions.remove_row(session, client, claim_id, row_id, seen)
+            return after(session, client, claim_id, changed)
+
+    @router.post("/invoices/{invoice_id}/left-out")
+    def leave_out(box: Box, claim_id: int, invoice_id: int, invoice: LeaveOut) -> ChangedShape:
+        with box() as (session, client):
+            changed = actions.leave_out(
+                session, client, claim_id, invoice_id, invoice.seen, out=invoice.out
+            )
+            return after(session, client, claim_id, changed)
+
+    @router.post("/invoices/{invoice_id}/choice")
+    def choose(box: Box, claim_id: int, invoice_id: int, picked: Picked) -> ChangedShape:
+        with box() as (session, client):
+            changed = actions.choose(
+                session,
+                client,
+                claim_id,
+                invoice_id,
+                picked.seen,
+                picked.choice,
+                picked.option,
+                picked.row_id,
+            )
+            return after(session, client, claim_id, changed)
+
+    @router.post("/undo")
+    def undo_last(box: Box, claim_id: int, last: Undo) -> ChangedShape:
+        with box() as (session, client):
+            changed = undo(session, side, client, claim_id, last.change)
+            return after(session, client, claim_id, changed)
+
+    if side.has_suggestions:
+
+        @router.post("/suggestions")
+        def use_suggestions(box: Box, claim_id: int) -> ChangedShape:
+            """Accepts every suggestion, as one change."""
+            with box() as (session, client):
+                changed = actions.use_suggestions(session, client, claim_id)
+                return after(session, client, claim_id, changed)
+
+        @router.post("/rows/{row_id}/left-out")
+        def leave_out_row(box: Box, claim_id: int, row_id: int, row: LeaveOut) -> ChangedShape:
+            """Only in B2C-Small, which has no invoices."""
+            with box() as (session, client):
+                changed = actions.leave_out_row(
+                    session, client, claim_id, row_id, row.seen, out=row.out
+                )
+                return after(session, client, claim_id, changed)
+
+    return router
 
 
-@router.post("/recheck")
-def recheck_all(box: Box, claim_id: int) -> Rechecked:
-    with box() as (session, client):
-        return Rechecked(filled=actions.recheck_all(session, client, claim_id))
-
-
-@router.get("/rows")
-def show(
-    box: Box,
-    claim_id: int,
-    only: Filter = Filter.ALL,
-    status: Annotated[Sequence[str], Query()] = (),
-    search: str = "",
-    start: int = Query(0, ge=0),
-    limit: int = Query(PAGE, ge=1, le=1000),
-) -> PageShape:
-    with box() as (session, client):
-        page = list_rows(
-            session,
-            INWARD,
-            client,
-            claim_id,
-            only=only,
-            statuses=status,
-            search=search,
-            start=start,
-            limit=limit,
-        )
-        return PageShape(
-            rows=map(_row, page.rows),
-            found=page.found,
-            counts=page.counts,
-            statuses=page.statuses,
-            last_change=page.last_change,
-            to_correct=page.to_correct,
-        )
-
-
-@router.patch("/rows/{row_id}")
-def change(box: Box, claim_id: int, row_id: int, cell: Typed) -> ChangedShape:
-    with box() as (session, client):
-        changed = actions.change_cell(
-            session, client, claim_id, row_id, cell.seen, cell.column.value, cell.typed
-        )
-        return _changed(session, client, claim_id, changed)
-
-
-@router.post("/rows", status_code=201)
-def add_row(box: Box, claim_id: int, new: NewRow) -> ChangedShape:
-    with box() as (session, client):
-        changed = actions.add_row(session, client, claim_id, new.cells, new.invoice_id)
-        return _changed(session, client, claim_id, changed)
-
-
-@router.post("/rows/try")
-def try_row(box: Box, claim_id: int, new: NewRow) -> TriedRow:
-    """Fills what it can from what's typed so far. Nothing is saved."""
-    with box() as (session, client):
-        made = actions.try_row(session, client, claim_id, new.cells, new.invoice_id)
-        if made is None:
-            return TriedRow()
-        invoice, row = made
-        words = (invoice.name, invoice.document_type, write_cell("date", invoice.date))
-        return TriedRow(
-            invoice=", ".join(filter(None, words)),
-            cells={name: _text(row, name) for name in COLUMNS if name not in DETAILS},
-        )
-
-
-@router.delete("/rows/{row_id}")
-def remove_row(box: Box, claim_id: int, row_id: int, seen: int) -> ChangedShape:
-    with box() as (session, client):
-        changed = actions.remove_row(session, client, claim_id, row_id, seen)
-        return _changed(session, client, claim_id, changed)
-
-
-@router.post("/invoices/{invoice_id}/left-out")
-def leave_out(box: Box, claim_id: int, invoice_id: int, invoice: LeaveOut) -> ChangedShape:
-    with box() as (session, client):
-        changed = actions.leave_out(
-            session, client, claim_id, invoice_id, invoice.seen, out=invoice.out
-        )
-        return _changed(session, client, claim_id, changed)
-
-
-@router.post("/invoices/{invoice_id}/choice")
-def choose(box: Box, claim_id: int, invoice_id: int, picked: Picked) -> ChangedShape:
-    with box() as (session, client):
-        changed = actions.choose(
-            session, client, claim_id, invoice_id, picked.seen, picked.choice, picked.option
-        )
-        return _changed(session, client, claim_id, changed)
-
-
-@router.post("/undo")
-def undo_last(box: Box, claim_id: int, last: Undo) -> ChangedShape:
-    with box() as (session, client):
-        changed = undo(session, INWARD, client, claim_id, last.change)
-        return _changed(session, client, claim_id, changed)
+inward = make_router(INWARD, inward_actions, INWARD_OPTIONS)
+outward = make_router(OUTWARD, outward_actions, OUTWARD_OPTIONS)

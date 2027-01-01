@@ -3,11 +3,14 @@
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, cast, false, func
+from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.side_name import SideName
 from app.storage.tables import Base, Claim, Client
+
+NO_ROW = false()
 
 
 @dataclass(frozen=True)
@@ -21,7 +24,9 @@ class Tables:
     rows: type[Base]
     invoice: type
     row: type
-    attach: Callable[[Session, Collection], None]  # the document each invoice was filled from
+    attach: Callable[
+        [Session, Claim, Collection], None
+    ]  # the document each invoice was filled from
 
 
 @dataclass(frozen=True)
@@ -30,14 +35,22 @@ class Side:
     tables: Tables
     columns: Mapping[str, str]  # in the order of 1A, with the names the client sees
     details: Collection[str]  # the same on every row of an invoice
-    recheck: Callable[[Session, Client, Claim, Collection[int] | None], None]
+    # Gives the invoices it checked, as some can depend on those given
+    recheck: Callable[[Session, Client, Claim, Collection[int] | None], set[int]]
     # Other invoices whose errors depend on these
     clashing: Callable[[Session, Claim, Collection[int]], set[int]]
     saved_in: Mapping[str, type[Base]]  # the client's lists an answer can be saved in
-    # Invoices to check again, as these answers were added or taken back
-    with_answers: Callable[[Session, Claim, Collection[Base]], set[int]]
     searched: tuple[InstrumentedAttribute, ...]
     left_out: ColumnElement[bool]
+    # Invoices to check again, as these answers were added or taken back
+    with_answers: Callable[[Session, Claim, Collection[Base]], set[int]] = lambda *_: set()
+    alone: ColumnElement[bool] = NO_ROW  # its rows are left out one by one
+    has_suggestions: bool = False
     # An error is on one column, but some can't be corrected without seeing others
     with_field: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     with_name: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    @property
+    def suggested(self) -> ColumnElement[bool]:
+        """Rows with a suggestion to accept."""
+        return func.jsonb_path_exists(self.tables.rows.errors, cast("$[*].suggested", JSONPATH))

@@ -24,7 +24,7 @@ def load_sheet(
     }
     for invoice_id, rows in _rows_of(session, tables, claim, ids).items():
         invoices[invoice_id].rows = [_copy(row, tables.row) for row in rows]
-    tables.attach(session, invoices.values())
+    tables.attach(session, claim, invoices.values())
     return invoices
 
 
@@ -46,9 +46,11 @@ def save_sheet(
     """
     loaded = _rows_of(session, tables, claim, before).values()
     old_rows = {row.id: row for rows in loaded for row in rows}
+    query = select(tables.invoices).where(tables.invoices.id.in_(before))
+    saved_before = {record.id: record for record in session.scalars(query)}
     records = []
     for invoice in invoices:
-        record = session.get(tables.invoices, invoice.id) if invoice.id else None
+        record = saved_before.get(invoice.id)
         if record is None:
             record = tables.invoices(id=invoice.id, claim_id=claim.id)
         for name in names_of(tables.invoice):
@@ -74,7 +76,7 @@ def save_sheet(
         row.id = saved.id
 
     for invoice_id in set(before) - {invoice.id for invoice in invoices}:
-        session.delete(session.get(tables.invoices, invoice_id))
+        session.delete(saved_before[invoice_id])
     session.flush()
 
 

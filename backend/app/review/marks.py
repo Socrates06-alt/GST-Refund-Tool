@@ -16,8 +16,12 @@ class Choice(StrEnum):
     REMOVE_ROW = "Remove this row"
     REMOVE_MATCH = "Remove the match"
     PUT_BACK_DETAILS = "Put 2B's details back"
+    USE_GSTR1 = "Use GSTR-1's amounts"
+    PUT_BACK_GSTR1 = "Put GSTR-1's details back"
     LEAVE_OUT = "Leave out invoice"
     BRING_BACK = "Bring back invoice"
+    LEAVE_OUT_ROW = "Leave out this row"  # in B2C-Small, which has no invoices
+    BRING_BACK_ROW = "Bring back this row"
 
 
 ROW = "{row}"  # in the wording: the Sr. No. of the other row, known only when it's shown
@@ -25,10 +29,10 @@ ROW = "{row}"  # in the wording: the Sr. No. of the other row, known only when i
 
 @dataclass(frozen=True)
 class Option:
-    """A value the client can pick for the cell, and its category in the master."""
+    """A value the client can pick for the cell. An inward one has its category in the master."""
 
     value: str
-    category: str
+    category: str = ""
 
 
 @dataclass(frozen=True)
@@ -36,6 +40,7 @@ class Mark(Finding):
     choices: tuple[Choice, ...] = ()
     options: tuple[Option, ...] = ()
     pick: Choice | None = None  # what picking an option does. Otherwise it's put in the cell
+    suggested: str = ""  # the only option, if it's likely to be right
     other_row: int | None = None
     group: str = ""  # its name in the status filter, if its own name has a figure in it
 

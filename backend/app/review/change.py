@@ -78,7 +78,7 @@ class Work:
         self.session.flush()
         to_check = touched | clashed
         to_check |= side.with_answers(self.session, self.claim, self._answers)
-        side.recheck(self.session, self.client, self.claim, to_check)
+        to_check |= side.recheck(self.session, self.client, self.claim, to_check)
         return Changed(to_check, [answer["in"] for answer in answers], self._also_filled)
 
     def _place(self, answer: Base) -> str:
@@ -95,7 +95,7 @@ def undo(session: Session, side: Side, client: Client, claim_id: int, change_id:
     if change is None or change.id != change_id:
         raise Outdated(change)
     before = [from_saved(side.tables, saved) for saved in change.before]
-    side.tables.attach(session, before)
+    side.tables.attach(session, claim, before)
     touched = {invoice.id for invoice in before} | set(change.added)
     affected = touched | side.clashing(session, claim, touched)
     save_sheet(session, side.tables, claim, before, touched)
@@ -109,7 +109,7 @@ def undo(session: Session, side: Side, client: Client, claim_id: int, change_id:
     affected |= side.with_answers(session, claim, taken_back)
     session.delete(change)
     session.flush()
-    side.recheck(session, client, claim, affected)
+    affected |= side.recheck(session, client, claim, affected)
     return Changed(affected - set(change.added))
 
 

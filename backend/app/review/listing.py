@@ -52,6 +52,8 @@ class Shown:
     invoice_rows: int  # how many rows its invoice has
     status: str
     more: int  # how many errors and notes come after the one in Status
+    left_out: bool
+    alone: bool  # its row is left out alone, and its details can't be changed
     invoice: Base
     row: Base
     errors: list[dict]
@@ -66,6 +68,7 @@ class Page:
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusCount]]  # those that can be picked under each filter
     last_change: int | None  # to undo
+    suggestions: int  # rows with an HSN to accept
     to_correct: list[str]  # the columns needed to correct these rows. Only under Errors
 
 
@@ -132,7 +135,14 @@ def list_rows(
     )
     wanted = (*conditions.of_filter[only], *conditions.has_any(statuses), *_matches(side, search))
     query = (
-        select(its_rows, invoices, numbered.c.serial, numbered.c.invoice_rows)
+        select(
+            its_rows,
+            invoices,
+            numbered.c.serial,
+            numbered.c.invoice_rows,
+            side.left_out.label("left_out"),
+            side.alone.label("alone"),
+        )
         .join(invoices, invoices.id == its_rows.invoice_id)
         .join(numbered, numbered.c.id == its_rows.id)
         .where(*wanted)
@@ -165,8 +175,17 @@ def list_rows(
         count_rows(session, side, claim),
         count_statuses(session, side, claim),
         change and change.id,
+        _count_suggestions(session, side, claim),
         columns_to_correct(session, side, claim, wanted) if only is Filter.ERRORS else [],
     )
+
+
+def _count_suggestions(session: Session, side: Side, claim: Claim) -> int:
+    if not side.has_suggestions:
+        return 0
+    invoices, rows = side.tables.invoices, side.tables.rows
+    query = select(func.count()).select_from(rows).join(invoices, invoices.id == rows.invoice_id)
+    return session.scalar(query.where(invoices.claim_id == claim.id, side.suggested))
 
 
 def count_rows(session: Session, side: Side, claim: Claim) -> dict[Filter, int]:
@@ -237,27 +256,37 @@ def _matches(side: Side, search: str) -> Sequence[ColumnElement[bool]]:
 
 
 def _show(
-    row: Base, invoice: Base, serial: int, invoice_rows: int, serials: dict[int, int]
+    row: Base,
+    invoice: Base,
+    serial: int,
+    invoice_rows: int,
+    left_out: bool,
+    alone: bool,
+    serials: dict[int, int],
 ) -> Shown:
     errors, notes = (
         [_with_serial(mark, serials) for mark in marks] for marks in (row.errors, row.notes)
     )
     marks = [*errors, *notes]
     first = marks[0]["name"] if marks else "Ready"
-    status = "Left out" if invoice.left_out else first
+    status = "Left out" if left_out else first
     # An error offers it, but it's for the whole row, so it's shown beside Leave out invoice
     can_remove = any(Choice.REMOVE_ROW in mark.get("choices", ()) for mark in marks)
     errors, notes = ([_without_remove(mark) for mark in marks] for marks in (errors, notes))
     if row.added:
         choices = (Choice.REMOVE_ROW,)
-    elif invoice.left_out:
+    elif alone:
+        choices = (Choice.BRING_BACK_ROW if left_out else Choice.LEAVE_OUT_ROW,)
+    elif left_out:
         choices = (Choice.BRING_BACK,)
     elif can_remove:
         choices = (Choice.REMOVE_ROW, Choice.LEAVE_OUT)
     else:
         choices = (Choice.LEAVE_OUT,)
     more = max(len(marks) - 1, 0)
-    return Shown(serial, invoice_rows, status, more, invoice, row, errors, notes, choices)
+    return Shown(
+        serial, invoice_rows, status, more, left_out, alone, invoice, row, errors, notes, choices
+    )
 
 
 def _without_remove(mark: dict) -> dict:

@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 from app.core.finding import Finding, Refused, refuse_if
 from app.inward.review import edit
 from app.inward.review.change import Work
-from app.inward.review.check_details import number_finding
 from app.inward.review.check_invoice import alike_key
 from app.inward.review.check_row import check_row
 from app.inward.review.columns import DETAILS, read_cell
@@ -20,6 +19,7 @@ from app.inward.review.sheet import ADDED, SheetInvoice, SheetRow
 from app.inward.review.side import INWARD
 from app.review.actions import allow, is_offered, take_invoice, take_row
 from app.review.change import Changed
+from app.review.check_details import number_finding
 from app.review.marks import Choice
 from app.setup.wording import gstin_finding, hsn_finding
 from app.storage.tables import Claim, Client, InwardInvoice
@@ -168,8 +168,9 @@ def choose(
     seen: int,
     choice: Choice,
     option: str = "",
+    row_id: int | None = None,
 ) -> Changed:
-    """A choice for the whole invoice, picked below one of its errors or notes.
+    """A choice for the whole invoice, picked below one of its errors or notes, on any row.
 
     The option is the one picked, if the choice has several.
     """

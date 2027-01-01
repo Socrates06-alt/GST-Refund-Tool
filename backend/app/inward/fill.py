@@ -1,6 +1,5 @@
 """Fills the whole inward side, step by step. Takes rows in and gives rows back."""
 
-from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -13,8 +12,7 @@ from app.inward.totals import Comparison, Totals, compare
 from app.lists.blocked_credit import BlockedAnswer
 from app.readers.register import Entry
 from app.readers.register_lines import register_rate
-
-type Identity = tuple[str, ...]
+from app.review.fill import Identity, numbered
 
 
 @dataclass(frozen=True)
@@ -45,16 +43,6 @@ class Filled:
     unused: tuple[Entry, ...]  # in the register but not in 2B
 
 
-def identities(invoices: Sequence[TwoBInvoice]) -> list[Identity]:
-    """Each invoice's own identity. If one comes twice, the second is numbered 2."""
-    seen: Counter = Counter()
-    result = []
-    for invoice in invoices:
-        seen[invoice.identity] += 1
-        result.append((*invoice.identity, str(seen[invoice.identity])))
-    return result
-
-
 def fill_all(
     invoices: Sequence[TwoBInvoice],
     entries: Sequence[Entry],
@@ -64,7 +52,7 @@ def fill_all(
 ) -> Filled:
     """The invoices must be in the order of 1A, and the entries in a fixed order."""
     choices = choices or {}
-    names = identities(invoices)
+    names = numbered(invoice.identity for invoice in invoices)
     chosen = [choices.get(identity, Choices()) for identity in names]
     leave = {place for place, one in enumerate(chosen) if one.match_removed}
     matches = match_all(invoices, entries, leave)

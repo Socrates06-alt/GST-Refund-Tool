@@ -1,40 +1,32 @@
 """Every check on one invoice: its details, each row, and all its rows together."""
 
 from collections.abc import Hashable, Sequence
-from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from app.core.amounts import Amounts
-from app.core.dates import financial_year, write_date
-from app.core.document_type import DocumentType
+from app.core.dates import write_date
 from app.core.hsn import check_hsn
-from app.core.money import ZERO, add_up, agree, write_amount, write_rate
+from app.core.money import ZERO, add_up, write_amount, write_rate
 from app.core.source import Source
 from app.inward.from_2b import TwoBInvoice, fill_details
 from app.inward.matching import MatchKind
 from app.inward.review.check_details import check_details
 from app.inward.review.check_row import check_row
-from app.inward.review.columns import COLUMNS, DETAILS, TAXES
+from app.inward.review.columns import COLUMNS, DETAILS
 from app.inward.review.context import Context
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.inward.totals import Totals
 from app.readers.register_lines import how_many_times
-from app.review.marks import ROW, Choice, Mark, Option, RowMarks
+from app.review.compare import differing, has_wrong_amounts, say_cess, say_difference
+from app.review.marks import Choice, Mark, Option, RowMarks
+from app.review.others import Other, check_alike, check_clashes
 
 MORE_THAN_ONCE = "Entered more than once?"
 MAY_BE_REPEATED = "the invoice may be entered more than once"
+TWICE = (
+    "The same invoice, with this GSTIN and number, is also in {place}. It can be claimed only once."
+)
 PLACES = {name: place for place, name in enumerate(COLUMNS)}
-
-
-@dataclass(frozen=True)
-class Other:
-    """Another invoice with the same GSTIN and number, not left out."""
-
-    document_type: str
-    date: date | None
-    first_row: int
-    claim: str = ""  # its months, if it's in another claim of this client
 
 
 def check_invoice(
@@ -47,12 +39,19 @@ def check_invoice(
     two_b = invoice.two_b
     if two_b is None:
         return [RowMarks(_not_in_2b(details)) for _ in invoice.rows]
-    whole = [*_totals(invoice, two_b), *_clashes(invoice, others)]
+    whole = [
+        *_totals(invoice, two_b),
+        *check_clashes(invoice, others, twice=TWICE, whose=", from this supplier"),
+    ]
     notes = _notes(invoice, two_b)
     result = []
     for row in invoice.rows:
         cells = sorted([*details, *check_row(invoice, row, context)], key=_place)
-        errors = [*cells, *_alike(invoice, row), *whole]
+        errors = [
+            *cells,
+            *check_alike(invoice.rows, row, alike_key, "HSN, rate and category"),
+            *whole,
+        ]
         result.append(RowMarks(errors, [note for note in notes if _is_for(note, row)]))
     return result
 
@@ -93,7 +92,9 @@ def _totals(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
 
     if as_filled and only_row and invoice.totals == Totals.DIFFERENT:
         # The row has 2B's amounts, but the register has something else
-        why = _against_2b("The register has", invoice.register_value, invoice.register_tax, two_b)
+        why = say_difference(
+            "2B", "The register has", invoice.register_value, invoice.register_tax, two_b.amounts
+        )
         line = f"1A must match 2B. Click {Choice.USE_2B}, or leave the invoice out"
         return [Mark("Doesn't add up to 2B", line, "value", why, choices=(Choice.USE_2B,))]
     return _difference(invoice, two_b, only_row=only_row)
@@ -121,17 +122,14 @@ def _which_hsn(invoice: SheetInvoice, two_b: TwoBInvoice) -> Mark | None:
 
 
 def _difference(invoice: SheetInvoice, two_b: TwoBInvoice, *, only_row: bool) -> list[Mark]:
-    rows, cess = Amounts.of(*invoice.rows), add_up(*(row.cess for row in invoice.rows))
     two_b_cess = two_b.cess or ZERO
+    differ, rows, cess = differing(invoice.rows, two_b.amounts, two_b_cess)
     found = []
     if two_b_cess and not cess:
         has = write_amount(two_b_cess)
         why = f"2B has {has} of cess on this invoice, but no row here has any."
         line = "Type it on the row of the item that has cess"
         found = [Mark("Cess missing", line, "cess", why)]
-    names = ("value", *TAXES)
-    ours, theirs = (*rows.each, cess), (*two_b.amounts.each, two_b_cess)
-    differ = [n for n, a, b in zip(names, ours, theirs, strict=True) if not agree(a, b)]
     if found and "cess" in differ:
         differ.remove("cess")
     if not differ:
@@ -139,9 +137,9 @@ def _difference(invoice: SheetInvoice, two_b: TwoBInvoice, *, only_row: bool) ->
     parts = []
     if differ != ["cess"]:
         who = "This row has" if only_row else "The rows of this invoice add up to"
-        parts.append(_against_2b(who, rows.value, rows.tax, two_b))
+        parts.append(say_difference("2B", who, rows.value, rows.tax, two_b.amounts))
     if "cess" in differ:
-        parts.append(f"Cess is {write_amount(cess)} here and {write_amount(two_b_cess)} in 2B.")
+        parts.append(say_cess("2B", cess, two_b_cess))
     if only_row:
         choice, line = Choice.USE_2B, f"Correct it from the bill, or click {Choice.USE_2B}"
     else:
@@ -153,27 +151,6 @@ def _difference(invoice: SheetInvoice, two_b: TwoBInvoice, *, only_row: bool) ->
         )
     why = " ".join(parts)
     return [*found, Mark("Doesn't add up to 2B", line, differ[0], why, choices=(choice,))]
-
-
-def _against_2b(who_has: str, value: Decimal, tax: Decimal, two_b: TwoBInvoice) -> str:
-    """Both amounts, and by how much they differ."""
-    theirs = two_b.amounts
-    differ = [
-        f"the {name} is {write_amount(abs(less))} {'less' if less > 0 else 'more'}"
-        for name, less in (("value", theirs.value - value), ("tax", theirs.tax - tax))
-        if not agree(less, ZERO)
-    ]
-    if not differ:
-        return f"{who_has} the same value and tax as 2B, but 2B has the tax as {_heads(theirs)}."
-    return (
-        f"{who_has} a value of {write_amount(value)} and tax of {write_amount(tax)}. "
-        f"2B has a value of {write_amount(theirs.value)} and tax of {write_amount(theirs.tax)}. "
-        f"So {' and '.join(differ)}."
-    )
-
-
-def _heads(amounts: Amounts) -> str:
-    return "IGST" if amounts.igst else "CGST and SGST"
 
 
 def _is_as_filled(invoice: SheetInvoice) -> bool:
@@ -188,16 +165,7 @@ def _is_as_filled(invoice: SheetInvoice) -> bool:
 
 def is_wrong(two_b: TwoBInvoice) -> bool:
     """2B's own amounts have an error, such as CGST and SGST that differ."""
-    amounts = two_b.amounts
-    return (
-        two_b.document.value is None
-        or min(amounts.each) < 0
-        or not amounts.tax
-        or amounts.tax > amounts.value
-        or bool(amounts.igst and (amounts.cgst or amounts.sgst))
-        or bool(amounts.cgst) != bool(amounts.sgst)
-        or not agree(amounts.cgst, amounts.sgst)
-    )
+    return has_wrong_amounts(two_b.document.value, two_b.amounts)
 
 
 # --- Rows of the same invoice -------------------------------------------------------------
@@ -208,54 +176,6 @@ def alike_key(row: SheetRow) -> Hashable | None:
     if not (row.hsn and row.rate is not None and row.category and row.value is not None):
         return None
     return row.hsn, row.rate, row.category
-
-
-def _alike(invoice: SheetInvoice, row: SheetRow) -> list[Mark]:
-    """Rows that are alike are joined at once, so this is only for safety."""
-    key = alike_key(row)
-    for other in invoice.rows:
-        if key and other is not row and alike_key(other) == key:
-            why = (
-                f"This row and row {ROW} have the same HSN, rate and category, so they must be one."
-            )
-            line = "Add this row's amounts to that one, then remove this row"
-            return [Mark("Duplicate row", line, "hsn", why, other_row=other.id)]
-    return []
-
-
-# --- Against other invoices ---------------------------------------------------------------
-
-
-def _clashes(invoice: SheetInvoice, others: Sequence[Other]) -> list[Mark]:
-    found: dict[str, Mark] = {}
-    for other in others:
-        if not (invoice.date and other.date):
-            continue
-        if financial_year(invoice.date) != financial_year(other.date):
-            continue
-        place = f"the {other.claim} claim" if other.claim else f"row {ROW}"
-        other_row = None if other.claim else other.first_row
-        if invoice.document_type == other.document_type:
-            why = (
-                f"The same invoice, with this GSTIN and number, is also in {place}. "
-                "It can be claimed only once."
-            )
-            line = f"Leave {'this one' if other.claim else 'one of them'} out"
-            mark = Mark("Same invoice twice", line, "number", why, other_row=other_row)
-        elif {invoice.document_type, other.document_type} == {
-            DocumentType.CREDIT_NOTE,
-            DocumentType.DEBIT_NOTE,
-        }:
-            ours, theirs = invoice.document_type.lower(), other.document_type.lower()
-            why = f"This {ours} has the same number as the {theirs} in {place}, from this supplier."
-            line = "Correct the number that's wrong, or leave one of them out"
-            if other.claim:
-                line = "Correct this number, or leave this one out"
-            mark = Mark("Same note number", line, "number", why, other_row=other_row)
-        else:
-            continue
-        found.setdefault(mark.name, mark)
-    return list(found.values())
 
 
 # --- Notes --------------------------------------------------------------------------------

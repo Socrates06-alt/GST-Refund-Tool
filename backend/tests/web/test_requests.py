@@ -129,7 +129,7 @@ def test_nothing_of_another_client(browser, claim):
             )
             assert answer.status_code == 404, (method, path, answer.text)
             tried += 1
-    assert tried == 27
+    assert tried == 39
     assert rows(browser, claim)[0] == row
     assert len(list(browser.store.folder.iterdir())) == 4
 

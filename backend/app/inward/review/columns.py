@@ -14,7 +14,7 @@ from app.core.problems import Unreadable
 from app.core.text import clean_name, clean_text
 from app.inward.from_2b import SUPPLY_TYPES, Details
 from app.lists.blocked_credit import BlockedAnswer
-from app.review.cells import TAXES, pick_from, read_rate, write
+from app.review.cells import TAXES, pick_from, read_rate, read_with
 
 # In the order of 1A, with the names the client sees
 COLUMNS = {
@@ -75,15 +75,4 @@ _READ: dict[str, Callable] = {
 
 
 def read_cell(field: str, typed: object) -> tuple[object, str]:
-    """The value, and what was typed if it isn't a number or a date. Then the value is None."""
-    try:
-        value = _READ[field](typed)
-    except Unreadable:
-        return None, clean_text(typed)
-    # A tax that doesn't apply is blank in 1A, not 0
-    return (None if field in TAXES and not value else value), ""
-
-
-def write_cell(field: str, value: object) -> str:
-    """As the client reads it. Blank gives ""."""
-    return write(value, is_rate=field == "rate")
+    return read_with(_READ, field, typed)
