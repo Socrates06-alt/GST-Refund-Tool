@@ -88,7 +88,7 @@ class Person:
         self.http = httpx.Client(base_url=address, timeout=120, trust_env=False)
         self.waits: list[float] = []
         new = self.http.get("/api/sign-in").json()["is_new"]
-        self.ask("POST", "/sign-in/first" if new else "/sign-in", json=MYSELF)
+        self.ask("POST", "/sign-in/new" if new else "/sign-in", json=MYSELF)
 
     def ask(self, method: str, path: str, **sent):
         started = time.perf_counter()

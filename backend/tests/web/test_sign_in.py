@@ -10,12 +10,12 @@ from app.web.needs import COOKIE
 
 ME = {"email": "someone@gmail.com", "password": "a long password"}
 OPEN = {("GET", "/api/sign-in"), ("POST", "/api/sign-in"), ("DELETE", "/api/sign-in"),
-        ("POST", "/api/sign-in/first")}  # fmt: skip
+        ("POST", "/api/sign-in/new")}  # fmt: skip
 
 
 @pytest.fixture
 def on_own_computer(saved, store):
-    return TestClient(make_app(saved, store, adds_first_account=True))
+    return TestClient(make_app(saved, store, adds_accounts=True))
 
 
 @pytest.fixture
@@ -36,27 +36,33 @@ def test_every_request_needs_it(online):
     assert found >= OPEN
 
 
-def test_the_first_account_on_ones_own_computer(on_own_computer):
+def test_accounts_on_ones_own_computer(on_own_computer):
     http = on_own_computer
     assert http.get("/api/sign-in").json()["is_new"]
-    short = http.post("/api/sign-in/first", json=ME | {"password": "short"})
+    short = http.post("/api/sign-in/new", json=ME | {"password": "short"})
     assert short.json()["errors"][0]["name"] == "Password too short"
-    assert http.post("/api/sign-in/first", json=ME).status_code == 201
+    assert http.post("/api/sign-in/new", json=ME).status_code == 201
     assert http.get("/api/clients").json() == []
     http.cookies.clear()
-    assert http.get("/api/sign-in").json() == {"email": None, "is_new": False, "last_backup": None}
+    assert http.get("/api/sign-in").json() == {
+        "email": None,
+        "can_add": True,
+        "is_new": False,
+        "last_backup": None,
+    }
     other = {"email": "stranger@gmail.com", "password": "another password"}
-    assert http.post("/api/sign-in/first", json=other).status_code == 401  # only once
+    assert http.post("/api/sign-in/new", json=ME).json()["errors"][0]["name"] == "Already added"
+    assert http.post("/api/sign-in/new", json=other).json()["email"] == other["email"]
 
 
-def test_online_a_stranger_cant_make_the_first_one(online):
-    assert not online.get("/api/sign-in").json()["is_new"]
-    assert online.post("/api/sign-in/first", json=ME).status_code == 401
+def test_online_a_stranger_cant_create_one(online):
+    assert not online.get("/api/sign-in").json()["can_add"]
+    assert online.post("/api/sign-in/new", json=ME).status_code == 401
     assert online.post("/api/sign-in", json=ME).status_code == 422
 
 
 def test_signing_in_and_out(on_own_computer, online):
-    on_own_computer.post("/api/sign-in/first", json=ME)
+    on_own_computer.post("/api/sign-in/new", json=ME)
     answer = online.post("/api/sign-in", json=ME | {"email": " Someone@Gmail.com"})
     assert answer.json()["email"] == ME["email"]
     kept = answer.headers["set-cookie"].lower()
@@ -70,7 +76,7 @@ def test_signing_in_and_out(on_own_computer, online):
 
 
 def test_a_new_password_keeps_only_this_browser(on_own_computer, online):
-    on_own_computer.post("/api/sign-in/first", json=ME)
+    on_own_computer.post("/api/sign-in/new", json=ME)
     online.post("/api/sign-in", json=ME)
     wrong = online.put("/api/sign-in/password", json={"old": "wrong", "password": "another one"})
     assert wrong.json()["errors"][0]["field"] == "old"

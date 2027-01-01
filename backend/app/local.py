@@ -126,7 +126,7 @@ def main(wanted: str = "") -> None:
         engine.dispose()
         command.upgrade(tables, "head")  # the backup may be from an older version
 
-    app = from_settings(adds_first_account=True)
+    app = from_settings(adds_accounts=True)
     only_this_computer(app)
     beside = [["app.web.worker"], ["app.storage.backup", "daily", str(folder / "backups")]]
     helpers = [subprocess.Popen([sys.executable, "-m", *one], cwd=BACKEND) for one in beside]

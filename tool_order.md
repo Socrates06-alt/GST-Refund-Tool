@@ -42,7 +42,7 @@ Files, Review and Export at the top of a claim can be clicked at any time. Until
 
 The tool asks for an email and a password before anything else. Both are kept only in the tool's own database, the password in a form no one can read back.
 
-- **On one's own computer,** the first time, the client chooses them there. Online, accounts are made on the server, so a stranger can't make one.
+- **On one's own computer,** the client chooses them on the first start. Later, **Create account** on the same screen adds another, so it doesn't keep out someone who uses this computer. Online there's no such button: accounts are made on the server, so a stranger can't make one.
 - Everyone with an account sees every client.
 - It asks again after 7 days, or after **Sign out**. Then it opens where the client was.
 - **Account**, on the Clients screen, shows the email and the last backup. It has **Change password**, which signs out every other browser, and **Sign out**.
@@ -54,7 +54,8 @@ The tool asks for an email and a password before anything else. Both are kept on
 | 3 | Password too long | Over 200 characters | Types a shorter one |
 | 4 | Wrong email or password | Either is wrong. It doesn't say which | Checks both |
 | 5 | Too many tries | 5 wrong tries | Waits 15 minutes |
-| 6 | Wrong password | In Change password, the one used now is wrong | Types it again |
+| 6 | Already added | The new account's email has one | Signs in with it, or opens `new-password.bat` |
+| 7 | Wrong password | In Change password, the one used now is wrong | Types it again |
 
 ---
 

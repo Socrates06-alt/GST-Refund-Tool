@@ -52,3 +52,13 @@ def test_the_first_time(screen):
     expect(screen.button("Sign in")).to_be_visible()
     page.reload()
     expect(screen.button("Sign in")).to_be_visible()
+
+    # Someone else on this computer
+    screen.button("Create account").click()
+    page.get_by_label("Email").fill(EMAIL)
+    page.get_by_label("New password, for this tool").fill("their password")
+    screen.button("Create account").click()
+    screen.sees("Already added.")
+    page.get_by_label("Email").fill("other@example.com")
+    screen.button("Create account").click()
+    screen.title("Clients")

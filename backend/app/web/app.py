@@ -18,16 +18,16 @@ CLIENT = "/api/clients/{client_id}"
 CLAIM = CLIENT + "/claims/{claim_id}"
 
 
-def make_app(engine: Engine, store: FileStore, adds_first_account: bool = False) -> FastAPI:
-    """`adds_first_account` lets whoever opens it first choose the email and password. Only for
-    one's own computer, as online that could be a stranger.
+def make_app(engine: Engine, store: FileStore, adds_accounts: bool = False) -> FastAPI:
+    """`adds_accounts` lets whoever opens it create an account. Only for one's own computer, as
+    online that could be a stranger.
     """
     app = FastAPI(
         title="GST refund tool",
         responses={code: {"model": Errors} for code in (400, 401, 404, 409, 422, 500)},
     )
     app.state.engine, app.state.store = engine, store
-    app.state.adds_first_account = adds_first_account
+    app.state.adds_accounts = adds_accounts
     answer_errors(app)
     app.include_router(sign_in.open_to_all, prefix="/api/sign-in", tags=["Sign-in"])
     app.include_router(_behind_sign_in(), dependencies=[Depends(who_is_it)])
@@ -48,6 +48,6 @@ def _behind_sign_in() -> APIRouter:
     return all_
 
 
-def from_settings(adds_first_account: bool = False) -> FastAPI:
+def from_settings(adds_accounts: bool = False) -> FastAPI:
     engine, store = open_database(config.database_url()), FileStore(config.files_folder())
-    return make_app(engine, store, adds_first_account)
+    return make_app(engine, store, adds_accounts)

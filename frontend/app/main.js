@@ -35,7 +35,7 @@ function Door() {
   }, []);
   if (account.problem) return html`<${NoScreen} problem=${account.problem} />`;
   if (!account.value) return null;
-  if (!account.value.email) return html`<${SignIn} isNew=${account.value.is_new} onSignedIn=${account.set} />`;
+  if (!account.value.email) return html`<${SignIn} canAdd=${account.value.can_add} isNew=${account.value.is_new} onSignedIn=${account.set} />`;
   return html`<${Screen} /><${Tour} />`;
 }
 

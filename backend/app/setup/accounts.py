@@ -30,7 +30,9 @@ MOST_TRIES, WAIT = 5, timedelta(minutes=15)
 SHORTEST, LONGEST = 8, 200
 
 EMAIL_INVALID = Finding("Email invalid", "Type it in full, such as name@gmail.com", "email")
-EMAIL_USED = Finding("Already added", "Pick another email, or change its password", "email")
+EMAIL_USED = Finding(
+    "Already added", "Sign in with it. For a new password, open new-password.bat", "email"
+)
 NO_SUCH_EMAIL = Finding("Not found", "No account has this email", "email")
 PASSWORD_SHORT = Finding("Password too short", f"Use at least {SHORTEST} characters", "password")
 PASSWORD_LONG = Finding("Password too long", f"Use at most {LONGEST} characters", "password")
