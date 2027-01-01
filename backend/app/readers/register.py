@@ -1,8 +1,8 @@
-"""Reads a purchase register, and groups its items into invoices."""
+"""Reads a purchase or sales register, and groups its items into invoices."""
 
 import hashlib
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import astuple, dataclass
 from datetime import date
 from decimal import Decimal
@@ -33,6 +33,8 @@ HEADINGS = {
     "cgst_rate": Heading("CGST %", optional=True),
     "sgst_rate": Heading("SGST %", optional=True),
 }
+# The same columns, but the client's own number is the voucher's, and Inv/Ref No is blank
+SALES_HEADINGS = HEADINGS | {"number": Heading("Voucher No"), "date": Heading("Voucher Date")}
 
 
 @dataclass(frozen=True)
@@ -103,8 +105,8 @@ class Entry:
         return add_up(*(item.sgst for item in self.items))
 
 
-def read_register(sheets: Sheets) -> Register:
-    table = find_table(sheets, HEADINGS)
+def read_register(sheets: Sheets, headings: Mapping[str, Heading] = HEADINGS) -> Register:
+    table = find_table(sheets, headings)
     items, grand_total = [], None
     for row in table:
         if _is_grand_total(row):
@@ -166,3 +168,15 @@ def group_items(items: Iterable[Item]) -> tuple[list[Entry], list[Entry]]:
         groups[key].append(item)
     entries = [Entry(tuple(group)) for group in groups.values()]
     return [e for e in entries if e.gstin], [e for e in entries if not e.gstin]
+
+
+def group_sales(items: Iterable[Item]) -> list[Entry]:
+    """Groups the lines by number and financial year, as the client gives each number once.
+
+    A line without a number or a date can't be matched, so it's left out.
+    """
+    groups: dict[tuple, list[Item]] = defaultdict(list)
+    for item in items:
+        if item.number and item.date:
+            groups[item.number, _year(item)].append(item)
+    return [Entry(tuple(group)) for group in groups.values()]

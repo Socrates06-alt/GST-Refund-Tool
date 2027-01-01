@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from app.core.finding import Finding
 
 FROM_PORTAL = "Upload the 2B as downloaded from the portal"
+GSTR_1_FROM_PORTAL = "Upload the GSTR-1 as downloaded from the portal"
 
 
 class FileError(Exception):
@@ -18,7 +19,7 @@ def cannot_read() -> FileError:
 
 
 def unknown_file() -> FileError:
-    return FileError("Not a 2B or a register", "Upload the 2B or the purchase register")
+    return FileError("Not a 2B or a register", "Upload the 2B or a register")
 
 
 def sheet_missing(sheet: str) -> FileError:
@@ -37,3 +38,15 @@ def month_unknown() -> FileError:
 
 def gstin_unknown() -> FileError:
     return FileError("Can't tell the GSTIN", FROM_PORTAL)
+
+
+def cannot_read_gstr_1() -> FileError:
+    return FileError("Can't read the file", GSTR_1_FROM_PORTAL)
+
+
+def not_a_gstr_1() -> FileError:
+    return FileError("Not a GSTR-1", GSTR_1_FROM_PORTAL)
+
+
+def not_filed() -> FileError:
+    return FileError("Not filed yet", "File this GSTR-1 on the portal, then upload it again")

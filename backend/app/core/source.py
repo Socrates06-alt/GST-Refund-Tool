@@ -5,6 +5,7 @@ class Source(StrEnum):
     """Where a value in 1A came from. Kept for every filled cell."""
 
     TWO_B = "2B"
+    GSTR_1 = "GSTR-1"
     REGISTER = "Register"
     MASTER = "Master"
     CALCULATED = "Calculated"

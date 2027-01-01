@@ -5,6 +5,7 @@ from app.core.file_kind import FileKind
 from app.readers.errors import FileError
 from app.readers.excel import open_sheets
 from app.readers.kind import tell_kind
+from tests.samples import sales
 from tests.samples import workbooks as samples
 
 MARCH = samples.march()
@@ -36,3 +37,23 @@ def test_one_with_something_missing_is_still_told():
 def test_any_other_file(book):
     with pytest.raises(FileError, match="Not a 2B or a register"):
         kind(book)
+
+
+def test_a_sales_register_by_its_title_or_sheet():
+    book = sales.sales_register(sales.march())
+    assert kind(book) is FileKind.SALES
+    book.active["A1"] = "GST Report"
+    assert kind(book) is FileKind.SALES
+    book.active["A1"], book.active.title = "Sales Register", "Sheet1"
+    assert kind(book) is FileKind.SALES
+
+
+def test_a_register_that_doesnt_say_goes_by_its_place():
+    book = sales.sales_register(sales.march())
+    book.active["A1"], book.active.title = "GST Report", "Sheet1"
+    sheets = open_sheets(samples.to_bytes(book))
+    assert tell_kind(sheets) is FileKind.REGISTER
+    assert tell_kind(sheets, FileKind.SALES) is FileKind.SALES
+    assert tell_kind(sheets, FileKind.TWO_B) is FileKind.REGISTER
+    purchase = open_sheets(samples.to_bytes(samples.register(MARCH.items)))
+    assert tell_kind(purchase, FileKind.SALES) is FileKind.REGISTER

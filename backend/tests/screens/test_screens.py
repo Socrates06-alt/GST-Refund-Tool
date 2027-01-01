@@ -228,7 +228,7 @@ def test_the_files(screen):
     screen.pick_file("Upload files", "wrong.xlsx", b"not Excel")
     screen.sees("Upload an Excel file without a password")
     screen.pick_file("Replace wrong.xlsx", "master.xlsx", MASTER)
-    screen.sees("Upload the 2B or the purchase register")
+    screen.sees("Upload the 2B or a register")
     screen.pick_file("Replace master.xlsx", "march.xlsx", TWO_B)
     screen.title("March 2025")
     expect(screen.page.locator(".file.good")).to_have_count(1)
