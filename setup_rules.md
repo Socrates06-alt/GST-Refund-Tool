@@ -98,3 +98,4 @@ Screen: [Client box](tool_order.md#175-list)
 - **3B rules:** see [3B check](tool_order.md#3b-check).
 - **2B's other sheets, and invoice types other than Regular** (such as SEZ and deemed export): to be decided together. Until then, they aren't filled into 1A.
 - **Outward setup and sales register:** now in [outward_tool_order.md](outward_tool_order.md#step-1-upload).
+- **Registers and masters with other headings:** the tool has its own fixed headings, and matches the client's to them. Known names and what's inside a column come first, then a decision model such as Jev suggests the rest, from the heading names only. The client confirms, and it's remembered for that client. First needed: sample registers from other clients, and a check of Jev's own price and privacy pages.
