@@ -99,8 +99,13 @@ class Review:
         args = self.session, self.client, self.claim.id, shown.invoice.id, shown.invoice.version
         return actions.choose(*args, choice, row_id=shown.row.id)
 
-    def use_suggestions(self):
-        return actions.use_suggestions(self.session, self.client, self.claim.id)
+    def offers(self):
+        return actions.list_offers(self.session, self.client, self.claim.id)
+
+    def use_suggestions(self, picked=None):
+        """Without any picked: each that has only one HSN."""
+        picked = picked or {o.key: o.hsns[0] for o in self.offers() if len(o.hsns) == 1}
+        return actions.use_suggestions(self.session, self.client, self.claim.id, picked)
 
     def undo(self):
         return undo(self.session, OUTWARD, self.client, self.claim.id, self.page().last_change)
@@ -138,7 +143,7 @@ def random_change(review, random):
             return actions.leave_out_row(*args, row.id, row.version, out=not shown.left_out)
         invoice = shown.invoice
         return actions.leave_out(*args, invoice.id, invoice.version, out=not shown.left_out)
-    if kind == 2 and review.page().suggestions:
+    if kind == 2 and any(len(offer.hsns) == 1 for offer in review.offers()):
         return review.use_suggestions()
     offered = [c for mark in (*shown.errors, *shown.notes) for c in mark.get("choices", ())]
     if kind == 3 and offered:

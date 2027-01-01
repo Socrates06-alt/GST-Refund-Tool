@@ -100,6 +100,11 @@ export class Sheet {
     return work;
   }
 
+  /** Asks for something once the changes before it are done. */
+  after(request) {
+    return this.queue.then(request);
+  }
+
   /** Checks every row again, after the changes before it are done. Gives how many rows it filled. */
   recheck() {
     const work = this.queue.then(async () => {

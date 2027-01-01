@@ -52,5 +52,6 @@ class Side:
 
     @property
     def suggested(self) -> ColumnElement[bool]:
-        """Rows with a suggestion to accept."""
-        return func.jsonb_path_exists(self.tables.rows.errors, cast("$[*].suggested", JSONPATH))
+        """Rows with an HSN to accept or to pick."""
+        path = '$[*] ? (@.field == "hsn" && exists(@.options[0]))'
+        return func.jsonb_path_exists(self.tables.rows.errors, cast(path, JSONPATH))

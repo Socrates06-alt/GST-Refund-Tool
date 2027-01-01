@@ -68,7 +68,7 @@ class Page:
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusCount]]  # those that can be picked under each filter
     last_change: int | None  # to undo
-    suggestions: int  # rows with an HSN to accept
+    suggestions: int  # rows with an HSN to accept or to pick
     to_correct: list[str]  # the columns needed to correct these rows. Only under Errors
 
 

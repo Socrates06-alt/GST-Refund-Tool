@@ -9,7 +9,7 @@ from playwright.sync_api import expect
 
 from tests.export import utility
 from tests.samples import sales, workbooks
-from tests.samples.sales import ASTER, BIRCH, CASH, CREDIT, GLUE, SANDAL_A, Sale
+from tests.samples.sales import ASTER, BIRCH, CASH, CREDIT, DEBIT, GLUE, SANDAL_A, Sale
 
 NAMELESS = replace(SANDAL_A, name="SANDAL C", hsn="")
 BELT = replace(SANDAL_A, name="BELT", hsn="", group="SUNDRY")
@@ -42,6 +42,34 @@ def outward(screen):
     return screen
 
 
+def test_suggestions_with_several_hsns(screen):
+    """Nothing is ticked for the client until an HSN is picked. Every invoice can be seen."""
+    bag = replace(SANDAL_A, name="BAG", hsn="4202")
+    blank = [Sale(ASTER, f"SF/{n}", "05-03-2025", (NAMELESS,)) for n in range(2, 12)]
+    sold = [Sale(ASTER, "SF/1", "04-03-2025", (SANDAL_A,)), *blank,
+            Sale(BIRCH, "B/1", "06-03-2025", (SANDAL_A, replace(bag, group="BAGS")))]  # fmt: skip
+    note = Sale(BIRCH, "DN/1", "08-03-2025", (SANDAL_A,), kind=DEBIT)
+    files = {
+        "r1.json": sales.to_json(sales.gstr_1([*sold, note])),
+        "sales.xlsx": workbooks.to_bytes(sales.sales_register(sold)),
+    }
+    screen.to_outward(outward=files)
+    screen.button("Suggestions").click()
+    lines = screen.page.locator("dialog tbody tr")
+    item, several = lines.nth(0), lines.nth(1)
+    expect(item).not_to_contain_text("SF/11")
+    screen.button("Show all 10").click()
+    expect(item).to_contain_text("SF/11")
+    expect(several.get_by_role("checkbox")).to_be_disabled()
+    expect(screen.button("Fill 10 rows")).to_be_enabled()
+    several.get_by_role("combobox").click()
+    screen.page.get_by_role("option", name="4202").click()
+    expect(several.get_by_role("checkbox")).to_be_checked()
+    screen.button("Fill 11 rows").click()
+    screen.message("HSN filled on 11 rows. Saved to Items")
+    screen.errors(0)
+
+
 def small_row(screen, place):
     return screen.page.locator("tbody tr").filter(has=screen.page.locator(".fixed")).nth(place)
 
@@ -53,10 +81,24 @@ def test_from_the_files_to_the_json(outward):
     expect(screen.side("Inward")).to_have_text(re.compile("Inward 1$"))
     expect(screen.side("Outward")).to_have_text(re.compile("Outward 4$"))
 
-    screen.button("Use all suggestions").click()
+    screen.button("Suggestions").click()
+    lines = screen.page.locator("dialog tbody tr")
+    expect(lines).to_have_text([
+        re.compile("SANDAL C.*Every other GENTS item at 12% has it.*640299.*1.*SF/2"),
+        re.compile("Credit Note to Aster Footwear.*the only HSN this buyer.*640299.*1.*CN/1"),
+    ])  # fmt: skip
+    use = screen.page.get_by_role("checkbox")
+    use.nth(1).uncheck()
+    expect(screen.button("Fill 1 row")).to_be_enabled()
+    use.nth(0).uncheck()
+    expect(screen.button("Fill")).to_be_disabled()
+    use.nth(0).check()
+    use.nth(1).check()
+    screen.button("Fill 2 rows").click()
     screen.message("HSN filled on 2 rows. Saved to Items")
+    expect(screen.page.locator("dialog")).to_have_count(0)
     screen.errors(2)
-    expect(screen.button("Use all suggestions")).to_have_count(0)
+    expect(screen.button("Suggestions")).to_have_count(0)
     screen.button("Undo").click()
     screen.errors(4)
     screen.choose("SF/2", "Use 640299")
@@ -200,4 +242,4 @@ def test_the_tour(screen):
     screen.to_outward(outward=FILES)
     screen.button("What each button does").click()
     screen.tours("Inward and Outward", "Status", "All, Errors, Ready", "Filter", "Add row",
-                 "Use all suggestions", "Recheck", "Undo", "Export")  # fmt: skip
+                 "Suggestions", "Recheck", "Undo", "Export")  # fmt: skip

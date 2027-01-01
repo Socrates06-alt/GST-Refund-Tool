@@ -289,7 +289,7 @@ An HSN belongs to an **item**, not to a stock group. The tool looks for it in th
 If number 3 finds two different HSNs for the same item, the tool doesn't pick. The error is "Choose the HSN", with a button for each.
 
 ### Suggestions
-A suggestion is only a button, such as **Use 640299**. Nothing is filled until the client clicks it.
+A suggestion is only offered, as a button such as **Use 640299** on the row, and in the **Suggestions** list. Nothing is filled until the client clicks it.
 
 | The document | The suggestion comes from | It's given only if |
 |---|---|---|
@@ -299,7 +299,10 @@ A suggestion is only a button, such as **Use 640299**. Nothing is filled until t
 - If the buyer bought items with several HSNs at that rate, the error is "Choose the HSN", with a button for each. It's the same for an item sold at several rates, if each rate suggests another HSN.
 - "Primary" isn't a stock group: it's what Tally shows for an item without one. It gives no suggestion.
 - A buyer without a GSTIN gives no suggestion.
-- **Use all suggestions,** one button at the top of the sheet, accepts all of them in one click. **Undo** takes it back in one go. "Choose the HSN" isn't included, as the client must pick.
+- **Suggestions,** a button at the top of the sheet, lists them all before anything is filled: the item or the note, why, the HSN, how many rows, and every invoice it goes on.
+  - Those with one HSN are ticked, and the client can clear any.
+  - Those of "Choose the HSN" are there too, with a dropdown. They're filled only once the client picks one.
+  - Its button says how many rows it fills, such as **Fill 12 rows**. **Undo** takes it back in one go.
 
 ### After the client answers
 1. An answer for an **item** fills every blank line of that item, in the whole claim, and is saved in the Items list.
@@ -470,7 +473,7 @@ The utility doesn't check that the tax is value × rate. That check is the tool'
 - Filters, the status filter, search, **Flagged**, **Recheck** and **Undo** work as on the inward sheet, each for the side that's open.
 - **Flagged** shows Status, No., HSN/SAC and Taxable Value, and the columns with an error.
 - Clicking a status shows what it means and what to do. For an HSN, it also gives what the client needs to answer: the item's name and stock group, or the buyer for a note. GSTR-1 has only the buyer's GSTIN, so the name comes from the sales register, if that buyer is in it.
-- **Use all suggestions** is there as long as any suggestion is open.
+- **Suggestions** is there as long as any suggestion is open, or any HSN can be picked from a list.
 
 ### Editing
 

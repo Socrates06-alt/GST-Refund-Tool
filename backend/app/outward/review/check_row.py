@@ -8,7 +8,7 @@ from app.core.money import write_rate
 from app.outward.from_gstr1 import SupplyType
 from app.outward.review.columns import AMOUNTS, COLUMNS
 from app.outward.review.sheet import SheetInvoice, SheetRow
-from app.outward.review.suggestions import Suggestions
+from app.outward.review.suggestions import Suggestions, several_in_register
 from app.review.check_amounts import (
     FROM_BILL,
     NUMBERS_ONLY,
@@ -59,7 +59,7 @@ def missing_hsn(invoice: SheetInvoice, row: SheetRow, suggestions: Suggestions) 
     """What the client needs to answer: the item, or who bought it. With a suggestion if any."""
     pick = "Pick the right one, or type another"
     if row.hsn_options:
-        why = f"{row.items[0]} has {len(row.hsn_options)} HSNs in the register."
+        why = several_in_register(row.items[0], row.hsn_options)
         return Mark(CHOOSE, pick, "hsn", why, options=tuple(map(Option, row.hsn_options)))
     why, line = _why_missing(invoice, row, suggestions)
     found = suggestions.find(invoice.gstin, row)

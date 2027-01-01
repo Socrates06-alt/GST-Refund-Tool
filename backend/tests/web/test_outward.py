@@ -55,7 +55,10 @@ def test_the_page(browser, claim):
 
 
 def test_using_the_suggestions(browser, claim):
-    done = browser.ask("POST", f"{claim}/outward/suggestions")
+    [offer] = browser.ask("GET", f"{claim}/outward/suggestions")
+    assert (offer["hsns"], len(offer["numbers"])) == (["640299"], 1)
+    picked = {"picked": {offer["key"]: "640299"}}
+    done = browser.ask("POST", f"{claim}/outward/suggestions", json=picked)
     assert (done["counts"]["Errors"], done["suggestions"]) == (1, 0)
     assert done["saved_in"] == ["Items"]
     undone = browser.ask("POST", f"{claim}/outward/undo", json={"change": done["last_change"]})

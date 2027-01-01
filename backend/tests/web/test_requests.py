@@ -112,6 +112,7 @@ def test_nothing_of_another_client(browser, claim):
         "files": {"seen": 1, "reversals": dict.fromkeys(FIELDS, "0")},
         "rows": {"cells": {}},
         "try": {"cells": {}},
+        "suggestions": {"picked": {}},
     }
     tried = 0
     for path, methods in browser.http.get("/openapi.json").json()["paths"].items():

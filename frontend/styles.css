@@ -229,6 +229,15 @@ dialog { box-sizing: border-box; width: min(520px, calc(100vw - 32px)); max-heig
 dialog.wide { width: min(800px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgba(0, 0, 0, .3); }
 dialog form { display: grid; gap: 20px; margin-top: 16px; }
+.scroll:has(> .offers) { max-height: calc(100vh - 220px); }
+.offers { min-width: 640px; }
+.offers thead th { position: sticky; top: 0; z-index: 1; background: var(--canvas); }
+.offers th, .offers td { vertical-align: top; }
+.offers tr > :first-child { padding-left: 0; }
+.offers .tick { min-height: 0; margin: 0; }
+.offers tbody .soft { margin-top: 2px; font-weight: 400; }
+.offers td > .pick { margin: -6px 0; }
+.offers .b { height: 28px; padding: 0 12px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
 .fields + .soft:not(:empty) { margin-top: 12px; }
 

@@ -10,6 +10,7 @@ import { AddRow } from "./add-row.js";
 import { itemsOf } from "./choices.js";
 import { SIDES, fewer } from "./columns.js";
 import { useSheet } from "./sheet.js";
+import { Suggestions } from "./suggestions.js";
 
 const DOTS = { Errors: "red", Ready: "green" };
 const KIND_DOTS = { Error: "red", Ready: "green", Note: "grey", "Left out": "grey" };
@@ -48,6 +49,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const [current, setCurrent] = useState(null); // the row clicked last, for Add row
   const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [adding, setAdding] = useState(null); // the row whose invoice gets a new one, while that pop-up is open
+  const [offers, setOffers] = useState(null); // the suggestions, while their pop-up is open
   const [checking, setChecking] = useState(false);
   const [onlyWrong, setOnlyWrong, keepOnlyWrong] = useKept("error-columns");
   const [search, setSearch] = useState(sheet.search);
@@ -121,10 +123,18 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
     tell(await sheet.change(null, () => api.post(`${sheet.path}/undo`, { change: sheet.lastChange })), "Undone");
   };
 
-  const useSuggestions = async () => {
+  const showSuggestions = async () => {
     setOpen(null);
-    const rows = sheet.suggestions;
-    if (await sheet.change(null, () => api.post(`${sheet.path}/suggestions`))) say(`HSN filled on ${count(rows, "row")}. Saved to Items`);
+    try {
+      setOffers(await sheet.after(() => api.get(`${sheet.path}/suggestions`)));
+    } catch (problem) {
+      sayProblem(problem);
+    }
+  };
+  const useSuggestions = async (picked, rows) => {
+    const answer = await sheet.change(null, () => api.post(`${sheet.path}/suggestions`, { picked }));
+    setOffers(null);
+    if (answer) say(`HSN filled on ${count(rows, "row")}${answer.saved_in.length ? ". Saved to Items" : ""}`);
   };
 
   const openList = (next) => {
@@ -170,7 +180,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
             onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Flagged</button>`}
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
-          ${sheet.suggestions > 0 && html`<button type="button" class="b" data-tip="use-suggestions" onClick=${useSuggestions}><${Icon} name="tick" />Use all suggestions</button>`}
+          ${sheet.suggestions > 0 && html`<button type="button" class="b" data-tip="use-suggestions" onClick=${showSuggestions}><${Icon} name="tick" />Suggestions</button>`}
           <${Search} label=${side.search} value=${search} onInput=${find} />
           <button type="button" class="b" data-tip="add-row" onClick=${() => startAdding(current)}><${Icon} name="plus" />Add row</button>
         </div>
@@ -183,6 +193,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
       ${opened && html`<${Pop} key=${open.id} title=${titleOf(opened)} anchor=${open.pill} beside hover=${open.hovered ? hover : null}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}
       ${adding && html`<${AddRow} path=${sheet.path} side=${side} columns=${columns} to=${adding} onAdd=${add} onClose=${() => setAdding(null)} />`}
+      ${offers && html`<${Suggestions} offers=${offers} onUse=${useSuggestions} onClose=${() => setOffers(null)} />`}
     </div>`;
 }
 

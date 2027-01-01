@@ -19,14 +19,15 @@ from app.outward.review.columns import DETAILS, read_cell
 from app.outward.review.recheck import recheck
 from app.outward.review.sheet import SheetInvoice, SheetRow
 from app.outward.review.side import OUTWARD
-from app.outward.review.suggestions import Suggestions
+from app.outward.review.suggestions import Offer, Suggestions, load_suggestions
 from app.readers.register_lines import item_key
 from app.review.actions import allow, is_offered, take_invoice, take_row
 from app.review.change import Changed
 from app.review.check_details import number_finding
 from app.review.marks import Choice
 from app.setup.wording import hsn_finding
-from app.storage.tables import Client, OutwardInvoice, OutwardRow
+from app.storage.records import Outdated
+from app.storage.tables import Client, OutwardInvoice
 
 
 def change_cell(
@@ -52,27 +53,35 @@ def change_cell(
     return work.finish()
 
 
-def use_suggestions(session: Session, client: Client, claim_id: int) -> Changed:
-    """Fills every HSN that has one suggestion. Those with several are left to the client."""
+def list_offers(session: Session, client: Client, claim_id: int) -> list[Offer]:
+    """What can be filled with a suggestion, and where. Nothing is changed."""
+    return load_suggestions(session, Work(session, client, claim_id).claim).offers()
+
+
+def use_suggestions(
+    session: Session, client: Client, claim_id: int, picked: Mapping[str, str]
+) -> Changed:
+    """Fills the HSN picked for each offer, by the offer's key."""
     work = Work(session, client, claim_id)
-    query = (
-        select(OutwardRow.invoice_id, OutwardRow.id, OutwardRow.items, OutwardRow.errors)
-        .join(OutwardInvoice, OutwardInvoice.id == OutwardRow.invoice_id)
-        .where(OutwardInvoice.claim_id == work.claim.id, OUTWARD.suggested)
-    )
-    answers, of_rows, ids = {}, {}, set()
-    for invoice_id, row_id, items, errors in session.execute(query):
-        hsn = next(mark["suggested"] for mark in errors if "suggested" in mark)
-        if items:
-            answers[item_key(items[0])] = (items[0], hsn)
-        else:
-            of_rows[row_id] = hsn
-            ids.add(invoice_id)
-    allow(bool(answers or of_rows))
-    for invoice in work.take(ids):
+    suggestions = load_suggestions(session, work.claim)
+    offers = {offer.key: offer for offer in suggestions.offers()}
+    allow(bool(picked))
+    if any(key not in offers or hsn not in offers[key].hsns for key, hsn in picked.items()):
+        raise Outdated  # the rows have changed since they were shown
+    answers = {
+        item_key(offers[key].item): (offers[key].item, hsn)
+        for key, hsn in picked.items()
+        if offers[key].item
+    }
+    of_rows = {
+        blank.row_id: (blank.invoice_id, picked[f"row {blank.row_id}"])
+        for blank in suggestions.blanks
+        if f"row {blank.row_id}" in picked
+    }
+    for invoice in work.take({invoice_id for invoice_id, _ in of_rows.values()}):
         for row in invoice.rows:
             if row.id in of_rows:
-                edit.fill_hsn(row, of_rows[row.id], Source.TYPED)
+                edit.fill_hsn(row, of_rows[row.id][1], Source.TYPED)
         edit.join_alike(invoice)
     work.save_answers(answers)
     return work.finish()

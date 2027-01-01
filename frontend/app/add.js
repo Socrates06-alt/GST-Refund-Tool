@@ -1,4 +1,4 @@
-// The pop-up that every Add button opens
+// The pop-up that every Add button opens, and Suggestions
 import { Icon } from "./icon.js";
 import { Problem } from "./api.js";
 import { html, useLayoutEffect, useRef, useState } from "./lib.js";
@@ -10,9 +10,9 @@ const isBlank = (box) => (box.matches("button") ? Boolean(box.querySelector(".no
 /**
  * Nothing is wrong until Add is pressed. If it's refused then, each error is shown below its box.
  * `onAdd` sends it, and closes the pop-up if that worked. The children are drawn by a function that
- * gets the problem. `names` are of the boxes that show their own errors. The rest come at the bottom.
+ * gets the problem. `action` is its button, which waits until it's `ready`. `names` are of the boxes that show their own errors. The rest come at the bottom.
  */
-export function AddBox({ title, names = [], wide, onAdd, onClose, children }) {
+export function AddBox({ title, action = "Add", ready = true, names = [], wide, onAdd, onClose, children }) {
   const box = useRef();
   const [problem, setProblem] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -40,7 +40,7 @@ export function AddBox({ title, names = [], wide, onAdd, onClose, children }) {
       <form noValidate onSubmit=${add}>
         ${children(problem)}
         ${others.length > 0 && html`<div>${others.map((error) => html`<${ErrorLine} error=${error} />`)}</div>`}
-        <div class="bar" style="justify-content: flex-end"><button type="submit" class="b dark" disabled=${saving}>Add</button></div>
+        <div class="bar" style="justify-content: flex-end"><button type="submit" class="b dark" disabled=${saving || !ready}>${action}</button></div>
       </form>
     </dialog>`;
 }

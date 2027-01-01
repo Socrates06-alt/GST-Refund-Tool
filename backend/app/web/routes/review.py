@@ -85,7 +85,7 @@ class PageShape(BaseModel):
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusShape]]
     last_change: int | None  # to undo
-    suggestions: int = 0  # rows with an HSN to accept. Only on the outward side
+    suggestions: int = 0  # rows with an HSN to accept or to pick. Only on the outward side
     to_correct: list[str] = []  # the columns needed to correct these rows. Only under Errors
 
 
@@ -130,6 +130,24 @@ class Picked(Seen):
     choice: Choice
     option: str = ""  # the one picked, if the choice has several
     row_id: int | None = None  # the row it was picked on
+
+
+class OfferShape(BaseModel):
+    """A suggestion, and every document it fills."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    item: str
+    document_type: str
+    buyer: str
+    hsns: list[str]
+    why: str
+    numbers: list[str]
+
+
+class Accepted(BaseModel):
+    picked: dict[str, str]  # the HSN for each offer, by its key
 
 
 class Undo(BaseModel):
@@ -325,11 +343,16 @@ def make_router(
 
     if side.has_suggestions:
 
-        @router.post("/suggestions")
-        def use_suggestions(box: Box, claim_id: int) -> ChangedShape:
-            """Accepts every suggestion, as one change."""
+        @router.get("/suggestions")
+        def suggestions(box: Box, claim_id: int) -> list[OfferShape]:
             with box() as (session, client):
-                changed = actions.use_suggestions(session, client, claim_id)
+                return actions.list_offers(session, client, claim_id)
+
+        @router.post("/suggestions")
+        def use_suggestions(box: Box, claim_id: int, accepted: Accepted) -> ChangedShape:
+            """Accepts those picked, as one change."""
+            with box() as (session, client):
+                changed = actions.use_suggestions(session, client, claim_id, accepted.picked)
                 return after(session, client, claim_id, changed)
 
         @router.post("/rows/{row_id}/left-out")

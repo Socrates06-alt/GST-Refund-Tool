@@ -30,10 +30,25 @@ class Suggestion:
     why: str
 
 
+@dataclass
+class Offer:
+    """One question to the client: what it's about, its HSNs, and every document it fills."""
+
+    key: str
+    item: str  # blank for a document that has no lines in the register
+    document_type: str
+    buyer: str
+    hsns: tuple[str, ...]
+    why: str
+    numbers: list[str]  # of the documents, one for each row
+
+
 @dataclass(frozen=True)
 class Blank:
     """A row without an HSN, with what's needed to check it alone."""
 
+    row_id: int
+    number: str
     invoice_id: int
     gstin: str
     name: str
@@ -89,6 +104,37 @@ class Suggestions:
             return Suggestion(hsns, f"It's the only HSN this buyer bought {at}")
         return Suggestion(hsns, f"This buyer bought items with {len(hsns)} HSNs {at}.")
 
+    def offers(self) -> list[Offer]:
+        """Everything that has an HSN to accept or to pick. An item is asked once."""
+        rows: dict[str, list[Blank]] = defaultdict(list)
+        for blank in self.blanks:
+            item = blank.items and f"item {item_key(blank.items[0])}"
+            rows[item or f"row {blank.row_id}"].append(blank)
+        offers = []
+        for key, blanks in rows.items():
+            found = [one for blank in blanks if (one := self._for(blank))]
+            if not found:
+                continue
+            first = blanks[0]
+            offers.append(
+                Offer(
+                    key,
+                    first.items[0] if first.items else "",
+                    first.document_type,
+                    first.name or first.gstin,
+                    tuple(sorted({hsn for one in found for hsn in one.hsns})),
+                    found[0].why.rstrip("."),
+                    [blank.number for blank in blanks],
+                )
+            )
+        return offers
+
+    def _for(self, blank: Blank) -> Suggestion | None:
+        if blank.options:
+            why = several_in_register(blank.items[0], blank.options)
+            return Suggestion(tuple(blank.options), why)
+        return self.find(blank.gstin, blank)
+
     def _of_group(self, row: HasItems) -> str:
         """Blank if its stock group has none at this rate, or several."""
         found = [self._by_group.get((item_key(group), row.rate), set()) for group in row.groups]
@@ -96,14 +142,20 @@ class Suggestions:
         return hsns.pop() if len(hsns) == 1 else ""
 
 
+def several_in_register(item: str, hsns: Sequence[str]) -> str:
+    return f"{item} has {len(hsns)} HSNs in the register."
+
+
 def load_suggestions(session: Session, claim: Claim) -> Suggestions:
     document, row = OutwardInvoice, OutwardRow
     query = _rows(
         claim,
         row.hsn == "",
+        *(row.id, document.number),
         *(document.id, document.gstin, document.name, document.document_type),
         *(row.items, row.groups, row.hsn_options, row.rate, row.errors),
     )
+    query = query.order_by(document.position, row.position)
     blanks = [Blank(*found) for found in session.execute(query)]
     if not blanks:
         return Suggestions((), ())

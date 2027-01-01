@@ -100,7 +100,7 @@ Only two are left, and neither holds up the building.
 - **Reverse charge sales, and the 0% part of an invoice:** not filled, only listed.
 - **Other GSTR-1 tables:** not filled, only listed.
 - **An invoice entered twice in the register:** if every line is repeated exactly, it's used once, with a note.
-- **Suggestions:** one click for each, or **Use all suggestions** for all.
+- **Suggestions:** one click for each, or the **Suggestions** list for all.
 - **B2C-Small below zero:** an error.
 - **The portal's ZIP:** taken as it is.
 
@@ -424,7 +424,7 @@ Then:
 
 **Do**
 1. **Change a cell.** Type, document type, number and date change on every row of the document. Others change only that row.
-2. **Use a suggestion,** or pick one of the choices, with one click. **Use all suggestions** accepts every open one, as one change.
+2. **Use a suggestion,** or pick one of the choices, with one click. **Suggestions** lists every open one, and fills those ticked, as one change.
 3. **Add, remove and join** rows, **leave out** and bring back documents, as on the inward side.
 4. **Choices:** use GSTR-1's amounts, put GSTR-1's details back, remove a close match.
 5. **Undo** any change of this side, one at a time, back to the start.
@@ -435,7 +435,7 @@ Then:
 - An invoice of 15,000 is split by hand into 10,000 and 5,000 with two HSNs. It equals GSTR-1 and turns Ready.
 - A row for a document that isn't in GSTR-1 is refused.
 - B2C-Small's number and date can't be changed.
-- Use all suggestions never fills "Choose the HSN", and one Undo takes back all it filled.
+- Suggestions never fills "Choose the HSN" unless the client picks one, and one Undo takes back all it filled.
 - After any set of changes, undoing all of them gives back exactly the first sheet.
 - An outward change never changes an inward row, or its Undo.
 
@@ -497,7 +497,7 @@ Then:
 |---|---|
 | Client box | An **Items** tab |
 | New claim | A place for each month's GSTR-1 and GSTR-1A, and for the sales register |
-| Review | A switch, **Inward** and **Outward**, with the errors of each. The outward sheet, its Add row pop-up, choices and suggestions, with **Use all suggestions** |
+| Review | A switch, **Inward** and **Outward**, with the errors of each. The outward sheet, its Add row pop-up, choices and suggestions, with the **Suggestions** list |
 | Export | Outward's totals beside inward's, and its lists |
 | Tour | A tip for each new button |
 

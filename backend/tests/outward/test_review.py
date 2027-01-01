@@ -13,6 +13,7 @@ from app.review.listing import Filter
 from app.review.marks import Choice
 from app.setup.claims import NotAllowed
 from app.setup.items import list_items, save_item
+from app.storage.records import Outdated
 from tests.outward.review import Review, random_change
 from tests.samples import sales as samples
 from tests.samples.sales import (
@@ -140,6 +141,33 @@ def test_all_suggestions_are_one_change(opened):
         review.use_suggestions()
     review.undo()
     assert review.everything() == before
+
+
+def test_what_a_suggestion_is_and_where_it_goes(opened):
+    bills = [one(), one("SF/2", (NAMELESS,)), one("SF/3", (NAMELESS, GLUE))]
+    review = opened([*bills, one("CN/1", kind=CREDIT)])
+    before = review.everything()
+    item, note = review.offers()
+    assert (note.item, note.numbers) == ("", ["CN/1"])
+    assert (item.item, item.hsns, item.numbers) == ("SANDAL C", ("640299",), ["SF/2", "SF/3"])
+    assert item.why == "Every other GENTS item at 12% has it"
+    assert review.everything() == before
+    review.use_suggestions({item.key: "640299"})
+    assert names(review) == ["HSN missing"] == review.errors("CN/1")
+
+
+def test_one_of_several_can_be_picked(opened):
+    bag = replace(SANDAL_A, name="BAG", hsn="4202")
+    review = opened([one("SF/2", (SANDAL_A, bag), BIRCH), one("DN/1", kind=DEBIT, buyer=BIRCH)])
+    [offer] = review.offers()
+    assert (offer.item, offer.document_type, offer.buyer) == ("", "Debit Note", "Birch Stores")
+    assert (offer.hsns, offer.numbers) == (("4202", "640299"), ["DN/1"])
+    assert review.page().suggestions == 1
+    for picked in ({offer.key: "6404"}, {"row 0": "4202"}):
+        with pytest.raises(Outdated):
+            review.use_suggestions(picked)
+    review.use_suggestions({offer.key: "4202"})
+    assert (names(review), review.items()) == ([], {})
 
 
 def test_recheck_fills_what_is_in_items_by_now(opened, session, client):
