@@ -60,7 +60,7 @@ def do_a_claim(person: Person) -> str:
     for kind, content in (("GSTR-2B", two_b), ("Purchase register", register)):
         sent = {"files": {"file": (f"{kind}.xlsx", content)}}
         person.job(claim, "/files", **sent)
-    person.ask("PUT", f"{claim}/ticks", json={"final_2b": True, "register_is_for_client": True})
+    person.ask("PUT", f"{claim}/ticks", json={"final_2b": True, "registers_are_for_client": True})
     person.job(claim, "/fill")
     edit(person, claim)
     while open_rows := rows(person, claim, only="Errors"):

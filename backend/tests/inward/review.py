@@ -18,6 +18,7 @@ from app.setup.claims import start_claim
 from app.setup.master import list_master
 from app.setup.upload import add_file, list_files, remove_file, set_ticks
 from tests.samples import workbooks as samples
+from tests.setup.common import add_outward
 
 BLUEFERN, HARBOUR, NORTHGATE = samples.BLUEFERN, samples.HARBOUR, samples.NORTHGATE
 SAMPLE = samples.march()
@@ -40,6 +41,7 @@ class Review:
         self.upload(invoices)
         register = samples.to_bytes(samples.register(SAMPLE.items))
         add_file(session, store, client, self.claim.id, "r.xlsx", register)
+        add_outward(session, store, client, self.claim.id, month)
         set_ticks(session, client, self.claim.id, final_2b=True, register=True)
         fill_claim(session, client, self.claim.id)
 

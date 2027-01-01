@@ -7,7 +7,7 @@ from fastapi import APIRouter, Form, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.core.file_kind import FileKind
+from app.core.file_kind import REGISTERS, FileKind
 from app.setup.claim_period import last_day_to_claim
 from app.setup.claims import set_due_date
 from app.setup.upload import (
@@ -45,6 +45,7 @@ class DueDate(BaseModel):
 class MonthShape(DueDate):
     last_day: date | None  # to claim. None if the due date is blank
     missing: Error | None  # if it has no 2B
+    gstr_1_missing: Error | None
     error: Error | None  # in its due date
 
 
@@ -61,13 +62,13 @@ class UploadShape(BaseModel):
     files: list[FileShape]
     months: list[MonthShape]
     final_2b: Tick
-    register_is_for_client: Tick
+    registers_are_for_client: Tick
     ready: bool
 
 
 class Ticks(BaseModel):
     final_2b: bool
-    register_is_for_client: bool
+    registers_are_for_client: bool
 
 
 def _screen(session: Session, client: Client, claim: Claim) -> UploadShape:
@@ -86,7 +87,8 @@ def _screen(session: Session, client: Client, claim: Claim) -> UploadShape:
                 month=month.month,
                 due_date=month.due_date,
                 last_day=month.due_date and last_day_to_claim(month.due_date),
-                missing=as_error(check.missing.get(month.month)),
+                missing=as_error(check.missing.get((FileKind.TWO_B, month.month))),
+                gstr_1_missing=as_error(check.missing.get((FileKind.GSTR_1, month.month))),
                 error=as_error(check.due_dates.get(month.month)),
             )
             for month in claim.months
@@ -97,8 +99,8 @@ def _screen(session: Session, client: Client, claim: Claim) -> UploadShape:
             ticked=claim.final_2b_ticked,
             error=as_error(check.ticks.get(FileKind.TWO_B)),
         ),
-        register_is_for_client=Tick(
-            shown=any(file.kind is FileKind.REGISTER for file in files),
+        registers_are_for_client=Tick(
+            shown=any(file.kind in REGISTERS for file in files),
             ticked=claim.register_ticked,
             error=as_error(check.ticks.get(FileKind.REGISTER)),
         ),
@@ -119,10 +121,14 @@ def upload(
     claim_id: int,
     file: UploadFile,
     instead_of: Annotated[int | None, Form()] = None,
+    place: Annotated[FileKind | None, Form()] = None,
 ) -> JobShape:
-    """Adds a 2B or a register, in place of another file if it's a replacement."""
+    """Adds a file, in place of another if it's a replacement.
+
+    The place is where on the screen it was uploaded, if it was in one.
+    """
     content = read_upload(file)
-    details = {"name": file.filename or "", "instead_of": instead_of}
+    details = {"name": file.filename or "", "instead_of": instead_of, "place": place}
     with box() as (session, client):
         key = store.add(session, content)
         return JobShape.of_job(add_job(session, client, claim_id, JobKind.UPLOAD, details, key))
@@ -143,7 +149,7 @@ def tick(box: Box, claim_id: int, ticks: Ticks) -> UploadShape:
             client,
             claim_id,
             final_2b=ticks.final_2b,
-            register=ticks.register_is_for_client,
+            register=ticks.registers_are_for_client,
         )
         return _screen(session, client, claim)
 

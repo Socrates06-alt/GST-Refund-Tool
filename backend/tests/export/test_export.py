@@ -21,14 +21,15 @@ from app.review.listing import Filter
 from app.review.marks import Choice
 from app.setup.claims import NotAllowed, open_again, remove_claim, start_claim
 from app.setup.master import upload_master
-from app.setup.upload import add_file, list_documents, list_files, set_ticks
+from app.setup.upload import add_file, list_files, set_ticks
+from app.setup.uploaded_rows import list_documents
 from app.storage.file_store import finish_files, undo_files
 from app.storage.records import NotFound, Outdated
 from app.storage.tables import ClaimStatus, ExportedFile
 from tests.export import utility
 from tests.inward.review import INVOICES, SAMPLE, Review, random_change
 from tests.samples import workbooks as samples
-from tests.setup.common import TODAY
+from tests.setup.common import TODAY, add_outward
 
 NO_REVERSALS = read_reversals(dict.fromkeys(FIELDS, "0"))
 BLUEFERN, NORTHGATE, KESTREL = samples.BLUEFERN, samples.NORTHGATE, samples.KESTREL
@@ -148,7 +149,8 @@ def test_an_empty_2b(session, store, client):
     review.claim = start_claim(session, client)
     book = samples.to_bytes(samples.gstr_2b())
     add_file(session, store, client, review.claim.id, "2b.xlsx", book)
-    set_ticks(session, client, review.claim.id, final_2b=True, register=False)
+    add_outward(session, store, client, review.claim.id)
+    set_ticks(session, client, review.claim.id, final_2b=True, register=True)
     fill_claim(session, client, review.claim.id)
     assert refusal(summary, review) == [("Nothing to export", "The 2B has no invoices")]
 
@@ -216,6 +218,7 @@ def lists(session, store, client):
     review.claim = start_claim(session, client)
     for name, file in (("2b.xlsx", book), ("register.xlsx", register)):
         add_file(session, store, client, review.claim.id, name, samples.to_bytes(file))
+    add_outward(session, store, client, review.claim.id)
     set_ticks(session, client, review.claim.id, final_2b=True, register=True)
     fill_claim(session, client, review.claim.id)
     assert review.page(only=Filter.ERRORS).rows == []

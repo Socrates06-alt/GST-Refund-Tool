@@ -25,7 +25,7 @@ def read(*sales, **others):
 def test_every_document_and_total():
     found = read(*MARCH, NOTE)
     assert (found.month, found.gstin) == (Month(2025, 3), workbooks.CLIENT)
-    assert [(d.table, d.type, d.number, d.gstin) for d in found.documents] == [
+    assert [(d.section, d.type, d.number, d.gstin) for d in found.documents] == [
         ("b2b", DocumentType.INVOICE, "SF/101", ASTER[1]),
         ("b2b", DocumentType.INVOICE, "SF/102", samples.CEDAR[1]),
         ("b2b", DocumentType.INVOICE, "SF/103", BIRCH[1]),
@@ -63,7 +63,7 @@ def test_sales_without_a_gstin():
     note = replace(large, number="CN/2", kind="D")
     export = replace(note, number="CN/3", type="EXPWP")
     found = read(large, note, export, totals=[samples.small(5000, 12), samples.small(-20, 5)])
-    assert [(d.table, d.type, d.number) for d in found.documents] == [
+    assert [(d.section, d.type, d.number) for d in found.documents] == [
         ("b2cl", DocumentType.INVOICE, "SF/9"),
         ("cdnur", DocumentType.DEBIT_NOTE, "CN/2"),
     ]
@@ -83,7 +83,7 @@ def test_what_1a_has_no_place_for_is_only_counted():
         ("Exports", 1, 1000), ("Nil-rated, exempt and non-GST", 1, 300), ("Advances", 1, 400),
         ("Amended B2B invoices", 1, 700), ("Amended B2B notes", 1, 700), ("Table supnew", 1, 700),
     }  # fmt: skip
-    assert [(a.table, a.gstin, a.number, a.date) for a in found.amendments] == [
+    assert [(a.section, a.gstin, a.number, a.date) for a in found.amendments] == [
         ("b2ba", ASTER[1], "SF/90", date(2025, 2, 10)),
         ("cdnra", BIRCH[1], "CN/9", date(2025, 2, 11)),
     ]

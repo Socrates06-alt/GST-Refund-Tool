@@ -101,7 +101,7 @@ def test_nothing_of_another_client(browser, claim):
     ids = {"client_id": other, "claim_id": number, "row_id": row["id"], "job_id": 1,
            "invoice_id": row["invoice_id"], "file_id": 1}  # fmt: skip
     bodies = {
-        "ticks": {"final_2b": True, "register_is_for_client": True},
+        "ticks": {"final_2b": True, "registers_are_for_client": True},
         "undo": {"change": 1},
         "due-date": {"month": "032025"},
         "months": {"first": "032025", "last": "032025"},
@@ -131,7 +131,7 @@ def test_nothing_of_another_client(browser, claim):
             tried += 1
     assert tried == 27
     assert rows(browser, claim)[0] == row
-    assert len(list(browser.store.folder.iterdir())) == 2
+    assert len(list(browser.store.folder.iterdir())) == 4
 
 
 # --- Client box ---------------------------------------------------------------------------

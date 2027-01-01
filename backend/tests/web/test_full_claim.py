@@ -5,10 +5,12 @@ from datetime import date
 from app.export.reversals import FIELDS
 from tests.export import utility
 from tests.inward.review import INVOICES, SAMPLE
+from tests.samples import sales
 from tests.samples import workbooks as samples
 
 TWO_B = samples.to_bytes(samples.gstr_2b(INVOICES, SAMPLE.notes))
 REGISTER = samples.to_bytes(samples.register(SAMPLE.items))
+OUTWARD = sales.files_of()
 MASTER = samples.to_bytes(samples.master(SAMPLE.master_rows))
 
 
@@ -24,7 +26,9 @@ def start(browser):
 def fill(browser, claim):
     browser.upload(claim, "2b.xlsx", TWO_B)
     browser.upload(claim, "register.xlsx", REGISTER)
-    ticks = {"final_2b": True, "register_is_for_client": True}
+    for name, content in OUTWARD.items():
+        browser.upload(claim, name, content)
+    ticks = {"final_2b": True, "registers_are_for_client": True}
     assert browser.ask("PUT", f"{claim}/ticks", json=ticks)["ready"]
     assert browser.job(claim, "POST", "/fill")["status"] == "Done"
 
@@ -63,8 +67,9 @@ def test_a_full_claim(browser):
     assert (screen["ready"], screen["final_2b"]["shown"]) == (False, False)
     fill(browser, claim)
     screen = browser.ask("GET", f"{claim}/files")
-    assert [f["name"] for f in screen["files"]] == ["2b.xlsx", "register.xlsx"]
-    assert [f["kind"] for f in screen["files"]] == ["GSTR-2B", "Purchase register"]
+    assert [f["name"] for f in screen["files"]] == ["2b.xlsx", "register.xlsx", *OUTWARD]
+    assert [f["kind"] for f in screen["files"]] == [
+        "GSTR-2B", "Purchase register", "GSTR-1", "Sales register"]  # fmt: skip
     assert screen["files"][0]["month"] == "032025"
     [march] = screen["months"]
     assert (march["due_date"], march["last_day"]) == ("2025-04-20", "2027-04-20")

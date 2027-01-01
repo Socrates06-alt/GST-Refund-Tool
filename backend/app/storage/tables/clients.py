@@ -47,3 +47,18 @@ class BlockedCreditAnswer(Editable, Base):
     first_found_in: Mapped[int | None] = mapped_column(
         ForeignKey("claims.id", ondelete="SET NULL"), index=True
     )
+
+
+class ItemHsn(Editable, Base):
+    """The HSN of an item the client sells, once they were asked about it."""
+
+    __tablename__ = "item_hsns"
+    __table_args__ = (UniqueConstraint("client_id", "key"),)
+
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"))
+    item: Mapped[str]
+    key: Mapped[str]  # its name without capitals, so it's there only once
+    hsn: Mapped[str]
+    first_found_in: Mapped[int | None] = mapped_column(
+        ForeignKey("claims.id", ondelete="SET NULL"), index=True
+    )

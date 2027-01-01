@@ -17,6 +17,7 @@ from sqlalchemy import Connection, Engine, exists, func, select, update
 from sqlalchemy.orm import Session, aliased
 
 from app import config
+from app.core.file_kind import FileKind
 from app.core.progress import Tell
 from app.export.claim import create_files
 from app.export.reversals import read_reversals
@@ -37,7 +38,8 @@ _OPEN = (JobStatus.WAITING, JobStatus.WORKING)
 def _upload(session: Session, store: FileStore, client: Client, job: Job, tell: Tell) -> None:
     what = job.details
     content = store.read(job.stored_as)
-    add_file(session, store, client, job.claim_id, what["name"], content, tell)
+    place = FileKind(what["place"]) if what.get("place") else None
+    add_file(session, store, client, job.claim_id, what["name"], content, tell, place=place)
     if what["instead_of"]:  # only now, so a month that stays keeps its due date
         remove_file(session, store, client, job.claim_id, what["instead_of"])
 

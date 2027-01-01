@@ -8,12 +8,18 @@ from decimal import ROUND_HALF_UP, Decimal
 from app.core.amounts import Amounts
 from app.core.hsn import check_hsn
 from app.core.money import ZERO
+from app.core.text import clean_text
 from app.readers.register import Entry, Item
 
 
 def usable_hsn(item: Item) -> str:
     """Something like BOX is no HSN."""
     return "" if check_hsn(item.hsn) else item.hsn
+
+
+def item_key(name: str) -> str:
+    """The same for the same item, whatever its capitals and spaces."""
+    return clean_text(name).casefold()
 
 
 def register_rate(item: Item) -> tuple[bool, Decimal | None]:

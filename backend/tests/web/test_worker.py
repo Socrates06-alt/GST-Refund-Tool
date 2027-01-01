@@ -36,13 +36,13 @@ def names(browser, claim):
 def test_progress_is_seen_meanwhile(browser, claim, monkeypatch):
     seen = []
 
-    def watched(session, store, client, claim_id, name, content, tell):
+    def watched(session, store, client, claim_id, name, content, tell, **more):
         def tell_and_look(*step):
             tell(*step)
             shown = show(browser, claim, job)
             seen.append((shown["status"], shown["step"], shown["number"], shown["of"]))
 
-        return add_file(session, store, client, claim_id, name, content, tell_and_look)
+        return add_file(session, store, client, claim_id, name, content, tell_and_look, **more)
 
     monkeypatch.setattr(worker, "add_file", watched)
     job = ask_upload(browser, claim)

@@ -101,7 +101,7 @@ function Screen({ client, about, next, screen: first }) {
   const remove = (file) => act(() => api.remove(`${pathNow()}/files/${file.id}`));
   const changeDue = (month, due) => act(() => api.put(`${pathNow()}/due-date`, { month, due_date: due }));
   const tick = (name, ticked) => {
-    const ticks = { final_2b: screen.final_2b.ticked, register_is_for_client: screen.register_is_for_client.ticked, [name]: ticked };
+    const ticks = { final_2b: screen.final_2b.ticked, registers_are_for_client: screen.registers_are_for_client.ticked, [name]: ticked };
     setScreen({ ...screen, [name]: { ...screen[name], ticked } });
     return act(() => api.put(`${pathNow()}/ticks`, ticks));
   };
@@ -141,7 +141,7 @@ function Screen({ client, about, next, screen: first }) {
           ${screen && html`
             <div class="ticks">
               <${Tick} id="final_2b" tip="final-2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
-              <${Tick} id="register_is_for_client" tip="own-register" tick=${screen.register_is_for_client} text=${`This register is for ${about.name}`} onTick=${tick} disabled=${busy} />
+              <${Tick} id="registers_are_for_client" tip="own-register" tick=${screen.registers_are_for_client} text=${`These registers are for ${about.name}`} onTick=${tick} disabled=${busy} />
             </div>`}
         </section>
         ${months.length > 0 && html`<${ClaimBy} months=${months} disabled=${busy} onChange=${changeDue} />`}

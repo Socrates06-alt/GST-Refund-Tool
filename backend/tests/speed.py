@@ -99,7 +99,7 @@ def prepare(person: Person, place: int, month: Month, files: tuple[bytes, bytes,
     for kind, content in (("GSTR-2B", two_b), ("Purchase register", register)):
         sent = {"files": {"file": (f"{kind}.xlsx", content)}}
         took[f"read {kind}"] = person.job(claim, "/files", **sent)
-    person.ask("PUT", f"{claim}/ticks", json={"final_2b": True, "register_is_for_client": True})
+    person.ask("PUT", f"{claim}/ticks", json={"final_2b": True, "registers_are_for_client": True})
     took["fill"] = person.job(claim, "/fill")
     return claim, took
 

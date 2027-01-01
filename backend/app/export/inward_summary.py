@@ -24,7 +24,8 @@ from app.readers.gstr_2b import B2B
 from app.readers.register import Entry, group_items
 from app.readers.register_lines import how_many_times
 from app.review.store import load_sheet
-from app.setup.upload import list_documents, list_files, list_register_items
+from app.setup.upload import list_files
+from app.setup.uploaded_rows import list_documents, list_register_items
 from app.storage.tables import Claim, ClaimFile
 
 ORIGINAL_SHEET = {"B2BA": "B2B", "B2B-CDNRA": "B2B-CDNR"}  # which sheet each one amends
@@ -176,7 +177,7 @@ def summarise(session: Session, claim: Claim) -> InwardSummary:
     sheet = list(load_sheet(session, TABLES, claim).values())
     files = list_files(session, claim)
     documents = list_documents(session, claim)
-    items = list_register_items(session, claim)
+    items = list_register_items(session, claim, FileKind.REGISTER)
     used = [invoice for invoice in sheet if not invoice.left_out]
 
     in_2b = _total(_totals_2b(invoice) for invoice in sheet)

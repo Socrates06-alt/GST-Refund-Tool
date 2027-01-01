@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
+from app.core.side_name import SideName
 from app.storage.tables import Base, Claim, Client
 
 
@@ -25,6 +26,7 @@ class Tables:
 
 @dataclass(frozen=True)
 class Side:
+    name: SideName
     tables: Tables
     columns: Mapping[str, str]  # in the order of 1A, with the names the client sees
     details: Collection[str]  # the same on every row of an invoice

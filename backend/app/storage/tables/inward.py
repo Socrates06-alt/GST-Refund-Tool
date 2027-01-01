@@ -1,13 +1,13 @@
-"""The inward side of 1A: its invoices, their rows, and what the client changed.
+"""The inward side of 1A: its invoices and their rows.
 
 An invoice's own details are saved once, however many rows it has. Each claim has its own copy
 of every value, so a later change to the master or the 17(5) list can't reach it.
 """
 
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Index, UniqueConstraint, func, text
+from sqlalchemy import ForeignKey, Index, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.storage.tables.base import Base, Editable
@@ -82,15 +82,3 @@ class InwardRow(Editable, Base):
     # What the last check found. The version doesn't go up when only these change
     errors: Mapped[list] = mapped_column(default=list, server_default="[]")
     notes: Mapped[list] = mapped_column(default=list, server_default="[]")
-
-
-class Change(Base):
-    """One action of the client in the review, with how the invoices were before it, for Undo."""
-
-    __tablename__ = "changes"
-
-    claim_id: Mapped[int] = mapped_column(ForeignKey("claims.id", ondelete="CASCADE"), index=True)
-    before: Mapped[list]
-    added: Mapped[list]  # ids of invoices that came with this change
-    answers: Mapped[list]  # what it saved in the master and the 17(5) list
-    at: Mapped[datetime] = mapped_column(server_default=func.now())

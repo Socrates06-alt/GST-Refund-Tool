@@ -27,7 +27,7 @@ from app.storage.tables import (
 )
 from tests.conftest import alembic_config
 from tests.samples import workbooks as samples
-from tests.setup.common import claim_for
+from tests.setup.common import add_outward, claim_for
 
 MARCH = Month(2025, 3)
 SOLES = MasterRow(samples.NORTHGATE[1], samples.NORTHGATE[0], "640620", "Inputs")
@@ -151,7 +151,8 @@ def test_changing_the_master_does_not_reach_an_exported_claim(saved, store):
         entry = add_to_master(session, client, SOLES)
         claim = claim_for(session, client, MARCH)
         upload(session, store, client, claim)
-        set_ticks(session, client, claim.id, final_2b=True, register=False)
+        add_outward(session, store, client, claim.id)
+        set_ticks(session, client, claim.id, final_2b=True, register=True)
         fill_claim(session, client, claim.id)
         mark_exported(session, client, claim.id, claim.version)
     with action(saved) as session:

@@ -5,10 +5,12 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from app.core.dates import Month, months_between, write_date
-from app.core.file_kind import FileKind
+from app.core.file_kind import REGISTERS, FileKind
 from app.core.finding import Finding
 from app.setup.claim_period import check_time_limit
 
+# From the portal, and needed for each month. With what the client calls each
+MONTHLY = {FileKind.TWO_B: "2B", FileKind.GSTR_1: "GSTR-1"}
 FINAL_2B_FROM = Month(2024, 10)  # when IMS began
 WhyClosed = Callable[[Month], Finding | None]  # why a month can't be in this claim
 
@@ -30,7 +32,7 @@ class UploadedFile:
 @dataclass(frozen=True)
 class UploadCheck:
     files: dict[int, Finding] = field(default_factory=dict)  # by file
-    missing: dict[Month, Finding] = field(default_factory=dict)  # by month
+    missing: dict[tuple[FileKind, Month], Finding] = field(default_factory=dict)
     due_dates: dict[Month, Finding] = field(default_factory=dict)
     ticks: dict[FileKind, Finding] = field(default_factory=dict)
     has_months: bool = True
@@ -55,10 +57,10 @@ def months_of(
     before: Sequence[Month],
     why_closed: WhyClosed,
 ) -> list[Month]:
-    """The claim's months: from its first 2B to its last, with any in between.
+    """The claim's months: from its first 2B or GSTR-1 to its last, with any in between.
 
     A month that can't be claimed isn't in it, and nothing can be claimed across one. If that
-    parts the 2Bs, the claim stays with the months it had before.
+    parts the files, the claim stays with the months it had before.
     """
     found = {file.month for file in files if file.month and file.gstin == client_gstin}
     groups: list[list[Month]] = []
@@ -88,30 +90,37 @@ def check_upload(
     """
     months = list(due_dates)
     two_bs = [file for file in files if file.kind is FileKind.TWO_B]
-    registers = [file for file in files if file.kind is FileKind.REGISTER]
-    absent = [month for month in months if month not in {file.month for file in two_bs}]
+    monthly = [file for file in files if file.kind in MONTHLY]
+    registers = [file for file in files if file.kind in REGISTERS]
 
-    def outside(month: Month) -> Finding:
+    def outside(file: UploadedFile) -> Finding:
+        this = f"this {MONTHLY[file.kind]}"
         if months_picked:
-            return Finding("Not in these months", "Change From or To, or remove this 2B")
-        return Finding("Months not together", f"Remove this 2B, and claim {month} separately")
+            return Finding("Not in these months", f"Change From or To, or remove {this}")
+        return Finding("Months not together", f"Remove {this}, and claim {file.month} separately")
 
     found: dict[int, Finding] = {file.id: file.error for file in files if file.error}
-    for file in two_bs:
-        if file.id not in found and (finding := _check_2b(file, client_gstin, why_closed)):
+    for file in monthly:
+        if file.id not in found and (finding := _check_monthly(file, client_gstin, why_closed)):
             found[file.id] = finding
         elif file.id not in found and file.month not in months:
-            found[file.id] = outside(file.month)
-    _find_repeats(two_bs, registers, found)
+            found[file.id] = outside(file)
+    _find_repeats(monthly, registers, found)
 
     ticks = {}
     if needs_final_tick([f.month for f in two_bs if f.id not in found]) and not final_2b_ticked:
         line = "Tick it, or upload the final 2B"
         ticks[FileKind.TWO_B] = Finding("Final 2B not ticked", line)
     if registers and not register_ticked:
-        line = "Tick it, or remove the register"
+        line = "Tick it, or remove the registers"
         ticks[FileKind.REGISTER] = Finding("Client not ticked", line)
-    missing = {month: Finding("2B missing", f"Upload the 2B of {month}") for month in absent}
+    there = {(file.kind, file.month) for file in monthly}
+    missing = {
+        (kind, month): Finding(f"{name} missing", f"Upload the {name} of {month}")
+        for month in months
+        for kind, name in MONTHLY.items()
+        if (kind, month) not in there
+    }
     late = {
         month: finding
         for month, due_date in due_dates.items()
@@ -120,27 +129,28 @@ def check_upload(
     return UploadCheck(found, missing, late, ticks, has_months=bool(months))
 
 
-def _check_2b(file: UploadedFile, client_gstin: str, why_closed: WhyClosed) -> Finding | None:
+def _check_monthly(file: UploadedFile, client_gstin: str, why_closed: WhyClosed) -> Finding | None:
+    name = MONTHLY[file.kind]
     if file.gstin != client_gstin:
-        line = f"Upload this client's 2B. This one is for {file.gstin}"
+        line = f"Upload this client's {name}. This one is for {file.gstin}"
         return Finding("Another GSTIN", line)
     if finding := why_closed(file.month):
         return finding
     if file.latest_date and file.latest_date > file.month.last_day:
-        line = f"Upload the right 2B. This one has a bill of {write_date(file.latest_date)}"
+        line = f"Upload the right {name}. This one has a bill of {write_date(file.latest_date)}"
         return Finding("Wrong month", line)
     return None
 
 
 def _find_repeats(
-    two_bs: Sequence[UploadedFile], registers: Sequence[UploadedFile], found: dict[int, Finding]
+    monthly: Sequence[UploadedFile], registers: Sequence[UploadedFile], found: dict[int, Finding]
 ) -> None:
     """Shown beside the later file, and only if the file has no error of its own."""
-    earlier: dict[Month, set[tuple]] = {}
-    for file in two_bs:
+    earlier: dict[tuple, set[tuple]] = {}
+    for file in monthly:
         if file.id in found:
             continue
-        seen = earlier.setdefault(file.month, set())
+        seen = earlier.setdefault((file.kind, file.month), set())
         if seen & file.documents:
             found[file.id] = Finding("Uploaded twice", f"Remove one of the {file.month} files")
         else:
@@ -150,7 +160,7 @@ def _find_repeats(
     for file in registers:
         if file.id in found:
             continue
-        if file.fingerprint in fingerprints:
+        if (file.kind, file.fingerprint) in fingerprints:
             line = "Remove one, so its items don't double"
             found[file.id] = Finding("Uploaded twice", line)
-        fingerprints.add(file.fingerprint)
+        fingerprints.add((file.kind, file.fingerprint))

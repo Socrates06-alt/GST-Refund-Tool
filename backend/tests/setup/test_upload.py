@@ -7,6 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import DBAPIError
 
 from app.core.dates import Month
+from app.core.file_kind import FileKind
 from app.setup.claims import (
     NotAllowed,
     mark_exported,
@@ -23,12 +24,21 @@ from app.setup.upload import (
     remove_file,
     set_ticks,
 )
+from app.setup.uploaded_rows import list_register_items, list_sales
 from app.storage.records import NotFound
-from app.storage.tables import RegisterItem, TwoBDocument
+from app.storage.tables import (
+    Claim,
+    Gstr1Document,
+    Gstr1Small,
+    RegisterItem,
+    TwoBDocument,
+)
+from tests.samples import sales as samples_of_sales
 from tests.samples import workbooks as samples
 from tests.setup.common import TODAY
 
 MARCH = samples.march()
+SALES = samples_of_sales.march()
 NAME = f"032025_{samples.CLIENT}_GSTR2B.xlsx"
 
 
@@ -44,6 +54,10 @@ def add(session, store, client, claim):
         return add_file(session, store, client, claim.id, name, content, today=TODAY)
 
     return add
+
+
+def gstr_1(*sales, **more):
+    return samples_of_sales.to_json(samples_of_sales.gstr_1(sales, **more))
 
 
 def two_b(invoices=MARCH.invoices, notes=MARCH.notes, **more):
@@ -67,6 +81,9 @@ def test_a_full_upload(session, client, claim, add):
         "Client not ticked",
     ]
     set_ticks(session, client, claim.id, final_2b=True, register=True)
+    check = check_claim_files(session, client, claim)
+    assert [finding.name for finding in check.findings] == ["GSTR-1 missing"]
+    add(gstr_1())
     assert check_claim_files(session, client, claim).ready
 
 
@@ -93,7 +110,9 @@ def test_the_months_follow_the_files(session, store, client, claim, add):
     add(month_2b("February"))
     assert claim.title == "February 2025 to April 2025"
     check = check_claim_files(session, client, claim, today=TODAY)
-    assert [finding.line for finding in check.missing.values()] == ["Upload the 2B of March 2025"]
+    assert [f.line for (kind, _), f in check.missing.items() if kind is FileKind.TWO_B] == [
+        "Upload the 2B of March 2025"
+    ]
     remove_file(session, store, client, claim.id, april.id, today=TODAY)
     assert claim.title == "February 2025"
     add(month_2b("April", "2025-26", gstin=samples.OTHER_CLIENT))
@@ -189,9 +208,10 @@ def test_a_file_of_another_claim_cannot_be_removed(session, store, client, other
         remove_file(session, store, other_client, theirs.id, file.id)
 
 
-@pytest.mark.parametrize("table", [TwoBDocument, RegisterItem])
+@pytest.mark.parametrize("table", [TwoBDocument, RegisterItem, Gstr1Document])
 def test_rows_as_read_can_never_be_changed(session, add, table):
     add(two_b())
+    add(gstr_1(*SALES))
     add(samples.register(MARCH.items))
     with pytest.raises(DBAPIError, match="never changed"):
         session.execute(update(table).values(number="changed"))
@@ -205,3 +225,66 @@ def test_what_was_not_used_is_kept_for_the_summary(add):
     assert file.other_sheets == {"B2BA": 1}
     assert file.amendments[0]["date"] == "2025-02-05"
     assert file.unread[0]["text"] == "abc"
+
+
+# --- Outward ------------------------------------------------------------------------------
+
+
+def test_a_gstr_1(session, add):
+    note = replace(SALES[1], number="CN/1", kind="C")
+    totals = [samples_of_sales.small(5000, 12)]
+    others = samples_of_sales.other_tables()
+    file = add(gstr_1(*SALES, note, totals=totals, **others), "x.json")
+    assert (file.kind, file.month, file.gstin) == (
+        FileKind.GSTR_1, Month(2025, 3), samples.CLIENT)  # fmt: skip
+    assert {one["name"]: one["value"] for one in file.other_tables}["Exports"] == "1000.00"
+    assert {one["section"] for one in file.amendments} == {"b2ba", "cdnra"}
+    found = list_sales(session, session.get(Claim, file.claim_id))
+    assert [(d.number, [(one.rate, one.value) for one in lines]) for d, lines in found] == [
+        ("SF/101", [(12, 3000), (18, 1500)]), ("SF/102", [(12, 5000)]), ("SF/103", [(12, 2000)]),
+        ("CN/1", [(12, 5000)])]  # fmt: skip
+    assert total(session, Gstr1Small) == 5000
+
+
+def test_a_gstr_1_uploaded_twice(session, client, claim, add):
+    totals = [samples_of_sales.small(5000, 12)]
+    for _ in range(2):
+        add(gstr_1(*SALES))
+    assert names(session, client, claim) == ["Uploaded twice"]
+    for _ in range(2):
+        add(gstr_1(totals=totals, month="022025"))
+    assert names(session, client, claim) == ["Uploaded twice"] * 2
+
+
+def test_what_is_wrong_with_a_gstr_1(session, client, claim, add):
+    add(gstr_1(*SALES, filed=None))
+    add(gstr_1(*SALES, gstin=samples.OTHER_CLIENT))
+    add(gstr_1(*SALES, month="022025"))
+    assert names(session, client, claim) == ["Not filed yet", "Another GSTIN", "Wrong month"]
+
+
+def test_the_place_helps_only_if_the_file_doesnt_say(session, store, client, claim):
+    def place(content, kind):
+        args = (session, store, client, claim.id, "file", content)
+        file = add_file(*args, place=kind, today=TODAY)
+        return file.kind, file.error_name, file.error_line
+
+    from_portal = "Upload the GSTR-1 as downloaded from the portal"
+    assert place(b"?", FileKind.GSTR_1) == (None, "Can't read the file", from_portal)
+    other = samples.to_bytes(samples.master(MARCH.master_rows))
+    assert place(other, FileKind.GSTR_1) == (None, "Not a GSTR-1", from_portal)
+    assert place(samples.to_bytes(two_b()), FileKind.GSTR_1)[0] is FileKind.TWO_B
+    book = samples_of_sales.sales_register(SALES)
+    book.active["A1"], book.active.title = "Report", "Sheet1"
+    assert place(samples.to_bytes(book), FileKind.SALES)[0] is FileKind.SALES
+
+
+def test_each_register_goes_to_its_own_side(session, claim, add):
+    add(samples.register(MARCH.items))
+    add(samples_of_sales.sales_register(SALES))
+    bought, sold = (
+        {item.number for item in list_register_items(session, claim, kind)}
+        for kind in (FileKind.REGISTER, FileKind.SALES)
+    )
+    assert bought == {"NS/2207", "NS/2215", "KA 5481"}
+    assert sold == {"SF/101", "SF/102", "SF/103"}

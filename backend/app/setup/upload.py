@@ -1,22 +1,16 @@
 """Screen 3, New claim: taking in a claim's files, reading them, and saving what they hold."""
 
-from collections.abc import Sequence
-from dataclasses import asdict
 from datetime import date
 
-from sqlalchemy import insert, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.dates import Month, financial_year, months_between, today_in_india
+from app.core.dates import Month, months_between, today_in_india
 from app.core.file_kind import FileKind
 from app.core.finding import Finding, refuse_if
 from app.core.progress import Tell, tell_no_one
 from app.core.text import clean_text
 from app.readers.errors import FileError
-from app.readers.excel import Sheets, open_sheets
-from app.readers.gstr_2b import read_gstr_2b
-from app.readers.kind import tell_kind
-from app.readers.register import read_register
 from app.setup.claim_period import check_picked_months, why_closed
 from app.setup.claims import get_draft, one_at_a_time, periods, set_months
 from app.setup.upload_rules import (
@@ -26,16 +20,10 @@ from app.setup.upload_rules import (
     check_upload,
     months_of,
 )
+from app.setup.uploaded_rows import documents_in, read_file, save_rows
 from app.storage.file_store import FileStore
 from app.storage.records import NotFound, get_own
-from app.storage.tables import (
-    Claim,
-    ClaimFile,
-    ClaimStatus,
-    Client,
-    RegisterItem,
-    TwoBDocument,
-)
+from app.storage.tables import Claim, ClaimFile, ClaimStatus, Client
 
 
 def add_file(
@@ -47,26 +35,26 @@ def add_file(
     content: bytes,
     tell: Tell = tell_no_one,
     *,
+    place: FileKind | None = None,
     today: date | None = None,
 ) -> ClaimFile:
-    """Saves a file and its rows. One that can't be read is kept too, to show its error."""
+    """Saves a file and its rows. One that can't be read is kept too, to show its error.
+
+    The place is where the client uploaded it. What's inside the file decides first.
+    """
     file = ClaimFile(name=clean_text(name))
     tell("Reading the file", 1, 2)
     try:
-        sheets = open_sheets(content)
-        file.kind = tell_kind(sheets)
-        rows = _READERS[file.kind](file, sheets)
+        rows = read_file(file, content, place)
     except FileError as error:
         file.error_name, file.error_line = error.finding.name, error.finding.line
-        rows = []
+        rows = {}
     tell("Saving the rows", 2, 2)
     claim = _hold(session, client, claim_id)  # only now, as reading can take long
     file.claim_id, file.stored_as = claim.id, store.add(session, content)
     session.add(file)
     session.flush()
-    if rows:
-        table = TwoBDocument if file.kind is FileKind.TWO_B else RegisterItem
-        session.execute(insert(table), [asdict(row) | {"file_id": file.id} for row in rows])
+    save_rows(session, file, rows)
     _files_changed(session, client, claim, today)
     return file
 
@@ -140,12 +128,12 @@ def _months_of(session: Session, client: Client, claim: Claim, today: date) -> l
     before = [month.month for month in claim.months]
     if claim.months_picked:
         return before
-    two_bs = [
+    usable = [
         UploadedFile(id=file.id, kind=file.kind, month=file.month, gstin=file.gstin or "")
         for file in list_files(session, claim)
         if not file.error_name
     ]
-    return months_of(two_bs, client.gstin, before, _why_closed(session, client, claim, today))
+    return months_of(usable, client.gstin, before, _why_closed(session, client, claim, today))
 
 
 def _why_closed(session: Session, client: Client, claim: Claim, today: date) -> WhyClosed:
@@ -162,32 +150,6 @@ def set_ticks(
     claim.final_2b_ticked, claim.register_ticked = final_2b, register
     session.flush()
     return claim
-
-
-def list_documents(session: Session, claim: Claim) -> list[tuple[TwoBDocument, Month]]:
-    """Every row of the claim's 2Bs with its month, in the order of 1A.
-
-    The order doesn't depend on which file was uploaded first.
-    """
-    table = TwoBDocument
-    query = (
-        select(table, ClaimFile.month)
-        .join(ClaimFile, ClaimFile.id == table.file_id)
-        .where(ClaimFile.claim_id == claim.id)
-        .order_by(ClaimFile.month, table.sheet, table.row, table.gstin, table.number)
-    )
-    return [(document, month) for document, month in session.execute(query)]
-
-
-def list_register_items(session: Session, claim: Claim) -> list[RegisterItem]:
-    """Every item of the claim's registers, in an order that doesn't depend on the uploads."""
-    query = (
-        select(RegisterItem)
-        .join(ClaimFile, ClaimFile.id == RegisterItem.file_id)
-        .where(ClaimFile.claim_id == claim.id)
-        .order_by(ClaimFile.fingerprint, RegisterItem.row)
-    )
-    return list(session.scalars(query))
 
 
 def list_files(session: Session, claim: Claim) -> list[ClaimFile]:
@@ -213,45 +175,15 @@ def check_claim_files(
     )
 
 
-def _read_2b(file: ClaimFile, sheets: Sheets) -> Sequence:
-    result = read_gstr_2b(sheets, file.name)
-    file.month, file.gstin = result.month, result.gstin
-    file.other_sheets = dict(result.other_sheets)
-    file.amendments = [
-        asdict(amendment) | {"date": amendment.date and amendment.date.isoformat()}
-        for amendment in result.amendments
-    ]
-    file.unread = [asdict(cell) for cell in result.unread]
-    return result.documents
-
-
-def _read_register(file: ClaimFile, sheets: Sheets) -> Sequence:
-    result = read_register(sheets)
-    file.fingerprint = result.fingerprint
-    file.unread = [asdict(cell) for cell in result.unread]
-    return result.items
-
-
-_READERS = {FileKind.TWO_B: _read_2b, FileKind.REGISTER: _read_register}
-
-
 def _for_rules(session: Session, file: ClaimFile) -> UploadedFile:
-    rows = session.execute(
-        select(TwoBDocument.type, TwoBDocument.gstin, TwoBDocument.number, TwoBDocument.date).where(
-            TwoBDocument.file_id == file.id
-        )
-    ).all()
+    found = documents_in(session, file)
     return UploadedFile(
         id=file.id,
         kind=file.kind,
         error=Finding(file.error_name, file.error_line) if file.error_name else None,
         month=file.month,
         gstin=file.gstin or "",
-        latest_date=max((row.date for row in rows if row.date), default=None),
-        documents=frozenset(
-            (row.type, row.gstin, row.number.upper(), financial_year(row.date))
-            for row in rows
-            if row.number and row.date
-        ),
+        latest_date=found.latest_date,
+        documents=found.documents,
         fingerprint=file.fingerprint or "",
     )

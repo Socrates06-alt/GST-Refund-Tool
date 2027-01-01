@@ -9,8 +9,10 @@ from decimal import Decimal as D
 
 import pytest
 
+from app.core.dates import Month
 from app.export.reversals import FIELDS
 from tests.export import utility
+from tests.samples import sales
 from tests.samples import workbooks as samples
 
 KESTREL, NORTHGATE = samples.KESTREL, samples.NORTHGATE
@@ -36,10 +38,12 @@ def hard(browser, monkeypatch):
     client = f"/clients/{browser.ask('POST', '/clients', 201, json=new)['id']}"
     months = {"first": "092025", "last": "102025"}
     claim = f"{client}/claims/{browser.ask('POST', f'{client}/claims', 201, json=months)['id']}"
-    for name, invoices, notes in (
-        ("September", SEPTEMBER, []),
-        ("October", OCTOBER, [OLD_RATE]),
+    for name, number, invoices, notes in (
+        ("September", 9, SEPTEMBER, []),
+        ("October", 10, OCTOBER, [OLD_RATE]),
     ):
+        for file, content in sales.files_of(Month(2025, number)).items():
+            browser.upload(claim, file, content)
         book = samples.gstr_2b(invoices, notes, period=(name, "2025-26"))
         browser.upload(claim, f"{name}.xlsx", samples.to_bytes(book))
     return Hard(browser, client, claim)
@@ -53,7 +57,7 @@ class Hard:
         if items:
             book = samples.to_bytes(samples.register(items))
             self.browser.upload(self.claim, "r.xlsx", book)
-        ticks = {"final_2b": True, "register_is_for_client": bool(items)}
+        ticks = {"final_2b": True, "registers_are_for_client": True}
         assert self.browser.ask("PUT", f"{self.claim}/ticks", json=ticks)["ready"]
         assert self.browser.job(self.claim, "POST", "/fill")["status"] == "Done"
 

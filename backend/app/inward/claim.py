@@ -5,7 +5,9 @@ from dataclasses import asdict
 from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
 
+from app.core.file_kind import FileKind
 from app.core.progress import Tell, tell_no_one
+from app.core.side_name import SideName
 from app.core.source import Source
 from app.inward.fill import Choices, Filled, FilledInvoice, Identity, fill_all
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, is_covered
@@ -17,7 +19,8 @@ from app.readers.register import group_items
 from app.setup.blocked_credit import list_answers
 from app.setup.claims import NotAllowed, get_draft
 from app.setup.master import usable_master
-from app.setup.upload import check_claim_files, list_documents, list_register_items
+from app.setup.upload import check_claim_files
+from app.setup.uploaded_rows import list_documents, list_register_items
 from app.storage.tables import Change, Claim, Client, InwardInvoice, InwardRow
 
 
@@ -42,7 +45,9 @@ def fill_claim(session: Session, client: Client, claim_id: int, tell: Tell = tel
     session.flush()
     join_added_rows(session, client, claim)
     # The files have changed, so earlier changes can't be undone one by one any more
-    session.execute(delete(Change).where(Change.claim_id == claim.id))
+    session.execute(
+        delete(Change).where(Change.claim_id == claim.id, Change.side == SideName.INWARD)
+    )
     tell("Checking every row", 3, 3)
     recheck(session, client, claim)
     return filled
@@ -56,7 +61,7 @@ def _fill(
         for document, month in list_documents(session, claim)
         if is_covered(document)
     ]
-    entries, without_gstin = group_items(list_register_items(session, claim))
+    entries, without_gstin = group_items(list_register_items(session, claim, FileKind.REGISTER))
     master = Master(usable_master(session, client))
     answers = {answer.hsn: answer.answer for answer in list_answers(session, client)}
     filled = fill_all(invoices, entries, master, answers, choices)

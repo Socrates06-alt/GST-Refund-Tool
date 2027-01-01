@@ -30,33 +30,40 @@ class ClaimFile(Base):
 
     unread: Mapped[list] = mapped_column(default=list)
 
-    # Only for a 2B
+    # Only for a 2B or a GSTR-1
     month: Mapped[Month | None]
     gstin: Mapped[str | None]
-    other_sheets: Mapped[dict] = mapped_column(default=dict)
     amendments: Mapped[list] = mapped_column(default=list)
+    other_sheets: Mapped[dict] = mapped_column(default=dict)  # of a 2B
+    other_tables: Mapped[list] = mapped_column(default=list, server_default="[]")  # of a GSTR-1
 
     # Only for a register
     fingerprint: Mapped[str | None]
 
 
-class _AsRead:
-    """A row read from a file. The columns have the same names as in app/readers."""
+class _InFile:
+    """Read from a file. The columns have the same names as in app/readers."""
 
     file_id: Mapped[int] = mapped_column(
         ForeignKey("claim_files.id", ondelete="CASCADE"), index=True
     )
     row: Mapped[int]
+
+
+class _Numbered:
     gstin: Mapped[str]
     number: Mapped[str]
     date: Mapped[date | None]
+
+
+class _Amounts:
     value: Mapped[Decimal | None]
     igst: Mapped[Decimal | None]
     cgst: Mapped[Decimal | None]
     sgst: Mapped[Decimal | None]
 
 
-class TwoBDocument(_AsRead, Base):
+class TwoBDocument(_InFile, _Numbered, _Amounts, Base):
     __tablename__ = "two_b_documents"
 
     sheet: Mapped[str]
@@ -70,7 +77,9 @@ class TwoBDocument(_AsRead, Base):
     declared_reduction: Mapped[Decimal | None]
 
 
-class RegisterItem(_AsRead, Base):
+class RegisterItem(_InFile, _Numbered, _Amounts, Base):
+    """A line of a purchase or sales register. Its file says which."""
+
     __tablename__ = "register_items"
 
     party: Mapped[str]
@@ -80,3 +89,34 @@ class RegisterItem(_AsRead, Base):
     igst_rate: Mapped[Decimal | None]
     cgst_rate: Mapped[Decimal | None]
     sgst_rate: Mapped[Decimal | None]
+
+
+class Gstr1Document(_InFile, _Numbered, Base):
+    """An invoice or a note. Its amounts are in its lines."""
+
+    __tablename__ = "gstr1_documents"
+
+    section: Mapped[str]
+    type: Mapped[DocumentType | None] = mapped_column(choice(DocumentType))
+
+
+class Gstr1Line(_Amounts, Base):
+    """What a document has at one tax rate."""
+
+    __tablename__ = "gstr1_lines"
+
+    document_id: Mapped[int] = mapped_column(
+        ForeignKey("gstr1_documents.id", ondelete="CASCADE"), index=True
+    )
+    rate: Mapped[Decimal | None]
+    cess: Mapped[Decimal | None]
+
+
+class Gstr1Small(_InFile, _Amounts, Base):
+    """A total of the sales without a GSTIN, which GSTR-1 gives without documents."""
+
+    __tablename__ = "gstr1_small"
+
+    place: Mapped[str]
+    rate: Mapped[Decimal | None]
+    cess: Mapped[Decimal | None]

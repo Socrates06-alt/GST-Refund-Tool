@@ -14,6 +14,7 @@ from app.setup.master import upload_master
 from app.setup.upload import add_file, list_files, remove_file, set_ticks
 from app.storage.tables import InwardInvoice, InwardRow
 from tests.samples import workbooks as samples
+from tests.setup.common import add_outward
 
 MARCH = samples.march()
 FULL_2B = samples.to_bytes(samples.gstr_2b(MARCH.invoices, MARCH.notes))
@@ -36,7 +37,8 @@ def add(session, store, client, claim):
 
 
 @pytest.fixture
-def fill(session, client, claim, add):
+def fill(session, store, client, claim, add):
+    add_outward(session, store, client, claim.id)
     add(FULL_2B)
     add(REGISTER)
     return lambda: fill_claim(session, client, claim.id)
@@ -104,13 +106,15 @@ def test_uploading_in_another_order_gives_the_same(session, store, client, claim
             remove_file(session, store, client, claim.id, file.id)
         for content in files:
             add(content)
+        add_outward(session, store, client, claim.id)
         fill_claim(session, client, claim.id)
         results.append(shown(session))
     assert results[0] == results[1]
     assert sorted(results[0], key=str) == sorted(FILLED, key=str)
 
 
-def test_types_other_than_regular_are_not_filled(session, client, claim, add):
+def test_types_other_than_regular_are_not_filled(session, store, client, claim, add):
+    add_outward(session, store, client, claim.id)
     sez = replace(MARCH.invoices[0], number="SEZ/1", invoice_type="SEZ supplies with payment")
     add(samples.to_bytes(samples.gstr_2b([MARCH.invoices[0], sez])))
     fill_claim(session, client, claim.id)
@@ -153,7 +157,8 @@ def test_choices_are_used_when_filling_again(session, fill):
     assert shown(session)[3][:3] == ("KA/5481", None, "350691")
 
 
-def test_the_same_invoice_twice_in_2b_is_two_invoices(session, client, claim, add):
+def test_the_same_invoice_twice_in_2b_is_two_invoices(session, store, client, claim, add):
+    add_outward(session, store, client, claim.id)
     twice = [MARCH.invoices[0]] * 2
     add(samples.to_bytes(samples.gstr_2b(twice)))
     fill_claim(session, client, claim.id)

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -14,7 +15,7 @@ JAN, FEB, MAR, APR = (Month(2025, number) for number in range(1, 5))
 A, B = ("Invoice", "S1", "1", "2024-25"), ("Invoice", "S1", "2", "2024-25")
 
 
-def two_b(id=1, month=MAR, gstin=CLIENT, latest=date(2025, 3, 31), documents=(A,), **more):
+def two_b(id=1, month=MAR, gstin=CLIENT, latest=None, documents=(A,), **more):
     return UploadedFile(id, FileKind.TWO_B, None, month, gstin, latest, frozenset(documents))
 
 
@@ -22,7 +23,14 @@ def register(id=5, fingerprint="one"):
     return UploadedFile(id, FileKind.REGISTER, fingerprint=fingerprint)
 
 
+def gstr_1(id=9, month=MAR, **more):
+    return replace(two_b(id, month, **more), kind=FileKind.GSTR_1)
+
+
 def check(*files, months=(MAR,), final=True, own=True, closed=(), due_dates=None, picked=False):
+    """Every month has its GSTR-1, unless one is given."""
+    if not any(file.kind is FileKind.GSTR_1 for file in files):
+        files += tuple(gstr_1(90 + n, month) for n, month in enumerate(months))
     due_dates = {month: usual_due_date(month) for month in months} | (due_dates or {})
     ticks = {"final_2b_ticked": final, "register_ticked": own, "months_picked": picked}
     result = check_upload(files, due_dates, CLIENT, why(closed), TODAY, **ticks)
@@ -103,8 +111,10 @@ def test_ready_with_or_without_a_register():
 
 
 def test_2b_missing():
-    assert check() == [(MAR, "2B missing", "Upload the 2B of March 2025")]
-    assert check(two_b(), months=(MAR, APR)) == [(APR, "2B missing", "Upload the 2B of April 2025")]
+    assert check() == [((FileKind.TWO_B, MAR), "2B missing", "Upload the 2B of March 2025")]
+    assert check(two_b(), months=(MAR, APR)) == [
+        ((FileKind.TWO_B, APR), "2B missing", "Upload the 2B of April 2025")
+    ]
 
 
 def test_another_gstin():
@@ -146,7 +156,7 @@ def test_register_uploaded_twice():
 
 
 def test_register_tick():
-    line = "Tick it, or remove the register"
+    line = "Tick it, or remove the registers"
     assert check(two_b(), register(), own=False) == [(FileKind.REGISTER, "Client not ticked", line)]
     assert check(two_b(), own=False) == []
 
@@ -158,3 +168,60 @@ def test_one_bad_file_does_not_hide_another():
         (1, "Can't read the file"),
         (2, "Wrong month"),
     ]
+
+
+# --- GSTR-1 has the same rules ------------------------------------------------------------
+
+
+def sales(id=8, fingerprint="one"):
+    return UploadedFile(id, FileKind.SALES, fingerprint=fingerprint)
+
+
+def test_gstr_1_missing():
+    assert check(two_b(), two_b(2, APR), gstr_1(), months=(MAR, APR)) == [
+        ((FileKind.GSTR_1, APR), "GSTR-1 missing", "Upload the GSTR-1 of April 2025")
+    ]
+
+
+def test_the_2bs_and_the_gstr_1s_give_the_months_together():
+    assert months(gstr_1()) == [MAR]
+    assert months(two_b(month=FEB), gstr_1(month=APR)) == [FEB, MAR, APR]
+
+
+def test_errors_of_a_gstr_1():
+    def only(**more):
+        [(_, *found)] = check(two_b(), gstr_1(**more.pop("file", {})), gstr_1(7), **more)[:1]
+        return found
+
+    line = f"Upload this client's GSTR-1. This one is for {OTHER_CLIENT}"
+    assert only(file={"gstin": OTHER_CLIENT}) == ["Another GSTIN", line]
+    line = "Upload the right GSTR-1. This one has a bill of 05-04-2025"
+    assert only(file={"latest": date(2025, 4, 5)}) == ["Wrong month", line]
+    line = "Remove one of the March 2025 files"
+    assert only() == ["Uploaded twice", line]
+    line = "Change From or To, or remove this GSTR-1"
+    assert only(file={"month": FEB}, picked=True) == ["Not in these months", line]
+    line = "Remove this GSTR-1, and claim February 2025 separately"
+    assert only(file={"month": FEB}) == ["Months not together", line]
+
+
+def test_a_month_in_several_gstr_1_files():
+    assert check(two_b(), gstr_1(), gstr_1(7, documents=(B,))) == []
+
+
+def test_the_same_document_in_a_2b_and_a_gstr_1():
+    """They're different documents, as one is bought and the other sold."""
+    assert check(two_b(), gstr_1()) == []
+
+
+def test_one_tick_for_both_registers():
+    line = "Tick it, or remove the registers"
+    tick = [(FileKind.REGISTER, "Client not ticked", line)]
+    assert check(two_b(), sales(), own=False) == tick
+    assert check(two_b(), register(), sales(), own=False) == tick
+    assert check(two_b(), register(), sales()) == []  # even if the two are alike
+
+
+def test_a_sales_register_uploaded_twice():
+    line = "Remove one, so its items don't double"
+    assert check(two_b(), sales(), sales(6)) == [(6, "Uploaded twice", line)]

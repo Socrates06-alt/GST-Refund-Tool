@@ -75,7 +75,7 @@ class RateLine:
 class Document:
     """One invoice or note exactly as GSTR-1 has it. Never changed later."""
 
-    table: str
+    section: str
     row: int
     gstin: str  # the buyer's
     type: DocumentType | None
@@ -103,7 +103,7 @@ class OtherTable:
 class Amendment:
     """Which earlier document it corrects."""
 
-    table: str
+    section: str
     gstin: str
     number: str
     date: date | None
@@ -235,7 +235,7 @@ class _Reader:
             ]
             self.result.documents.append(
                 Document(
-                    table=table,
+                    section=table,
                     row=row,
                     gstin=clean_gstin(group.get("ctin")),
                     type=kind,

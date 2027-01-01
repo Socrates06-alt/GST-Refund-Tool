@@ -8,17 +8,20 @@ import zipfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
+from functools import cache
 from io import BytesIO
 
 from openpyxl import Workbook
 
-from tests.samples.workbooks import CLIENT, Item, make_gstin, register
+from app.core.dates import Month
+from tests.samples.workbooks import CLIENT, Item, make_gstin, register, to_bytes
 
 ASTER = ("Aster Footwear", make_gstin("32", "E", 11))
 BIRCH = ("Birch Stores", make_gstin("32", "F", 12))
 CEDAR = ("Cedar Trading", make_gstin("29", "G", 13))  # in another state
 CASH = ("Cash", "")
 
+MARCH = Month(2025, 3)
 INVOICE, CREDIT, DEBIT = "invoice", "C", "D"
 
 
@@ -183,6 +186,30 @@ def march() -> list[Sale]:
         Sale(CEDAR, "SF/102", "05-03-2025", (replace(SANDAL_A, amount=5000),), igst=True),
         Sale(BIRCH, "SF/103", "06-03-2025", (SANDAL_B,)),
     ]
+
+
+def sales_in(month: Month) -> list[Sale]:
+    """The same in any month, with numbers of its own, as a number comes once in a year."""
+    return [
+        replace(
+            sale,
+            number=sale.number.replace("/1", f"/{month.month}"),
+            date=f"{sale.date[:2]}-{month.as_period}",
+        )
+        for sale in march()
+    ]
+
+
+@cache
+def files_of(month: Month = MARCH, gstin: str = CLIENT) -> dict[str, bytes]:
+    """The outward files of a month with nothing to correct, by name."""
+    sales = sales_in(month)
+    return {
+        f"returns_{month.as_claim}_R1.json": to_json(
+            gstr_1(sales, gstin=gstin, month=month.as_claim)
+        ),
+        "sales.xlsx": to_bytes(sales_register(sales)),
+    }
 
 
 def other_tables() -> dict:

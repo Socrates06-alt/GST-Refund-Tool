@@ -18,6 +18,7 @@ from app.storage.tables import (
     ClaimMonth,
     Client,
     Filing,
+    ItemHsn,
     MasterEntry,
 )
 
@@ -74,9 +75,9 @@ def get_client(session: Session, client_id: int) -> Client:
 
 
 def remove_client(session: Session, store: FileStore, client: Client) -> None:
-    """With everything kept for them: claims and their files, the master and the 17(5) list."""
+    """With everything kept for them: claims and their files, and the lists of the client box."""
     remove_all_claims(session, store, client)
-    for table in (MasterEntry, BlockedCreditAnswer):
+    for table in (MasterEntry, BlockedCreditAnswer, ItemHsn):
         session.execute(delete(table).where(table.client_id == client.id))
     session.execute(delete(Client).where(Client.id == client.id))
 

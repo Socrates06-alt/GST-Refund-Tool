@@ -4,6 +4,7 @@ from collections.abc import Collection
 
 from sqlalchemy.orm import Session
 
+from app.core.side_name import SideName
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES
 from app.inward.review.recheck import clashing, of_suppliers, recheck
 from app.inward.review.store import TABLES
@@ -27,6 +28,7 @@ def _with_answers(session: Session, claim: Claim, answers: Collection[Base]) -> 
 
 
 INWARD = Side(
+    name=SideName.INWARD,
     tables=TABLES,
     columns=COLUMNS,
     details=DETAILS,

@@ -69,6 +69,7 @@ class Work:
         self.session.add(
             Change(
                 claim_id=self.claim.id,
+                side=side.name,
                 before=list(self._before.values()),
                 added=sorted(touched - set(self._before)),
                 answers=answers,
@@ -113,5 +114,5 @@ def undo(session: Session, side: Side, client: Client, claim_id: int, change_id:
 
 
 def last_change(session: Session, side: Side, claim: Claim) -> Change | None:
-    query = select(Change).where(Change.claim_id == claim.id).order_by(Change.id.desc()).limit(1)
-    return session.scalar(query)
+    mine = Change.claim_id == claim.id, Change.side == side.name
+    return session.scalar(select(Change).where(*mine).order_by(Change.id.desc()).limit(1))

@@ -1,4 +1,4 @@
-"""Screen 2, Client box: the master and the 17(5) list."""
+"""Screen 2, Client box: the master, the 17(5) list and the items."""
 
 from dataclasses import asdict
 
@@ -13,6 +13,7 @@ from app.core.text import clean_name
 from app.lists.blocked_credit import BlockedAnswer
 from app.readers.master import MasterRow
 from app.setup.blocked_credit import list_answers, remove_answer, save_answer
+from app.setup.items import list_items, remove_item, save_item
 from app.setup.master import (
     add_typed,
     change_master,
@@ -20,7 +21,7 @@ from app.setup.master import (
     remove_from_master,
     upload_master,
 )
-from app.storage.tables import BlockedCreditAnswer, Claim, Client
+from app.storage.tables import BlockedCreditAnswer, Claim, Client, ItemHsn
 from app.web.answers import Error
 from app.web.needs import Box, read_upload
 from app.web.shapes import Seen, Shape, as_error
@@ -143,15 +144,19 @@ class AnswerShape(Shape):
     first_found_in: str = ""  # the claim's months
 
 
+def _first_found_in(session: Session, entry: BlockedCreditAnswer | ItemHsn) -> str:
+    claim = session.get(Claim, entry.first_found_in) if entry.first_found_in else None
+    return claim.title if claim else ""
+
+
 def _answer(session: Session, entry: BlockedCreditAnswer) -> AnswerShape:
-    found_in = session.get(Claim, entry.first_found_in) if entry.first_found_in else None
     return AnswerShape(
         id=entry.id,
         version=entry.version,
         hsn=entry.hsn,
         item=entry.item,
         answer=entry.answer,
-        first_found_in=found_in.title if found_in else "",
+        first_found_in=_first_found_in(session, entry),
     )
 
 
@@ -180,3 +185,59 @@ def change_answer(box: Box, answer_id: int, typed: ChangedAnswer) -> AnswerShape
 def remove_blocked_answer(box: Box, answer_id: int, seen: int) -> None:
     with box() as (session, client):
         remove_answer(session, client, answer_id, seen)
+
+
+# --- Items --------------------------------------------------------------------------------
+
+
+class TypedItem(BaseModel):
+    item: str = ""
+    hsn: str = ""
+
+
+class ChangedItem(TypedItem, Seen):
+    pass
+
+
+class ItemShape(BaseModel):
+    id: int
+    version: int
+    item: str
+    hsn: str
+    first_found_in: str  # the claim's months
+
+
+def _item(session: Session, entry: ItemHsn) -> ItemShape:
+    return ItemShape(
+        id=entry.id,
+        version=entry.version,
+        item=entry.item,
+        hsn=entry.hsn,
+        first_found_in=_first_found_in(session, entry),
+    )
+
+
+@router.get("/items")
+def show_items(box: Box) -> list[ItemShape]:
+    with box() as (session, client):
+        return [_item(session, entry) for entry in list_items(session, client)]
+
+
+@router.post("/items", status_code=201)
+def add_item(box: Box, typed: TypedItem) -> ItemShape:
+    with box() as (session, client):
+        return _item(session, save_item(session, client, typed.item, typed.hsn))
+
+
+@router.put("/items/{item_id}")
+def change_item(box: Box, item_id: int, typed: ChangedItem) -> ItemShape:
+    with box() as (session, client):
+        change = (item_id, typed.seen)
+        entry = save_item(session, client, typed.item, typed.hsn, change=change)
+        return _item(session, entry)
+
+
+@router.delete("/items/{item_id}", status_code=204)
+def remove_saved_item(box: Box, item_id: int, seen: int) -> None:
+    with box() as (session, client):
+        remove_item(session, client, item_id, seen)
