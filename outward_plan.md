@@ -27,7 +27,8 @@ The rules stay in those files. If this plan and a rule file differ, the rule fil
 | In this plan | Later |
 |---|---|
 | GSTR-1: B2B, B2C-Large, B2C-Small, and credit and debit notes | Amendments and other tables (only counted and listed) |
-| Sales, credit note and debit note registers from Tally | Registers from other software |
+| GSTR-1A, once there's a sample | – |
+| Sales register from Tally | Registers from other software, and credit and debit note registers |
 | The client's Items list | – |
 | The outward sheet in Review, and its part of Export and the JSON | 3B, reversals and net ITC |
 | Monthly filers | Quarterly filers |
@@ -46,7 +47,7 @@ Inward and outward never use each other. What both need is written once, in a sh
 |---|---|---|
 | `core` | Basic checks | The same. Two new kinds of file |
 | `lists` | GST rates and 17(5) HSNs | The same |
-| `readers` | 2B, purchase register, master | Also GSTR-1. The register reader also reads the sales and note registers |
+| `readers` | 2B, purchase register, master | Also GSTR-1. The register reader also reads the sales register |
 | `storage` | Saved data | Also the outward tables |
 | `setup` | Clients, client box, new claim | Also the Items list and the new files |
 | **`review`** (new) | – | What both review sheets share: errors and notes on a row, filters and counts, Undo |
@@ -77,19 +78,12 @@ One file for each step, named as on the inward side:
 
 ## 3. Questions to settle
 
-The rules don't answer these yet. Each has a suggestion, and isn't built until you agree.
+Only two are left, and neither holds up the building.
 
 | # | Question | Suggestion | Needed by |
 |---|---|---|---|
-| 1 | **Credit and debit note registers:** what do they look like? There's no sample yet | You export one of each from Tally. Until then, they're taken to have the same columns as the sales register | Step 25 |
-| 2 | **A GSTR-1 that isn't filed yet:** the portal can give its JSON too | Refuse it, if it has no filing date: "GSTR-1 not filed" | Step 24 |
-| 3 | **Reverse charge sales,** where the buyer pays the tax | Not filled, only listed, as the client didn't charge this tax | Step 29 |
-| 4 | **Items at 0%** in an invoice that also has taxable items | That part isn't filled, only listed | Step 29 |
-| 5 | **Amendments, and GSTR-1A** (the form that corrects GSTR-1 for the same month) | Only listed for now. Decide them together with 2B's amendments | After step 41 |
-| 6 | **An invoice entered twice in the register,** such as in two registers | The same as inward: if every line is repeated exactly, use it once, with the note "Repeat removed" | Step 31 |
-| 7 | **Suggestions:** one click for each, or all at once? | Also a button, "Use all suggestions". **Undo** takes it back in one go | Step 36 |
-| 8 | **B2C-Small below zero** for an HSN, when its credit notes are more than its sales | An error, as the utility doesn't take minus amounts | Step 34 |
-| 9 | **The ZIP from the portal:** the GSTR-1 JSON comes inside one | Accept the ZIP too, so the client needn't unzip it | Step 24 |
+| 1 | **GSTR-1A:** what does its file look like? There's no sample yet | You send one, if any client has filed it. The rest is built without waiting | The end of step 24 |
+| 2 | **Amendments:** how do corrections to an earlier month's document go into 1A? | Only listed for now. Decide them together with 2B's amendments | After step 41 |
 
 **To confirm on the portal** (these don't hold up the building):
 - Whether the limit of rows in a file counts both sides together. Until then it does, which is the safe way.
@@ -100,8 +94,15 @@ The rules don't answer these yet. Each has a suggestion, and isn't built until y
 - **Close match:** similar number, financial year, buyer's GSTIN, and amounts within ₹1.
 - **Split:** if the HSN **or** the tax rate is different.
 - **Saved HSN:** for the item, never for the stock group. The stock group only gives a suggestion.
-- **Notes:** from GSTR-1. Their registers are optional.
+- **Credit and debit notes:** from GSTR-1. There's no register for them: the client enters their HSN by hand, with a suggestion from that buyer's sales.
+- **GSTR-1A:** an optional upload. Its corrected documents replace those in GSTR-1, and missed ones are added.
+- **A GSTR-1 that isn't filed:** refused.
+- **Reverse charge sales, and the 0% part of an invoice:** not filled, only listed.
 - **Other GSTR-1 tables:** not filled, only listed.
+- **An invoice entered twice in the register:** if every line is repeated exactly, it's used once, with a note.
+- **Suggestions:** one click for each, or **Use all suggestions** for all.
+- **B2C-Small below zero:** an error.
+- **The portal's ZIP:** taken as it is.
 
 ---
 
@@ -110,7 +111,7 @@ The rules don't answer these yet. Each has a suggestion, and isn't built until y
 | Stage | Steps | At the end you can see |
 |---|---|---|
 | **H. Getting ready** | 22 and 23 | The inward side working exactly as before |
-| **I. Reading** | 24 and 25 | GSTR-1 and the registers read correctly, with counts and totals |
+| **I. Reading** | 24 and 25 | GSTR-1 and the sales register read correctly, with counts and totals |
 | **J. Setup** | 26 to 28 | The new files on New claim, and the Items list |
 | **K. Filling** | 29 to 34 | The outward side filled from real files |
 | **L. Review** | 35 to 37 | Every error and note, and correcting them |
@@ -137,9 +138,9 @@ You see the result after each stage, before the next one starts.
 
 #### Step 23. Made-up files
 **Do**
-1. Add to the maker of test files: a GSTR-1 JSON, a sales register, and both note registers, in the same layout as the real ones.
+1. Add to the maker of test files: a GSTR-1 JSON, alone and in a ZIP, and a sales register, in the same layout as the real ones.
 2. Use made-up buyers, valid GSTINs and made-up items.
-3. Include the cases the real files don't have: B2C-Large, B2C-Small, exports, SEZ, amendments and cess.
+3. Include the cases the real files don't have: B2C-Large, B2C-Small, exports, SEZ, reverse charge, an invoice with a 0% item, amendments and cess.
 
 **Must pass**
 - The made-up GSTR-1 has the same field names and kinds of values as the real one.
@@ -178,21 +179,24 @@ Only `b2b`, `cdnr` and the HSN summary were in the real file. The others are fro
 
 **Do**
 1. Read the JSON with exact amounts. If it's damaged, give "Can't read the file".
-2. If it isn't a GSTR-1, give "Not a GSTR-1".
-3. Take the month and GSTIN from inside the file.
-4. Read each document with its lines, and remember its table.
-5. Count the documents, and add up the value, of every other table.
-6. For amendments, also note which original documents they correct.
-7. List every value that couldn't be read.
+2. If it's a ZIP, open it and read the GSTR-1 JSONs inside. Limit its size once opened, so a harmful ZIP can't fill the disk.
+3. If it isn't a GSTR-1, give "Not a GSTR-1". If it has no filing date, give "Not filed yet".
+4. Take the month and GSTIN from inside the file.
+5. Read each document with its lines, and remember its table.
+6. Count the documents, and add up the value, of every other table.
+7. For amendments, also note which original documents they correct.
+8. List every value that couldn't be read.
+9. **GSTR-1A,** once there's a sample: read it the same way, and tell it from a GSTR-1 by what's inside.
 
 **Must pass**
 - The number of documents, and the total of each amount, equal the file's own.
 - A missing tax and a tax of 0 give the same result.
 - An SEZ invoice inside the B2B table is counted under SEZ, not filled.
 - A table the tool doesn't know is listed, and doesn't stop anything.
-- A 2B or 3B JSON is refused.
+- A 2B or 3B JSON is refused, and so is a GSTR-1 without a filing date.
+- The same GSTR-1, alone or in the portal's ZIP, gives the same result.
 
-#### Step 25. Read the sales and note registers
+#### Step 25. Read the sales register
 **Rules:** [Step 2](outward_tool_order.md#step-2-read-and-clean)
 
 **What the real file showed**
@@ -204,8 +208,8 @@ Only `b2b`, `cdnr` and the HSN summary were in the real file. The others are fro
 
 **Do**
 1. Tell the kind of register from its title, then from the sheet's name. If neither says it, use the place it was uploaded in.
-2. Use the same reader for all registers. For sales and notes, take the number from Voucher No and the date from Voucher Date.
-3. Group the lines by kind, number and financial year.
+2. Use the same reader for both registers. For sales, take the number from Voucher No and the date from Voucher Date.
+3. Group the lines by number and financial year.
 4. Compare item and stock group names without capitals, extra spaces and hidden characters.
 5. Keep the lines without a buyer GSTIN, for B2C-Small.
 6. Make a fingerprint of each file, so the same one is caught even with a new name.
@@ -226,10 +230,10 @@ Only `b2b`, `cdnr` and the HSN summary were in the real file. The others are fro
 
 | Table | Holds |
 |---|---|
-| GSTR-1 documents | Table, type, buyer's GSTIN, number, date. As read, never changed |
+| GSTR-1 documents | Form (GSTR-1 or GSTR-1A), table, type, buyer's GSTIN, number, date. As read, never changed |
 | GSTR-1 lines | Each document's value and taxes for each rate. As read, never changed |
 | GSTR-1 B2C-Small totals | Month, rate, value and taxes. As read, never changed |
-| Register items | The table there is now, also for the sales and note registers |
+| Register items | The table there is now, also for the sales register |
 | Items | Client, item, HSN, first found in |
 | 1A outward documents | What each document has once: type, number and date, the match, and the client's choices |
 | 1A outward rows | HSN, rate, value, taxes and cess, and where each came from |
@@ -262,15 +266,15 @@ Only `b2b`, `cdnr` and the HSN summary were in the real file. The others are fro
 **Rules:** [Step 1](outward_tool_order.md#step-1-upload)
 
 **Do**
-1. Take in GSTR-1 and the three registers, tell their kind, and check every error of step 1.
+1. Take in GSTR-1, GSTR-1A and the sales register, tell their kind, and check every error of step 1.
 2. Let the 2Bs and GSTR-1s give the months together, if the client picked none.
-3. Ask one tick for all registers.
+3. Ask one tick for both registers.
 4. If a file changes after filling, fill again, and keep the client's own changes on documents that are still there. Changing a GSTR-1 doesn't touch the inward side.
 
 **Must pass**
 - Files of both sides, dropped together in any order, each go to the right place.
 - A month with a 2B but no GSTR-1 gives "GSTR-1 missing".
-- No register at all is allowed.
+- No register and no GSTR-1A is allowed.
 - Replacing a sales register keeps every HSN the client typed.
 
 ---
@@ -285,19 +289,22 @@ Only `b2b`, `cdnr` and the HSN summary were in the real file. The others are fro
 2. Fill type, document type, number and date.
 3. Make credit note amounts plus.
 4. If a tax is 0, leave it blank.
-5. Put aside the documents that are only listed.
+5. Put aside what's only listed: other tables, reverse charge sales, and the 0% part of an invoice.
+6. If there's a GSTR-1A, use its document instead of the same one in GSTR-1, and add those missed there. Keep GSTR-1's own values for the summary.
 
 **Must pass**
 - Filled documents, and those only listed, add up to everything in the file.
 - A credit note becomes "Credit Note" with plus amounts.
 - B2C-Large never has CGST or SGST.
+- An invoice with items at 12% and 0% → only the 12% part is filled, and the rest is listed.
+- An invoice of 10,000 in GSTR-1 and 12,000 in GSTR-1A → 12,000, once.
 
 #### Step 30. Match with the register
 **Rules:** [Step 4](outward_tool_order.md#step-4-match-with-the-register)
 
-**Do,** in two rounds over all documents:
-1. **Exact:** same kind, number and financial year.
-2. **Close:** the number differs only in symbols, spaces, capitals or front zeros, **and** the buyer's GSTIN and amounts agree. Only if there's one such entry for the document, and one such document for the entry.
+**Do,** in two rounds over all invoices. Credit and debit notes are left out of it:
+1. **Exact:** same number and financial year.
+2. **Close:** the number differs only in symbols, spaces, capitals or front zeros, **and** the buyer's GSTIN and amounts agree. Only if there's one such entry for the invoice, and one such invoice for the entry.
 
 Then:
 
@@ -310,23 +317,27 @@ Then:
 - An exact match with another buyer GSTIN is still a match, with its note.
 - Two possible close matches → no match.
 - A similar number with another buyer, or with amounts ₹1.01 apart → no match.
-- A credit note and an invoice with the same number each match their own register.
+- A credit note with the same number as an invoice doesn't take its entry.
 - Uploading the registers in another order gives the same matches.
 
 #### Step 31. Compare the amounts
 **Rules:** [Step 5](outward_tool_order.md#step-5-compare-the-amounts)
 
-**Do,** for each matched document, in this order:
-1. The value differs by more than ₹1 → mark "Doesn't add up to GSTR-1".
-2. GSTR-1 has one rate → use it for every line. If the register's rate or tax was different, keep it for the note.
-3. GSTR-1 has several rates → add up the lines of each rate. Those that agree keep their rate. The others get a blank rate, marked "Rate unclear", with GSTR-1's rates as choices.
+**Do,** for each matched invoice, in this order:
+1. The register is 2, 3 or more times GSTR-1, and every line is repeated exactly → use the lines once, and keep it for the note. The same rule as inward's, from one shared place.
+2. The value differs by more than ₹1 in any other way → mark "Doesn't add up to GSTR-1".
+3. GSTR-1 has one rate → use it for every line. If the register's rate or tax was different, keep it for the note.
+4. GSTR-1 has several rates → add up the lines of each rate. Those that agree keep their rate. The others get a blank rate, marked "Rate unclear", with GSTR-1's rates as choices.
 
 **Must pass**
 - 3,000 at 5% in GSTR-1 and 18% in the register → 5%, with a note.
 - 10,000 at 12% and 5,000 at 18%, against one line of 15,000 at 18% → "Rate unclear".
 - IGST in GSTR-1 but CGST and SGST in the register → 1A shows IGST.
 - A difference of 1.00 passes. 1.01 doesn't.
+- 10,000 at 12% and 2,000 at 0%, the same in both files → only the 12% row, and no error.
 - Two equal lines that add up to GSTR-1 → both are kept.
+- Lines of 30,000 and 20,000, each entered twice, with 50,000 in GSTR-1 → used once, with a note.
+- 2 times, but one line isn't repeated → "Doesn't add up to GSTR-1".
 
 #### Step 32. Get the HSN
 **Rules:** [Step 6](outward_tool_order.md#step-6-get-the-hsn)
@@ -366,16 +377,19 @@ Then:
 
 **Do**
 1. Take the lines without a buyer GSTIN that step 30 didn't use, and that are dated in the claim's months.
-2. Subtract the credit notes of such buyers, and add their debit notes.
-3. Add up by HSN and rate, for the whole claim.
-4. Compare each rate with GSTR-1, and put the small difference on the largest row.
-5. Put `B2COTH` and `01-07-2017` on every row.
+2. Add up by HSN and rate, for the whole claim.
+3. Compare each rate with GSTR-1, and put the small difference on the largest row.
+4. More than ₹1 → mark "B2C-Small doesn't add up". If the rate has one HSN, offer GSTR-1's amounts.
+5. If GSTR-1's total at a rate is minus, mark "Minus amount".
+6. Put `B2COTH` and `01-07-2017` on every row.
 
 **Must pass**
 - Two months with the same HSN and rate → one row.
 - Sales within the state and to another state → one row, with all three taxes.
 - A B2C-Large invoice is never counted here too.
 - A GSTR-1 without B2C-Small, and no such lines → no row and no error.
+- 50,000 in the register and 48,000 in GSTR-1, after a return, with one HSN → an error, cleared by one click.
+- A total of -2,000 in GSTR-1 → "Minus amount".
 
 **End of stage K: first real test.** March 2025 is filled from the real GSTR-1 and sales register:
 - Every document of GSTR-1 is in 1A, or on the list of those not filled.
@@ -395,7 +409,7 @@ Then:
 2. **Check each document:** Doesn't add up to GSTR-1. Not in GSTR-1. Duplicate row.
 3. **Check B2C-Small** against GSTR-1's totals.
 4. **Check between documents:** Same invoice twice. Same note number. Shown on both. Also look in this client's other claims, and name that claim.
-5. **Add the notes:** Close match. GSTR-1's tax used. Buyer's GSTIN differs. Changed from GSTR-1.
+5. **Add the notes:** Close match. Repeat removed. GSTR-1's tax used. Buyer's GSTIN differs. Changed from GSTR-1.
 6. **Hold back an error that depends on another.** With a blank rate, the tax isn't checked against it.
 7. Give each error its real figures, and its choices or suggestion.
 8. Count All, Errors and Ready, and the rows with each status.
@@ -410,7 +424,7 @@ Then:
 
 **Do**
 1. **Change a cell.** Type, document type, number and date change on every row of the document. Others change only that row.
-2. **Use a suggestion,** or pick one of the choices, with one click.
+2. **Use a suggestion,** or pick one of the choices, with one click. **Use all suggestions** accepts every open one, as one change.
 3. **Add, remove and join** rows, **leave out** and bring back documents, as on the inward side.
 4. **Choices:** use GSTR-1's amounts, put GSTR-1's details back, remove a close match.
 5. **Undo** any change of this side, one at a time, back to the start.
@@ -421,6 +435,7 @@ Then:
 - An invoice of 15,000 is split by hand into 10,000 and 5,000 with two HSNs. It equals GSTR-1 and turns Ready.
 - A row for a document that isn't in GSTR-1 is refused.
 - B2C-Small's number and date can't be changed.
+- Use all suggestions never fills "Choose the HSN", and one Undo takes back all it filled.
 - After any set of changes, undoing all of them gives back exactly the first sheet.
 - An outward change never changes an inward row, or its Undo.
 
@@ -481,8 +496,8 @@ Then:
 | Screen | What's new |
 |---|---|
 | Client box | An **Items** tab |
-| New claim | A place for each month's GSTR-1, and for the three registers |
-| Review | A switch, **Inward** and **Outward**, with the errors of each. The outward sheet, its Add row pop-up, choices and suggestions |
+| New claim | A place for each month's GSTR-1 and GSTR-1A, and for the sales register |
+| Review | A switch, **Inward** and **Outward**, with the errors of each. The outward sheet, its Add row pop-up, choices and suggestions, with **Use all suggestions** |
 | Export | Outward's totals beside inward's, and its lists |
 | Tour | A tip for each new button |
 
@@ -498,7 +513,7 @@ Then:
 **Do**
 1. **March 2025,** with the real files of both sides.
 2. **Another month,** with real files not used while building. One with B2C sales, if there is one.
-3. **Hard cases,** with made-up files: no register, several rates, several HSNs at one rate, B2C-Large, B2C-Small, cess on a split invoice, two months, the same number in two years.
+3. **Hard cases,** with made-up files: no register, several rates, several HSNs at one rate, B2C-Large, B2C-Small, cess on a split invoice, an invoice entered twice, two months, the same number in two years.
 4. **Size:** 10,000 rows on each side, filled within a minute, and an edit rechecked within a second, with five people working at once.
 5. **By hand:** 25 documents picked at random, checked by you against the bills.
 
@@ -567,7 +582,7 @@ So nothing is missed. Each line is ticked when it's done.
 
 | # | Needed |
 |---|---|
-| 1 | Every question in section 3 is settled, except those marked for later |
+| 1 | The questions in section 3 are settled, except amendments |
 | 2 | Every line in section 6 is ticked |
 | 3 | Every error and note has its tests, and all of them pass |
 | 4 | March 2025 and one more month equal GSTR-1 |
