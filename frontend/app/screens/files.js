@@ -191,14 +191,19 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
         ${place({ key: kind, text: here.length ? "Add another" : "Upload", label: `Upload the ${kind.toLowerCase()}`, at: { kind } })}</div>`;
   };
   const strays = files.filter((file) => !REGISTERS.includes(file.kind) && !(file.kind && known.includes(file.month)));
-  const coming = reading((one) => !one.insteadOf && !one.month && !REGISTERS.includes(one.kind));
+  // Until there are months, a file shows where it was uploaded
+  const ofAnyMonth = (kind) => reading((one) => !known.length && !one.month && !one.insteadOf && one.kind === kind);
+  const coming = reading((one) => !one.insteadOf && !one.month && !REGISTERS.includes(one.kind) && (known.length || !one.kind));
   return html`
     <div class="files">
       ${strays.length > 0 && html`<strong>To correct</strong><div class="slots one">${strays.map((file) => chip(file, [file.kind, file.month && monthName(file.month)].filter(Boolean).join(", ")))}</div>`}
       ${coming.length > 0 && html`<strong>Reading</strong><div class="slots">${coming}</div>`}
       <span class="first" />${Object.entries(OF_MONTH).map(([kind, { optional }]) => html`<span class="head">${kind}${optional && " (optional)"}</span>`)}
       ${months.map(ofMonth)}
-      ${!months.length && html`<strong>Any month</strong>${Object.entries(OF_MONTH).map(([kind, { short }]) => html`<div class="slot" data-kind=${kind}>${place({ key: kind, label: `Upload the ${short}`, at: { kind } })}</div>`)}`}
+      ${!months.length && html`<strong>Any month</strong>${Object.entries(OF_MONTH).map(([kind, { short }]) => {
+        const here = ofAnyMonth(kind);
+        return html`<div class="slot" data-kind=${kind}>${here.length ? here : place({ key: kind, label: `Upload the ${short}`, at: { kind } })}</div>`;
+      })}`}
       <hr />
       ${REGISTERS.map(ofRegister)}
     </div>`;

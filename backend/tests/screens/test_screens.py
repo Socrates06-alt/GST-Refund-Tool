@@ -264,6 +264,27 @@ def test_the_files(screen):
     expect(screen.page.get_by_text("Uploaded twice")).to_have_count(0)
 
 
+def test_a_file_is_read_in_the_place_it_was_uploaded(screen):
+    """Also before the months are known, and the other places stay where they are."""
+    screen.add_client()
+    screen.start_claim()
+    held = []
+
+    def hold(route):
+        held.append(route) if route.request.method == "POST" else route.continue_()
+
+    screen.page.route("**/claims/*/files", hold)
+    with screen.page.expect_request("**/claims/*/files"):
+        screen.pick_file("Upload the 2B", "march.xlsx", TWO_B)
+    expect(screen.page.locator(".slot[data-kind=GSTR-2B] .file")).to_have_text("Sending the file…")
+    expect(screen.button("Upload the 2B")).to_have_count(0)
+    expect(screen.button("Upload the GSTR-1")).to_be_visible()
+    expect(screen.page.get_by_text("Reading", exact=True)).to_have_count(0)
+    held[0].continue_()
+    screen.title("March 2025")
+    expect(screen.page.locator(".slot[data-kind=GSTR-2B] .file.good")).to_have_count(1)
+
+
 def test_picking_the_months(screen):
     screen.add_client()
     screen.button("Add earlier claim").click()
