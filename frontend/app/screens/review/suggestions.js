@@ -69,6 +69,15 @@ export function Suggestions({ offers, onUse, onClose }) {
   const opened = open && groups.find((one) => one.key === open.group);
   const used = offers.filter((one) => picked[one.key]);
   const rows = used.reduce((sum, one) => sum + one.numbers.length, 0);
+  const items = used.filter((one) => one.item).length; // their HSNs go to the master, so the client is reminded first
+  const [fillButton, setFillButton] = useState(null); // while it asks
+  const fill = (button) => (items ? setFillButton(button) : onUse(picked, rows));
+  const reminder = {
+    text: "Fill and save to the master",
+    sub: `From now on, ${items === 1 ? "this item gets its" : `these ${items} items get their`} HSN from the master every month, without asking again.`,
+    then: "If you find a mistake later, correct it in the client's master, under Outward, and in the rows already filled.",
+    go: () => { setFillButton(null); onUse(picked, rows); },
+  };
   const line = (one) => {
     const name = nameOf(one);
     const [only, ...more] = one.hsns;
@@ -83,7 +92,7 @@ export function Suggestions({ offers, onUse, onClose }) {
       </tr>`;
   };
   return html`
-    <${AddBox} title="Suggestions for missing HSNs" action=${rows ? `Fill the HSN on ${count(rows, "row")}` : "Fill the HSN"} ready=${rows > 0} wide onClose=${onClose} onAdd=${() => onUse(picked, rows)}>
+    <${AddBox} title="Suggestions for missing HSNs" action=${rows ? `Fill the HSN on ${count(rows, "row")}` : "Fill the HSN"} ready=${rows > 0} wide onClose=${onClose} onAdd=${fill}>
       ${() => html`
         <div class="scroll"><table class="t offers">
           <thead><tr><th scope="col">Fill</th><th scope="col">HSN missing on</th><th scope="col">Suggested HSN</th><th scope="col" class="n">Rows</th><th scope="col">Invoices</th></tr></thead>
@@ -94,5 +103,6 @@ export function Suggestions({ offers, onUse, onClose }) {
               ${its.map(line)}
             </tbody>`)}</table></div>
         ${opened && html`<${Pop} key=${open.group} label=${`Why ${opened.title}`} anchor=${open.pill} beside hover=${open.hovered ? hover : null} onClose=${() => setOpen(null)}
-          items=${[{ ...explain(opened), dot: colourOf(opened.offers) || "grey", go: () => setOpen(null) }]} />`}`}<//>`;
+          items=${[{ ...explain(opened), dot: colourOf(opened.offers) || "grey", go: () => setOpen(null) }]} />`}
+        ${fillButton && html`<${Pop} label="Before it's filled" anchor=${fillButton} onClose=${() => setFillButton(null)} items=${[reminder, { text: "Go back", go: () => setFillButton(null) }]} />`}`}<//>`;
 }

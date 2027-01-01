@@ -67,6 +67,7 @@ def test_suggestions_with_several_hsns(screen):
     screen.page.get_by_role("option", name="4202").click()
     expect(several.get_by_role("checkbox")).to_be_checked()
     screen.button("Fill the HSN on 11 rows").click()
+    screen.page.get_by_text("Fill and save to the master").click()
     screen.message("HSN filled on 11 rows. Saved to the master")
     screen.errors(0)
 
@@ -128,6 +129,11 @@ def test_from_the_files_to_the_json(outward):
     use.nth(0).check()
     use.nth(1).check()
     screen.button("Fill the HSN on 2 rows").click()
+    screen.sees("this item gets its HSN from the master every month")
+    screen.button("Go back").click()
+    expect(screen.page.locator("dialog .offer")).to_have_count(2)  # nothing is filled yet
+    screen.button("Fill the HSN on 2 rows").click()
+    screen.page.get_by_text("Fill and save to the master").click()
     screen.message("HSN filled on 2 rows. Saved to the master")
     expect(screen.page.locator("dialog")).to_have_count(0)
     screen.errors(2)
@@ -308,6 +314,7 @@ def test_the_3b_check(outward):
     screen.side("Outward").click()
     screen.button("Suggestions").click()
     screen.button("Fill the HSN on 2 rows").click()
+    screen.page.get_by_text("Fill and save to the master").click()
     screen.errors(2)
     screen.type("SF/3", "HSN/SAC", "4203")
     screen.choose("SF/4", "Use GSTR-1's amounts")

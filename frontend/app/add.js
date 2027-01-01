@@ -9,7 +9,7 @@ const isBlank = (box) => (box.matches("button") ? Boolean(box.querySelector(".no
 
 /**
  * Nothing is wrong until Add is pressed. If it's refused then, each error is shown below its box.
- * `onAdd` sends it, and closes the pop-up if that worked. The children are drawn by a function that
+ * `onAdd` gets the button, sends it, and closes the pop-up if that worked. The children are drawn by a function that
  * gets the problem. `action` is its button, which waits until it's `ready`. `names` are of the boxes that show their own errors. The rest come at the bottom.
  */
 export function AddBox({ title, action = "Add", ready = true, names = [], wide, onAdd, onClose, children }) {
@@ -26,12 +26,12 @@ export function AddBox({ title, action = "Add", ready = true, names = [], wide, 
     event.preventDefault();
     setSaving(true);
     try {
-      await onAdd();
+      await onAdd(event.submitter);
     } catch (error) {
       if (error instanceof Problem) setProblem(error);
       else sayProblem(error);
-      setSaving(false);
     }
+    setSaving(false);
   };
   const others = problem?.errors.filter((error) => !names.includes(error.field)) ?? [];
   return html`
