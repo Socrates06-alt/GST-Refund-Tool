@@ -35,6 +35,8 @@ async function ask(method, path, body) {
   } catch {
     throw new Problem(0, [UNREACHABLE]);
   }
+  // Signed out meanwhile, so main.js shows the sign-in screen
+  if (answer.status === 401) dispatchEvent(new Event("signed-out"));
   if (!answer.ok) throw new Problem(answer.status, found.errors, found.reference);
   return found;
 }

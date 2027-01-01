@@ -12,13 +12,24 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.setup.accounts import start
 from app.setup.clients import add_client
-from app.storage.database import open_database
+from app.storage.database import action, open_database
 from app.storage.file_store import FileStore
-from app.storage.tables import Base, Filing
+from app.storage.tables import Account, Base, Filing
 from tests.samples import workbooks as samples
 
 BACKEND = Path(__file__).parents[1]
+EMAIL = "someone@example.com"
+
+
+def signed_in_cookie(engine) -> str:
+    """Someone who's already signed in, without the slow check of a password."""
+    with action(engine) as session:
+        account = Account(email=EMAIL, password="none")
+        session.add(account)
+        session.flush()
+        return start(session, account.id)
 
 
 def alembic_config(url: str) -> Config:

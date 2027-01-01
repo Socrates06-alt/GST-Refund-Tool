@@ -1,0 +1,54 @@
+# Everything the tool needs online. start.sh starts it, and makes .env, which has the two settings.
+name: gst-refund-tool
+
+x-tool: &tool
+  build: { context: .., dockerfile: online/Dockerfile }
+  image: gst-refund-tool
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgresql+psycopg://gst:${DATABASE_PASSWORD:?Run start.sh}@database/gst
+  volumes: [files:/saved/files, backups:/saved/backups]
+
+services:
+  # The only one that can be reached from outside. It gets and renews the https certificate itself
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { SITE: "${SITE:?Run start.sh}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
+    depends_on: [web]
+
+  web:
+    <<: *tool
+    # Only https can reach it, so the address https gives for each visitor is trusted
+    command: sh -c "alembic upgrade head && exec uvicorn --factory app.web.app:from_settings --host 0.0.0.0 --forwarded-allow-ips '*'"
+    depends_on: { database: { condition: service_healthy } }
+    healthcheck:
+      test: python -c "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/sign-in')"
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  worker:
+    <<: *tool
+    command: python -m app.web.worker
+    depends_on: { web: { condition: service_healthy } }
+
+  backup:
+    <<: *tool
+    command: python -m app.storage.backup daily /saved/backups
+    depends_on: { web: { condition: service_healthy } }
+
+  database:
+    image: postgres:17
+    restart: unless-stopped
+    environment: { POSTGRES_USER: gst, POSTGRES_DB: gst, POSTGRES_PASSWORD: "${DATABASE_PASSWORD}" }
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U gst
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes: { database: , files: , backups: , certificates: }

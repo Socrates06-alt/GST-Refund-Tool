@@ -41,7 +41,7 @@ cd backend
 if errorlevel 1 goto no_download
 
 echo Starting the tool. It opens in your browser.
-"%TOOL%\packages\Scripts\python.exe" -m app.local
+"%TOOL%\packages\Scripts\python.exe" -m app.local %*
 if errorlevel 1 goto stopped
 exit /b 0
 

@@ -28,6 +28,7 @@ from tests.samples import sales
 from tests.samples import workbooks as samples
 
 ROWS, PEOPLE, EDITS = 10_000, 5, 12  # rows on each side, and edits on each
+MYSELF = {"email": "someone@example.com", "password": "only for tests"}
 SIDES = ("inward", "outward")
 MOST_SECONDS_TO_FILL, MOST_SECONDS_TO_EDIT = 60, 1
 
@@ -86,6 +87,8 @@ class Person:
     def __init__(self, address: str) -> None:
         self.http = httpx.Client(base_url=address, timeout=120, trust_env=False)
         self.waits: list[float] = []
+        new = self.http.get("/api/sign-in").json()["is_new"]
+        self.ask("POST", "/sign-in/first" if new else "/sign-in", json=MYSELF)
 
     def ask(self, method: str, path: str, **sent):
         started = time.perf_counter()

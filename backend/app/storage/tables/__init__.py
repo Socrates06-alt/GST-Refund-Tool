@@ -1,5 +1,6 @@
 """Every table."""
 
+from app.storage.tables.accounts import Account, SignIn, SignInTry
 from app.storage.tables.base import Base
 from app.storage.tables.changes import Change
 from app.storage.tables.claims import Claim, ClaimMonth, ClaimStatus
@@ -18,6 +19,7 @@ from app.storage.tables.uploads import (
 )
 
 __all__ = [
+    "Account",
     "Base",
     "BlockedCreditAnswer",
     "Change",
@@ -42,5 +44,7 @@ __all__ = [
     "OutwardInvoice",
     "OutwardRow",
     "RegisterItem",
+    "SignIn",
+    "SignInTry",
     "TwoBDocument",
 ]

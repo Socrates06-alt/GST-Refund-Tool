@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { html, useState } from "../lib.js";
 import { Icon, NoScreen, Pop, Remove, Search, Status, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
+import { AccountButton } from "./account.js";
 
 const COLUMNS = [
   { name: "name", label: "GST name" },
@@ -39,6 +40,7 @@ export function Clients() {
       <${Top} title="Clients">
         <${Search} label="Search name or GSTIN" value=${search} onInput=${setSearch} />
         <button type="button" class="b dark" data-tip="add-client" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add client</button>
+        <${AccountButton} />
       <//>
       ${adding && html`<${AddClient} onAdded=${added} onClose=${() => setAdding(false)} />`}
       <main class="card">

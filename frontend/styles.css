@@ -135,6 +135,13 @@ h2 { margin: 0; font: var(--heading); }
 .pill.green { border-color: transparent; background: var(--green-back); color: var(--green); }
 button.pill { height: 32px; }
 
+/* --- Sign-in --- */
+
+.page.sign-in { align-items: center; justify-content: center; }
+.sign-in .card { box-sizing: border-box; width: 100%; max-width: 400px; gap: 24px; }
+.sign-in h1 { margin: 0; font: var(--heading); }
+.sign-in .b { margin-top: 8px; }
+
 /* --- Tables --- */
 
 .scroll { overflow: auto; }

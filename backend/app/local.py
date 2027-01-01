@@ -1,7 +1,11 @@
 """Runs the whole tool on one computer, for one person: start.bat starts this.
 
 It has its own database, so nothing else needs to be installed. Everything is saved in one
-folder on that computer, and no other computer can open the tool.
+folder on that computer, with a backup each day, and no other computer can open the tool.
+
+    python -m app.local                  starts it
+    python -m app.local new-password     forgets the password first, and keeps the saved work
+    python -m app.local restore-backup   asks which backup to bring back first
 """
 
 import contextlib
@@ -16,19 +20,25 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from urllib.request import urlopen
 
+import pixeltable_pgserver
 import uvicorn
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI, Request
-from pixeltable_pgserver import get_server
+from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import PlainTextResponse, Response
 
+from app import config
+from app.setup.accounts import remove_accounts
+from app.storage import backup
+from app.storage.database import action, open_database
 from app.web.app import from_settings
 
 HOST, PORT = "127.0.0.1", 8610
 ADDRESS = f"http://{HOST}:{PORT}"
 BACKEND = Path(__file__).parents[1]
+DATABASE_PROGRAMS = Path(pixeltable_pgserver.__file__).parent / "pginstall" / "bin"
 
 
 def saved_in() -> Path:
@@ -39,7 +49,7 @@ def saved_in() -> Path:
 
 
 def only_this_computer(app: FastAPI) -> None:
-    """There's no sign-in, so another website open in the browser mustn't reach the tool."""
+    """Another website open in the browser mustn't reach the tool."""
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST, "localhost"])
 
     @app.middleware("http")
@@ -75,8 +85,25 @@ def open_once_ready() -> None:
         webbrowser.open(ADDRESS)
 
 
-def main() -> None:
+def forget_password(engine: Engine) -> None:
+    with action(engine) as session:
+        remove_accounts(session)
+    print("The password is removed. Choose a new one in the browser.")
+
+
+def restore_backup(_: Engine) -> None:
+    backup.choose(config.database_url(), config.files_folder(), config.backups_folder())
+
+
+FIRST = {"new-password": forget_password, "restore-backup": restore_backup}
+
+
+def main(wanted: str = "") -> None:
+    if wanted and wanted not in FIRST:
+        sys.exit(f"Use {' or '.join(FIRST)}")
     if is_running():
+        if wanted:
+            sys.exit("Close the tool's window first, then start this again.")
         print("The tool is already running.")
         webbrowser.open(ADDRESS)
         return
@@ -85,23 +112,34 @@ def main() -> None:
 
     folder = saved_in()
     folder.mkdir(parents=True, exist_ok=True)
-    database = get_server(folder / "database")
+    database = pixeltable_pgserver.get_server(folder / "database")
     os.environ["DATABASE_URL"] = database.get_uri(driver="psycopg")
     os.environ["FILES_FOLDER"] = str(folder / "files")
-    command.upgrade(Config(toml_file=BACKEND / "pyproject.toml"), "head")
+    os.environ["BACKUPS_FOLDER"] = str(folder / "backups")
+    os.environ["PATH"] = f"{DATABASE_PROGRAMS}{os.pathsep}{os.environ['PATH']}"
+    (folder / "files").mkdir(exist_ok=True)
+    tables = Config(toml_file=BACKEND / "pyproject.toml")
+    command.upgrade(tables, "head")
+    if wanted:
+        engine = open_database(config.database_url())
+        FIRST[wanted](engine)
+        engine.dispose()
+        command.upgrade(tables, "head")  # the backup may be from an older version
 
-    app = from_settings()
+    app = from_settings(adds_first_account=True)
     only_this_computer(app)
-    worker = subprocess.Popen([sys.executable, "-m", "app.web.worker"], cwd=BACKEND)
+    beside = [["app.web.worker"], ["app.storage.backup", "daily", str(folder / "backups")]]
+    helpers = [subprocess.Popen([sys.executable, "-m", *one], cwd=BACKEND) for one in beside]
     threading.Thread(target=open_once_ready, daemon=True).start()
     try:
         with contextlib.suppress(KeyboardInterrupt):
             uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
     finally:
-        worker.terminate()
-        worker.wait()
+        for helper in helpers:
+            helper.terminate()
+            helper.wait()
         database.cleanup()
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

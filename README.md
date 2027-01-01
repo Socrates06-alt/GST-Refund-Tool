@@ -10,9 +10,36 @@ Makes Statement 1A for the inverted duty refund, with its inward and outward sid
 
 Keep the black window open while you work. Close it to stop the tool. To start it again, double-click `start.bat` again.
 
-- **There's no sign-in for now.** The tool opens at Clients, and only on this computer.
+- **The first time, choose an email and a password.** Any email works, such as your Gmail. Choose a new password, not your Gmail one. Both stay on this computer.
+- **Password forgotten?** Close the tool and double-click `new-password.bat`. The saved work stays.
 - **Everything stays on this computer,** in `%LOCALAPPDATA%\GST-Refund-Tool`. Nothing is sent anywhere. To take a newer version of the tool, download it again: the saved work stays.
-- **There's no automatic backup yet.** To keep a copy, close the tool and copy that folder.
+- **Everything is backed up once a day** while the tool is open, and the last 14 backups are kept in the `backups` folder there. To bring one back, close the tool and double-click `restore-backup.bat`.
+- **Keep a copy elsewhere too,** such as on a USB drive: copy the newest folder in `backups`. If this computer breaks, its backups go with it. The copies hold client data.
+
+## Put it online
+
+It needs a small Linux server (2 GB of memory or more) with [Docker](https://docs.docker.com/engine/install), and a web address that points to it. Ports 80 and 443 must be open. On the server:
+
+```bash
+git clone https://github.com/Socrates06-alt/GST-Refund-Tool.git
+```
+
+```bash
+sh GST-Refund-Tool/online/start.sh
+```
+
+It asks for the web address, then for your email and a new password. The tool is then at that address, always over https. Only who has an account can open it, and everyone with an account sees every client.
+
+| To | Run on the server, in `GST-Refund-Tool/online` |
+|---|---|
+| Take a newer version | `git pull`, then `sh start.sh` |
+| Add a person | `docker compose exec web python -m app.setup.accounts add name@example.com` |
+| Set a new password | `docker compose exec web python -m app.setup.accounts password name@example.com` |
+| Remove a person | `docker compose exec web python -m app.setup.accounts remove name@example.com` |
+| Bring a backup back | `sh restore-backup.sh` |
+| Copy the backups out | `docker compose cp backup:/saved/backups .` |
+
+**Turn on the hosting company's own daily backups too.** The tool's backups are on the same server, so they go if the server does. Never delete `online/.env`: it has the password of the database.
 
 ## What's here
 
@@ -24,3 +51,4 @@ Keep the black window open while you work. Close it to stop the tool. To start i
 | [outward_tool_order.md](outward_tool_order.md), [outward_plan.md](outward_plan.md) | The outward side: its rules step by step, and its plan |
 | [backend](backend/README.md) | The part that works behind the screens |
 | [frontend](frontend/README.md) | The screens |
+| `online` | Puts the tool online |

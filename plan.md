@@ -30,7 +30,7 @@ This plan says **how and in what order** to build. The rules stay in those files
 |---|---|
 | 2B sheets B2B and B2B-CDNR | Other 2B sheets (only counted and listed), and invoice types other than Regular |
 | Purchase register, master, 17(5) list | Outward and the sales register |
-| The work behind all the screens. The screens themselves are [built too](frontend/README.md) | Sign-in, and putting it online |
+| The work behind all the screens. The screens themselves are [built too](frontend/README.md) | Sign-in and [what puts it online](README.md#put-it-online), built since |
 | Inward part of the JSON | 3B, reversals and net ITC |
 | Monthly filers | Quarterly filers |
 
@@ -48,7 +48,7 @@ This plan says **how and in what order** to build. The rules stay in those files
 5. **2B's original values are never changed.** Edits are kept beside them.
 6. **Amounts are exact to the paisa.** Ordinary computer arithmetic can be off by a tiny amount, so exact decimal numbers are used.
 7. **The same files always give the same result,** whatever order they're uploaded in.
-8. **Client data stays private.** Only made-up files go to GitHub. Real files are used for testing outside it. Until there's a sign-in, only made-up data goes online.
+8. **Client data stays private.** Only made-up files go to GitHub. Real files are used for testing outside it. Online, nothing can be opened without signing in.
 
 ### What it's built with
 
@@ -102,12 +102,11 @@ The rule files don't answer this. It has a suggestion, and isn't done until you 
 
 | # | Question | Suggestion | Needed by |
 |---|---|---|---|
-| 1 | **Where the web app is kept online:** which hosting company, and who pays for it? | A well-known one with servers in India | Before going online, after the screens |
+| 1 | **Where the web app is kept online:** which hosting company, and who pays for it? | A small Linux server of a well-known one, in India. [It's ready to be put there](README.md#put-it-online) | Before going online |
 
 **Settled**
 - **One month's 2B in several files:** all are accepted if their invoices are different. The same invoice in two files shows "Uploaded twice". Now in [setup_rules.md](setup_rules.md#gstr-2b).
-- **Web app:** the tool runs in the browser. It opens at Clients, with **no sign-in for now**, so it can be shown for review. One sign-in is added later.
-- **Until there's a sign-in,** only made-up data goes online, as anyone with the link could open it.
+- **Web app:** the tool runs in the browser. It opens at Clients, after [signing in](tool_order.md#sign-in) with an email and a password kept in the tool itself.
 - **Same invoice in an earlier claim:** shown as "Same invoice twice". Now in [inward.md](inward.md).
 - **Credit and debit notes in the register:** matched only if the amounts also agree. Now in [tool_order.md](tool_order.md#3-match-with-the-register).
 - **Exported claim with a mistake:** can be opened again. Filed stays locked. Now in [tool_order.md](tool_order.md#claims).
@@ -300,7 +299,7 @@ You see the result after each stage, before the next one starts.
 4. Lock exported and filed claims against changes to the master and 17(5) list, by keeping their own copy of the rows.
 5. When an exported claim is opened again, make it Draft and recheck it. A filed claim can't be opened until its filed mark is removed.
 6. **Two people on one claim:** if someone else has changed the row meanwhile, don't overwrite it. Show the new value first.
-7. Back up everything, and test that a backup can be brought back. The daily run is set up where the tool is hosted.
+7. Back up everything, and test that a backup can be brought back. It's done once a day, on one's own computer and online.
 
 **Must pass**
 - Closing the tool in the middle and opening it again loses nothing.
@@ -692,4 +691,4 @@ So nothing is missed. Every line is done.
 
 **The screens are built too,** in [frontend](frontend/README.md), and `start.bat` runs the whole tool on one Windows computer. The steps are in the [README](README.md).
 
-**After that:** [outward](outward_plan.md), which is built, [3B and reversals](tool_order.md#3b-check), also built, then the one sign-in, and putting the web app online.
+**After that:** [outward](outward_plan.md), which is built, [3B and reversals](tool_order.md#3b-check), also built, [sign-in](tool_order.md#sign-in) and daily backups, also built, then [putting it online](README.md#put-it-online).

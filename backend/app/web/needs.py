@@ -10,12 +10,14 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.core.finding import Finding, Refused
+from app.setup.accounts import signed_in
 from app.setup.clients import get_client
 from app.storage.database import action
 from app.storage.file_store import FileStore
-from app.storage.tables import Client
+from app.storage.tables import Account, Client
 
 LARGEST_MB = 50
+COOKIE = "gst-sign-in"
 
 
 def _act(request: Request) -> Callable[[], AbstractContextManager[Session]]:
@@ -24,6 +26,12 @@ def _act(request: Request) -> Callable[[], AbstractContextManager[Session]]:
 
 def _store(request: Request) -> FileStore:
     return request.app.state.store
+
+
+def who_is_it(request: Request) -> Account:
+    """Every request but signing in itself needs this."""
+    with action(request.app.state.engine) as session:
+        return signed_in(session, request.cookies.get(COOKIE))
 
 
 @contextmanager

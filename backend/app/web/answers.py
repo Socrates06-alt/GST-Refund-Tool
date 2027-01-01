@@ -14,11 +14,13 @@ from app.core.explain import explain
 from app.core.finding import Finding, Refused
 from app.readers.errors import FileError
 from app.review.cells import NotAnOption
+from app.setup.accounts import NotSignedIn
 from app.setup.claims import NotAllowed
 from app.storage.database import action
 from app.storage.records import NotFound, Outdated
 from app.storage.tables import Failure
 
+NOT_SIGNED_IN = Finding("Signed out", "Sign in again")
 NOT_FOUND = Finding("Not found", "Go back and open it again")
 NOT_NOW = Finding("Can't be done now", "The claim has changed. Open it again")
 OUTDATED = Finding("Changed by someone else", "See the new value, then change it again")
@@ -47,6 +49,8 @@ def findings_of(error: Exception) -> tuple[int, list[Finding]] | None:
             return 422, list(error.findings)
         case FileError():
             return 422, [error.finding]
+        case NotSignedIn():
+            return 401, [NOT_SIGNED_IN]
         case NotFound():
             return 404, [NOT_FOUND]
         case Outdated():
@@ -75,7 +79,8 @@ def save_failure(engine: Engine, place: str, error: Exception) -> int | None:
 
 def answer_errors(app: FastAPI) -> None:
     for kind in (
-        Refused, FileError, NotFound, Outdated, NotAllowed, NotAnOption, RequestValidationError,
+        Refused, FileError, NotSignedIn, NotFound, Outdated, NotAllowed, NotAnOption,
+        RequestValidationError,
     ):  # fmt: skip
         app.add_exception_handler(kind, _known)
     app.add_exception_handler(HTTPException, _no_such_page)

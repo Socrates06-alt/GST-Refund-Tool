@@ -15,7 +15,9 @@ import uvicorn
 from playwright.sync_api import Page, expect, sync_playwright
 
 from app.web.app import make_app
+from app.web.needs import COOKIE
 from app.web.worker import do_next_job
+from tests.conftest import signed_in_cookie
 from tests.samples import workbooks as samples
 from tests.web.test_full_claim import MASTER, OUTWARD, REGISTER, TWO_B
 
@@ -36,7 +38,7 @@ def address(saved, store, monkeypatch):
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
-    settings = uvicorn.Config(make_app(saved, store), port=port, log_level="error")
+    settings = uvicorn.Config(make_app(saved, store, True), port=port, log_level="error")
     server = uvicorn.Server(settings)
     stop = threading.Event()
 
@@ -64,7 +66,13 @@ def new_user():
 
 
 @pytest.fixture
-def screen(chromium, address, new_user):
+def cookie(saved):
+    """Most tests are of someone who's already signed in."""
+    return signed_in_cookie(saved)
+
+
+@pytest.fixture
+def screen(chromium, address, new_user, cookie):
     page = chromium.new_page(viewport={"width": 1440, "height": 900})
     page.set_default_timeout(5_000)
     broken = []
@@ -72,6 +80,8 @@ def screen(chromium, address, new_user):
     page.on("console", lambda said: said.type == "error" and broken.append(said.text))
     if not new_user:
         page.add_init_script("localStorage.setItem('tour', '{\"skipped\": true}')")
+    if cookie:
+        page.context.add_cookies([{"name": COOKIE, "value": cookie, "url": address}])
     page.goto(address)
     yield Screen(page, address)
     page.close()

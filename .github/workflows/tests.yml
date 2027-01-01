@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    paths: ["backend/**", "frontend/**", "start.bat", "*.md", ".github/workflows/tests.yml"]
+    paths: ["backend/**", "frontend/**", "online/**", "*.bat", "*.md", ".github/workflows/tests.yml"]
   pull_request:
 
 permissions:
@@ -54,3 +54,16 @@ jobs:
         working-directory: My tools (1)/backend
       - run: python -m tests.starting ../start.bat
         working-directory: My tools (1)/backend
+
+  # The way it's put online
+  online:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: online
+    steps:
+      - uses: actions/checkout@v4
+      - run: printf 'SITE=localhost\nDATABASE_PASSWORD=only-for-tests\n' > .env && sh start.sh
+      - run: curl --insecure --fail --silent --show-error --retry 9 --retry-all-errors https://localhost/api/sign-in
+      - run: test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://localhost/api/clients)" = 401

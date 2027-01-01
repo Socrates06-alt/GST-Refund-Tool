@@ -14,3 +14,9 @@ def database_url() -> str:
 def files_folder() -> Path:
     """Where uploaded files are kept. It must not be a folder the web can open."""
     return Path(os.environ["FILES_FOLDER"])
+
+
+def backups_folder() -> Path | None:
+    """Where the daily backups go, if they're made. The web app only says when the last one was."""
+    folder = os.environ.get("BACKUPS_FOLDER")
+    return Path(folder) if folder else None

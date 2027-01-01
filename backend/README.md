@@ -10,7 +10,7 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/lists` | GST rates and 17(5) HSNs. The lists themselves are in `app/lists/data` |
 | `app/readers` | Reads the 2B, GSTR-1, GSTR-3B, register and master files. Never fixes or fills |
 | `app/storage` | Saved data: the database tables, uploaded files, and backups |
-| `app/setup` | Screens 1 to 3: clients, client box and new claim |
+| `app/setup` | Accounts, and screens 1 to 3: clients, client box and new claim |
 | `app/review` | What the two reviews share: saving rows, comparing and checking amounts, Undo (`change`) and the sheet as shown (`listing`). `side.py` says what each side gives it |
 | `app/inward`, `app/outward` | Fill their side of 1A, one file for each step. Only `claim.py` reads or saves anything |
 | `app/inward/review`, `app/outward/review` | The Review screen of each side: checking (`check_…`), what follows from an edit (`edit`) and the client's actions (`actions`) |
@@ -66,6 +66,8 @@ python -m app.local
 
 After changing a package in `pyproject.toml`, run `uv lock` here, as `start.bat` installs exactly what's in `uv.lock`.
 
+To put it online, see [the main README](../README.md#put-it-online).
+
 ## Run it on a database
 
 Settings come from the machine, never from the code:
@@ -74,6 +76,7 @@ Settings come from the machine, never from the code:
 |---|---|
 | `DATABASE_URL` | The database, such as `postgresql+psycopg://user:password@localhost/gst` |
 | `FILES_FOLDER` | A private folder for uploaded files |
+| `BACKUPS_FOLDER` | Where the daily backups are. Only to show when the last one was made |
 
 Make the tables, or bring them up to date:
 
@@ -95,7 +98,11 @@ python -m app.web.worker
 
 The screens are at `http://127.0.0.1:8000`. Every request the screens can make is then listed at `http://127.0.0.1:8000/docs`.
 
-**There's no sign-in yet.** Whoever can open the address can see everything, so only made-up data goes online.
+Every request but signing in needs an account (`app/setup/accounts.py`). Run this way, accounts are made only here:
+
+```bash
+python -m app.setup.accounts add name@example.com
+```
 
 If something breaks, the client sees a number, and the details are in the `failures` table under it.
 
@@ -103,6 +110,12 @@ Back up everything:
 
 ```bash
 python -m app.storage.backup save backups
+```
+
+Or once a day, for as long as it runs. The last 14 are kept:
+
+```bash
+python -m app.storage.backup daily backups
 ```
 
 Bring a backup back, into an empty database and folder:

@@ -806,6 +806,7 @@ def test_fast_typing(screen):
 def test_changed_by_someone_else(screen, chromium):
     screen.to_review()
     other = chromium.new_page()
+    other.context.add_cookies(screen.page.context.cookies())
     other.goto(screen.page.url)
     other.locator('input[aria-label="HSN/SAC for Bluefern Packaging BP/1"]').fill("4819")
     other.keyboard.press("Enter")
@@ -976,7 +977,7 @@ def test_when_the_tool_is_closed(screen):
 @pytest.mark.parametrize("new_user", [True])
 def test_the_tour(screen):
     """Each button is explained once, on the first visit or the first time it's there."""
-    screen.tours("Add client")
+    screen.tours("Add client", "Account")
     screen.add_client()
     screen.tours("Claims", "Master", "17(5) list", "Add earlier claim", "New claim")
     screen.link("Clients").click()

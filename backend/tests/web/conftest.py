@@ -4,7 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.web.app import make_app
+from app.web.needs import COOKIE
 from app.web.worker import do_next_job
+from tests.conftest import signed_in_cookie
 
 
 class Browser:
@@ -13,6 +15,7 @@ class Browser:
     def __init__(self, engine, store):
         self.engine, self.store = engine, store
         self.http = TestClient(make_app(engine, store), raise_server_exceptions=False)
+        self.http.cookies.set(COOKIE, signed_in_cookie(engine))
 
     def ask(self, method, path, expect=200, **sent):
         answer = self.http.request(method, f"/api{path}", **sent)

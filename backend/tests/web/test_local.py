@@ -5,13 +5,15 @@ from fastapi.testclient import TestClient
 
 from app.local import ADDRESS, only_this_computer
 from app.web.app import make_app
+from app.web.needs import COOKIE
+from tests.conftest import signed_in_cookie
 
 
 @pytest.fixture
 def tool(saved, store):
     app = make_app(saved, store)
     only_this_computer(app)
-    return TestClient(app, base_url=ADDRESS)
+    return TestClient(app, base_url=ADDRESS, cookies={COOKIE: signed_in_cookie(saved)})
 
 
 @pytest.mark.parametrize("site", ["cross-site", "same-site"])

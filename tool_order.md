@@ -38,6 +38,26 @@ Files, Review and Export at the top of a claim can be clicked at any time. Until
 
 ---
 
+## Sign in
+
+The tool asks for an email and a password before anything else. Both are kept only in the tool's own database, the password in a form no one can read back.
+
+- **On one's own computer,** the first time, the client chooses them there. Online, accounts are made on the server, so a stranger can't make one.
+- Everyone with an account sees every client.
+- It asks again after 7 days, or after **Sign out**. Then it opens where the client was.
+- **Account**, on the Clients screen, shows the email and the last backup. It has **Change password**, which signs out every other browser, and **Sign out**.
+
+| # | Error | When | Client does |
+|---|---|---|---|
+| 1 | Email invalid | Not a full email | Types it in full |
+| 2 | Password too short | Under 8 characters | Types a longer one |
+| 3 | Password too long | Over 200 characters | Types a shorter one |
+| 4 | Wrong email or password | Either is wrong. It doesn't say which | Checks both |
+| 5 | Too many tries | 5 wrong tries | Waits 15 minutes |
+| 6 | Wrong password | In Change password, the one used now is wrong | Types it again |
+
+---
+
 ## Screen 1: Clients
 
 The list shows each client with their latest claim and its status, and can be searched by name or GSTIN. Add any number of clients, by GST name and GSTIN. For now it's only for clients who file monthly, so it doesn't ask how they file.

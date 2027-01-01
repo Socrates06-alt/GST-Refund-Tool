@@ -592,4 +592,4 @@ So nothing is missed. Each line is ticked when it's done.
 | 8 | No client data is on GitHub | Yes |
 | 9 | 25 documents are right. **You:** check them against the bills | No |
 
-**After that:** 3B and the reversals, which are [built](tool_order.md#3b-check), the one sign-in, and putting the web app online.
+**After that:** 3B and the reversals, which are [built](tool_order.md#3b-check), sign-in and daily backups, also built, and [putting it online](README.md#put-it-online).
