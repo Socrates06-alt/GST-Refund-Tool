@@ -11,7 +11,8 @@ Each setup error appears only on the screen where it's fixed, and must be fixed 
 
 - [1. Common rules](#1-common-rules): whole 1A, inward and outward
 - [2. Inward setup](#2-inward-setup): 2B, purchase register, master and 17(5) list
-- [3. Parked](#3-parked)
+- [3. Register headings](#3-register-headings): agreed, not built yet
+- [4. Parked](#4-parked)
 
 ## 1. Common rules
 
