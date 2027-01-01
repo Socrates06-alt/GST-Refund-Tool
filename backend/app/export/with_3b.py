@@ -1,12 +1,13 @@
-"""Compares GSTR-3B with the portal's other files, and then with the finished 1A.
+"""Compares GSTR-3B with the portal's other files, and on Export with the finished 1A too.
 
 A difference is only shown. No row is changed to match 3B, and the client can go on.
 """
 
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import partial
 
 from sqlalchemy.orm import Session
 
@@ -53,6 +54,7 @@ _LINES = {
         SALES_TAX: (gstr_3b.SALES, False),
     },
 }
+_FILES = {SideName.INWARD: FileKind.TWO_B, SideName.OUTWARD: FileKind.GSTR_1}
 _HEADS = dict(zip(TAXES, ("Integrated Tax", "Central Tax", "State/UT Tax", "Cess"), strict=True))
 
 
@@ -60,7 +62,8 @@ _HEADS = dict(zip(TAXES, ("Integrated Tax", "Central Tax", "State/UT Tax", "Cess
 class AtHead:
     name: str
     in_3b: Decimal
-    ours: Decimal
+    in_file: Decimal | None  # in 2B or GSTR-1. None if they can't tell it
+    in_1a: Decimal | None  # None until 1A is finished
     agrees: bool
 
 
@@ -69,15 +72,16 @@ class Line:
     name: str
     row: str  # of 3B, such as "4(A)(5)"
     in_3b: Decimal
-    ours: Decimal
-    agrees: bool  # within ₹1, in every tax
+    in_file: Decimal | None
+    in_1a: Decimal | None
+    agrees: bool  # 3B with 1A, or with the file until 1A is finished. Within ₹1, in every tax
     heads: tuple[AtHead, ...]  # none for a taxable value
 
 
 @dataclass(frozen=True)
 class SideCheck:
     side: SideName
-    compared_with: str
+    file: str  # "2B" or "GSTR-1"
     lines: tuple[Line, ...]
 
 
@@ -88,6 +92,7 @@ class MonthCheck:
 
 
 type _Found = dict[str, Totals]  # by the name of its line
+type _Sides = dict[SideName, Mapping[Month, _Found]]
 
 
 # --- The two comparisons ------------------------------------------------------------------
@@ -97,47 +102,64 @@ def compare_files(
     session: Session, claim: Claim, files: Sequence[ClaimFile], wrong: Collection[int]
 ) -> list[MonthCheck]:
     """Each 3B with that month's 2B and GSTR-1, as soon as they're uploaded."""
-    right = [file for file in files if file.id not in wrong]
-    returns = _by_month(right)
+    return _compare(session, claim, [file for file in files if file.id not in wrong])
+
+
+def compare_1a(
+    session: Session, claim: Claim, files: Sequence[ClaimFile], is_finished: bool
+) -> list[MonthCheck]:
+    """The same, and with 1A beside them once it has no errors."""
+    in_1a = partial(_in_1a, session, claim, files) if is_finished else None
+    return _compare(session, claim, files, in_1a)
+
+
+def _compare(
+    session: Session,
+    claim: Claim,
+    files: Sequence[ClaimFile],
+    in_1a: Callable[[], _Sides] | None = None,
+) -> list[MonthCheck]:
+    returns = _by_month(files)
     if not returns:
         return []
-    there = {(file.kind, file.month) for file in right}
-    used = {file.id for file in right}
-    inward: dict[Month, _Found] = defaultdict(lambda: defaultdict(Totals))
-    for document, month in list_documents(session, claim):
-        if month in returns and document.file_id in used:
-            _add_2b(inward[month], TwoBInvoice.of(document, month))
-    outward = _in_gstr1(session, claim, {file.id: file.month for file in right})
+    there = {(file.kind, file.month) for file in files}
+    filed = _in_files(session, claim, files, returns)
+    ours = in_1a() if in_1a else None
     return [
-        _check(
-            month,
-            rows,
-            (SideName.INWARD, "2B", inward[month], (FileKind.TWO_B, month) in there),
-            (SideName.OUTWARD, "GSTR-1", outward[month], (FileKind.GSTR_1, month) in there),
+        MonthCheck(
+            str(month),
+            tuple(
+                SideCheck(
+                    side,
+                    "2B" if kind is FileKind.TWO_B else kind.value,
+                    _lines(side, rows, filed[side][month], ours[side][month] if ours else None),
+                )
+                for side, kind in _FILES.items()
+                if (kind, month) in there
+            ),
         )
         for month, rows in returns.items()
     ]
 
 
-def compare_1a(session: Session, claim: Claim, files: Sequence[ClaimFile]) -> list[MonthCheck]:
-    """Each 3B with 1A, for a claim without errors."""
-    returns = _by_month(files)
-    if not returns:
-        return []
+def _in_files(
+    session: Session, claim: Claim, files: Sequence[ClaimFile], returns: Collection[Month]
+) -> _Sides:
+    months = {file.id: file.month for file in files}
+    inward: dict[Month, _Found] = defaultdict(lambda: defaultdict(Totals))
+    for document, month in list_documents(session, claim):
+        if month in returns and document.file_id in months:
+            _add_2b(inward[month], TwoBInvoice.of(document, month))
+    return {SideName.INWARD: inward, SideName.OUTWARD: _in_gstr1(session, claim, months)}
+
+
+def _in_1a(session: Session, claim: Claim, files: Sequence[ClaimFile]) -> _Sides:
     inward: dict[Month, _Found] = defaultdict(lambda: defaultdict(Totals))
     for invoice in load_sheet(session, INWARD, claim).values():
         if not invoice.left_out:
             _add_1a(inward[invoice.two_b.month], invoice)
-    outward = _in_outward_1a(session, claim, {file.id: file.month for file in files})
-    return [
-        _check(
-            month,
-            rows,
-            (SideName.INWARD, "1A", inward[month], True),
-            (SideName.OUTWARD, "1A", outward[month], True),
-        )
-        for month, rows in returns.items()
-    ]
+    months = {file.id: file.month for file in files}
+    return {SideName.INWARD: inward, SideName.OUTWARD: _in_outward_1a(session, claim, months)}
 
 
 def reversals_of(claim: Claim, files: Sequence[ClaimFile]) -> dict[str, str] | None:
@@ -160,39 +182,45 @@ def _by_month(files: Iterable[ClaimFile]) -> dict[Month, Mapping]:
     return {file.month: file.figures for file in sorted(found, key=lambda file: file.month)}
 
 
-def _check(month: Month, rows: Mapping, *sides: tuple) -> MonthCheck:
-    return MonthCheck(
-        str(month),
-        tuple(
-            SideCheck(
-                side,
-                compared_with,
-                tuple(
-                    _line(name, row, rows[row], ours[name], is_value)
-                    for name, (row, is_value) in _LINES[side].items()
-                    if name != REVERSED or compared_with == "1A"  # 2B can't tell it
-                ),
-            )
-            for side, compared_with, ours, is_there in sides
-            if is_there
-        ),
+def _lines(side: SideName, rows: Mapping, filed: _Found, ours: _Found | None) -> tuple[Line, ...]:
+    return tuple(
+        _line(
+            name,
+            row,
+            is_value,
+            rows[row],
+            None if name == REVERSED else filed[name],
+            ours[name] if ours is not None else None,
+        )
+        for name, (row, is_value) in _LINES[side].items()
+        if name != REVERSED or ours is not None  # 2B can't tell it
     )
 
 
-def _line(name: str, row: str, filed: Mapping[str, str], ours: Totals, is_value: bool) -> Line:
+def _line(
+    name: str,
+    row: str,
+    is_value: bool,
+    in_3b: Mapping[str, str],
+    filed: Totals | None,
+    ours: Totals | None,
+) -> Line:
+    def part(title: str, field: str) -> AtHead:
+        said = Decimal(in_3b[field])
+        in_file, in_1a = (one and to_paisa(getattr(one, field)) for one in (filed, ours))
+        with_this = in_file if in_1a is None else in_1a
+        return AtHead(title, said, in_file, in_1a, agree(said, with_this))
+
     if is_value:
-        in_3b = Decimal(filed["value"])
-        return Line(name, row, in_3b, ours.value, agree(in_3b, ours.value), ())
-    heads = tuple(
-        AtHead(head, theirs := Decimal(filed[tax]), mine := to_paisa(getattr(ours, tax)),
-               agree(theirs, mine))
-        for tax, head in _HEADS.items()
-    )  # fmt: skip
+        whole = part(name, "value")
+        return Line(name, row, whole.in_3b, whole.in_file, whole.in_1a, whole.agrees, ())
+    heads = tuple(part(title, tax) for tax, title in _HEADS.items())
     return Line(
         name,
         row,
         sum((head.in_3b for head in heads), ZERO),
-        sum((head.ours for head in heads), ZERO),
+        sum((head.in_file for head in heads), ZERO) if filed else None,
+        sum((head.in_1a for head in heads), ZERO) if ours else None,
         all(head.agrees for head in heads),
         heads,
     )

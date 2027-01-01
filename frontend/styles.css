@@ -325,11 +325,12 @@ button.file:enabled:hover { border-color: var(--ink); }
 .check-3b { padding: 24px 16px 16px; }
 .check-3b h2 { width: max-content; margin: 0 16px 8px; }
 .check-3b .t { min-width: 560px; }
-.check-3b .t th, .check-3b .t td { height: 44px; }
+.check-3b .t th, .check-3b .t td { height: 44px; padding-inline: 8px; }
+.check-3b .t tbody th { min-width: 184px; }
 .check-3b .t tr > :first-child { padding-left: 16px; }
 .check-3b .t tr > :last-child { padding-right: 16px; }
 .check-3b .t .part > :first-child { font-weight: 400; padding-left: 32px; }
-.check-3b th .soft { font-weight: 400; }
+.check-3b th .soft { font-weight: 400; white-space: nowrap; }
 .opens { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .opens[aria-expanded="true"] svg { transform: rotate(180deg); }
 
@@ -347,6 +348,7 @@ button.file:enabled:hover { border-color: var(--ink); }
 .settled { margin: 0; padding: 12px 16px 0; font: var(--small-strong); }
 .reversed > .b { margin-left: 4px; }
 .folds .agrees, .folds .differs { white-space: nowrap; }
+.folds .check-3b .differs { white-space: normal; }
 .reversed { display: grid; justify-items: start; gap: 16px; padding: 12px 12px 16px; }
 .reversed .scroll { max-width: 100%; justify-self: stretch; }
 .reversals { display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(4, minmax(100px, 1fr)); align-items: center; gap: 8px; min-width: 600px; padding: 4px; font: var(--small); }

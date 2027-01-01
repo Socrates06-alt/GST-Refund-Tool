@@ -19,7 +19,7 @@ from app.export.outward_json import as_entry as as_outward_entry
 from app.export.outward_summary import OutwardSummary
 from app.export.outward_summary import summarise as summarise_outward
 from app.export.reversals import Reversals
-from app.export.with_3b import MonthCheck, compare_1a, compare_files, reversals_of
+from app.export.with_3b import MonthCheck, compare_1a, reversals_of
 from app.inward.review.side import INWARD
 from app.outward.review.side import OUTWARD
 from app.review.listing import Filter, count_rows
@@ -41,7 +41,7 @@ class ToCorrect:
 
 @dataclass(frozen=True)
 class Summary:
-    """A side with an error has no totals yet, and until both are right 3B is beside the files."""
+    """A side with an error has no totals yet, and until both are right 3B has no 1A beside it."""
 
     to_correct: ToCorrect
     inward: InwardSummary | None
@@ -81,9 +81,7 @@ def show_summary(
         wrong,
         None if wrong.inward else summarise_inward(session, claim),
         None if wrong.outward else summarise_outward(session, claim),
-        compare_1a(session, claim, files)
-        if wrong == ToCorrect()
-        else compare_files(session, claim, files, ()),
+        compare_1a(session, claim, files, is_finished=wrong == ToCorrect()),
         check_hsns(session, claim, files),
         reversals_of(claim, files),
     )

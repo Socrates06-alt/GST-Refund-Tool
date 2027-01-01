@@ -45,10 +45,14 @@ RIGHT = {
 
 
 def checks(screen, month="March 2025"):
-    """What each line has: in 3B, ours, and whether they agree."""
+    """What each line has: in 3B, in 1A or until then in the file, and whether they agree."""
     [found] = [one for one in screen["with_3b"] if one["month"] == month]
     return {
-        line["name"]: (float(line["in_3b"]), float(line["ours"]), line["agrees"])
+        line["name"]: (
+            float(line["in_3b"]),
+            float(line["in_file"] if line["in_1a"] is None else line["in_1a"]),
+            line["agrees"],
+        )
         for side in found["sides"]
         for line in side["lines"]
     }
@@ -80,10 +84,21 @@ def test_it_agrees_with_the_files_and_then_with_1a(browser, claim):
     assert all(agrees for *_, agrees in found.values())
     assert [*found] == [OTHER, RC_ITC, RC_VALUE, RC_TAX, SALES_VALUE, SALES_TAX]
     assert found[RC_VALUE][:2] == (8000, 8000)
-    assert [side["compared_with"] for side in screen["with_3b"][0]["sides"]] == ["2B", "GSTR-1"]
+    assert [side["file"] for side in screen["with_3b"][0]["sides"]] == ["2B", "GSTR-1"]
 
+    def both(shown):
+        """What the file and 1A have in each line."""
+        sides = shown["with_3b"][0]["sides"]
+        return {one["name"]: (one["in_file"], one["in_1a"]) for s in sides for one in s["lines"]}
+
+    # On Export they're beside each other, and 1A only once it has no errors
+    before = both(summary(browser, claim))
+    assert {in_1a for _, in_1a in before.values()} == {None}
     correct(browser, claim)
     shown = summary(browser, claim)
+    after = both(shown)
+    assert after.pop(REVERSED)[0] is None  # 2B can't tell it
+    assert after == {name: (in_file, in_file) for name, (in_file, _) in before.items()}
     found = checks(shown)
     # 17(5) is known only now: BP/3 is blocked, and 3B hasn't reversed it
     [blocked] = [one for one in INVOICES if one.number == "BP/3"]

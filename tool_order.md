@@ -636,7 +636,7 @@ A side with an error has no totals yet, but the other side does.
 
 **Reversals:** if every month has its 3B, they're filled from it: 4(B)(1) and 4(B)(2), added up for all the months. The client can still change them. If any month has none, the client types them, or clicks **No reversals**.
 
-**3B check:** the same one as on New claim, with the finished 1A in place of 2B and GSTR-1. While any row has an error, it's still with 2B and GSTR-1. See [3B check](#3b-check).
+**3B check:** the same one as on New claim, with one more column for 1A, which has a dash until no row has an error. See [3B check](#3b-check).
 
 **Summary (only to read):**
 - Totals, with invoices and debit notes added and credit notes subtracted
@@ -657,7 +657,13 @@ A side with an error has no totals yet, but the other side does.
 Shows whether the month's GSTR-3B has the same totals. It's on two screens:
 
 1. **New claim:** 3B against the **2B** and **GSTR-1**, as soon as they're uploaded. Each side shows once its file is there.
-2. **Export:** 3B against the **finished 1A**, with whatever the client changed, added or left out.
+2. **Export:** 3B, the 2B or GSTR-1, and the **finished 1A** side by side, with whatever the client changed, added or left out. The difference is between 3B and 1A. Until no row has an error, 1A has a dash, and the difference is with 2B or GSTR-1.
+
+| Line | In 3B | In 2B | In 1A | Difference |
+|---|---|---|---|---|
+| ITC on all other purchases | 50,000.00 | 50,000.00 | 48,000.00 | 2,000.00 more in 3B |
+
+Here 3B and 2B agree, so the difference comes from a change in 1A.
 
 | Side | Line | In 3B | Rows added up | Columns |
 |---|---|---|---|---|

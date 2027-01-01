@@ -30,7 +30,7 @@ const TIPS = {
   "upload-files": ["Upload files", "Takes all the 2Bs, GSTR-1s, 3Bs and registers at once. The tool tells which is which."],
   "final-2b": ["Final 2B", "Tick it if this 2B was made after the IMS actions, and isn't the draft."],
   "own-register": ["Right registers", "A register doesn't show the client's GSTIN, so please check whose it is."],
-  "with-3b": ["3B check", "Compares GSTR-3B with the other files, and later with 1A. A difference doesn't stop you."],
+  "with-3b": ["3B check", "Compares GSTR-3B with the other files, and on Export with 1A too. A difference doesn't stop you."],
   "due-date": ["Change due date", "Only if the 3B due date was extended. The time to claim is counted from it."],
   "to-review": ["Continue to review", "Fills 1A from the files, once every file is right."],
   // Review
