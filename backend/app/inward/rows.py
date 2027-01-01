@@ -5,17 +5,17 @@ from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
+from app.core.amounts import Amounts, made_equal, total, under_heads_of
 from app.core.category import Category
 from app.core.hsn import check_hsn, is_service
 from app.core.money import add_up, tax_at, to_paisa
 from app.core.source import Source
-from app.inward.amounts import Amounts, total
 from app.inward.from_2b import TwoBInvoice
 from app.inward.matching import Match
 from app.inward.totals import Comparison, Totals
 from app.lists.gst_rates import rate_from_tax
 from app.readers.master import MasterRow
-from app.readers.register import Item
+from app.readers.register_lines import register_rate
 
 FIXED_ASSET = "fixed asset"
 
@@ -72,16 +72,6 @@ class _Part:
     def key(self) -> Hashable:
         """Two items without an HSN are the same only if they have the same name."""
         return self.hsn or self.items, self.rate, self.category
-
-
-def register_rate(item: Item) -> tuple[bool, Decimal | None]:
-    """Whether the register gives a rate, and the rate. If CGST and SGST differ, it's blank."""
-    if item.igst_rate:
-        return True, item.igst_rate
-    if item.cgst_rate or item.sgst_rate:
-        same = item.cgst_rate == item.sgst_rate
-        return True, item.cgst_rate + item.sgst_rate if same else None
-    return False, None
 
 
 def calculate_rate(value: Decimal, tax: Decimal, invoice: TwoBInvoice) -> Decimal | None:
@@ -198,29 +188,13 @@ def _split(invoice: TwoBInvoice, parts: Sequence[_Part], comparison: Comparison)
         amounts = [Amounts(one.value, igst=tax_at(one.value, comparison.rate)) for one in amounts]
         tax_from = Source.CALCULATED
     if comparison.settled:
-        amounts = equal_2b([as_in_2b(one, invoice.amounts) for one in amounts], invoice.amounts)
+        amounts = made_equal(
+            [under_heads_of(one, invoice.amounts) for one in amounts], invoice.amounts
+        )
     return [
         _row(part, one, None, Source.REGISTER, tax_from=tax_from)
         for part, one in zip(parts, amounts, strict=True)
     ]
-
-
-def as_in_2b(one: Amounts, two_b: Amounts) -> Amounts:
-    """The same tax, as IGST or as CGST and SGST, whichever 2B has."""
-    if two_b.igst and not (two_b.cgst or two_b.sgst):
-        return Amounts(one.value, igst=one.tax)
-    if not two_b.igst and one.igst:
-        return Amounts(one.value, cgst=one.tax / 2, sgst=one.tax / 2)
-    return one
-
-
-def equal_2b(amounts: Sequence[Amounts], two_b: Amounts) -> list[Amounts]:
-    """Rounds each row. What's left over goes to the largest, or the first of the largest."""
-    rounded = [Amounts(*map(to_paisa, one.each)) for one in amounts]
-    largest = max(range(len(rounded)), key=lambda place: rounded[place].value)
-    left_over = two_b.minus(total(rounded))
-    rounded[largest] = rounded[largest].plus(left_over)
-    return rounded
 
 
 def _row(

@@ -1011,7 +1011,7 @@ def test_the_words_match_the_backend():
     from app.config import SCREENS_FOLDER
     from app.export.reversals import FIELDS
     from app.inward.review.columns import COLUMNS
-    from app.inward.review.marks import Choice
+    from app.review.marks import Choice
 
     def read(name):
         return (SCREENS_FOLDER / "app/screens" / name).read_text("utf-8")

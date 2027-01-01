@@ -1,11 +1,11 @@
-"""An invoice's value and taxes, whether from 2B or from the register."""
+"""A bill's value and taxes, whether from the portal's file or from a register."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol
 
-from app.core.money import ZERO, add_up, agree
+from app.core.money import ZERO, add_up, agree, to_paisa
 
 
 class HasAmounts(Protocol):
@@ -61,3 +61,21 @@ def total(amounts: Iterable[Amounts]) -> Amounts:
     for one in amounts:
         result = result.plus(one)
     return result
+
+
+def under_heads_of(one: Amounts, whole: Amounts) -> Amounts:
+    """The same tax, as IGST or as CGST and SGST, whichever the whole bill has."""
+    if whole.igst and not (whole.cgst or whole.sgst):
+        return Amounts(one.value, igst=one.tax)
+    if not whole.igst and one.igst:
+        return Amounts(one.value, cgst=one.tax / 2, sgst=one.tax / 2)
+    return one
+
+
+def made_equal(amounts: Sequence[Amounts], whole: Amounts) -> list[Amounts]:
+    """Rounds each part. What's left over goes to the largest, or the first of the largest."""
+    rounded = [Amounts(*map(to_paisa, one.each)) for one in amounts]
+    largest = max(range(len(rounded)), key=lambda place: rounded[place].value)
+    left_over = whole.minus(total(rounded))
+    rounded[largest] = rounded[largest].plus(left_over)
+    return rounded

@@ -9,11 +9,12 @@ from sqlalchemy import func, select
 from app.core.dates import Month
 from app.core.finding import Refused
 from app.inward.review import actions
-from app.inward.review.change import undo
-from app.inward.review.listing import Filter, open_review
-from app.inward.review.marks import Choice
+from app.inward.review.side import INWARD
 from app.lists.blocked_credit import BlockedAnswer
 from app.readers.master import MasterRow
+from app.review.change import undo
+from app.review.listing import Filter, open_review
+from app.review.marks import Choice
 from app.setup.blocked_credit import list_answers, save_answer
 from app.setup.claims import NotAllowed, mark_exported
 from app.setup.master import add_to_master, upload_master
@@ -408,10 +409,10 @@ def test_the_same_invoice_in_another_claim(session, store, client):
     why = "is also in the February 2025 claim. It can be claimed only once."
     assert march.row("NS/2207").errors[-1]["why"].endswith(why)
     february.leave_out("NS/2207")
-    open_review(session, client, march.claim.id)
+    open_review(session, INWARD, client, march.claim.id)
     assert "Same invoice twice" not in march.errors("NS/2207")
     mark_exported(session, client, february.claim.id, february.claim.version)
-    open_review(session, client, march.claim.id)
+    open_review(session, INWARD, client, march.claim.id)
     assert "Same invoice twice" in march.errors("BP/1")
 
 
@@ -509,7 +510,7 @@ def test_any_changes(review, seed):
         if changed is None:
             continue
         now = review.everything()
-        open_review(review.session, review.client, review.claim.id)
+        open_review(review.session, INWARD, review.client, review.claim.id)
         assert review.everything() == now
         steps.append((now, review.lists()))
     for expected in steps[-2::-1]:
@@ -532,7 +533,7 @@ def test_two_people_at_once(review):
     last = review.page().last_change
     review.type("BP/3", "hsn", "4819")
     with pytest.raises(Outdated):
-        undo(*args, last)
+        undo(review.session, INWARD, review.client, review.claim.id, last)
 
 
 def test_another_clients_claim_is_not_found(review, other_client):
@@ -596,7 +597,7 @@ def test_the_same_invoice_of_another_client_is_no_error(review, session, client,
     del copied["id"]
     session.add(InwardInvoice(**copied | {"claim_id": theirs.id, "document_id": None}))
     session.flush()
-    open_review(session, client, review.claim.id)
+    open_review(session, INWARD, client, review.claim.id)
     assert "Same invoice twice" not in review.errors("BP/1")
 
 

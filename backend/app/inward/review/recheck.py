@@ -2,18 +2,19 @@
 
 from collections import defaultdict
 from collections.abc import Collection
-from dataclasses import asdict
 from datetime import date
 
-from sqlalchemy import and_, bindparam, func, select, update
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.dates import today_in_india
 from app.inward.review.check_invoice import Other, check_invoice
 from app.inward.review.context import Context
 from app.inward.review.sheet import ADDED
-from app.inward.review.store import load_sheet
+from app.inward.review.store import TABLES
 from app.inward.rows import Master
+from app.review.found import claim_names, save_found
+from app.review.store import load_sheet
 from app.setup.master import usable_master
 from app.storage.tables import Claim, Client, InwardInvoice, InwardRow
 
@@ -27,21 +28,21 @@ def recheck(
     today: date | None = None,
 ) -> None:
     """Checks the whole claim, or only these invoices."""
-    sheet = load_sheet(session, claim, ids)
+    sheet = load_sheet(session, TABLES, claim, ids)
     suppliers = None if ids is None else {invoice.gstin for invoice in sheet.values()}
     context = make_context(session, client, claim, suppliers, today)
     others = _find_others(session, client, claim, ids)
-    found = {
-        row.id: {
-            "errors": [_to_saved(mark) for mark in marks.errors],
-            "notes": [_to_saved(mark) for mark in marks.notes],
-        }
-        for invoice_id, invoice in sheet.items()
-        for row, marks in zip(
-            invoice.rows, check_invoice(invoice, others[invoice_id], context), strict=True
-        )
-    }
-    _save(session, found)
+    save_found(
+        session,
+        InwardRow,
+        (
+            (row.id, marks)
+            for invoice_id, invoice in sheet.items()
+            for row, marks in zip(
+                invoice.rows, check_invoice(invoice, others[invoice_id], context), strict=True
+            )
+        ),
+    )
 
 
 def make_context(
@@ -106,34 +107,15 @@ def _find_others(
     if ids is not None:
         query = query.where(mine.id.in_(ids))
     found = session.execute(query).all()
-    names = _claim_names(session, {row.claim_id for row in found} - {claim.id})
+    names = claim_names(session, {row.claim_id for row in found} - {claim.id})
     others = defaultdict(list)
     for invoice_id, document_type, on, row_id, claim_id in found:
         others[invoice_id].append(Other(document_type, on, row_id, names.get(claim_id, "")))
     return others
 
 
-def _claim_names(session: Session, ids: Collection[int]) -> dict[int, str]:
-    claims = session.scalars(select(Claim).where(Claim.id.in_(ids))) if ids else ()
-    return {claim.id: claim.title for claim in claims}
-
-
-def _to_saved(mark: object) -> dict:
-    """Only what's filled, as most marks need just a name, a line and a cell."""
-    return {name: value for name, value in asdict(mark).items() if value}
-
-
-def _save(session: Session, found: dict[int, dict]) -> None:
-    """Only the rows where something changed. The version of a row stays the same."""
-    table = InwardRow.__table__
-    query = select(table.c.id, table.c.errors, table.c.notes).where(table.c.id.in_(found))
-    changed = [
-        {"row": row.id, **found[row.id]}
-        for row in session.execute(query)
-        if (row.errors, row.notes) != (found[row.id]["errors"], found[row.id]["notes"])
-    ]
-    if changed:
-        statement = update(table).where(table.c.id == bindparam("row"))
-        session.connection().execute(
-            statement.values(errors=bindparam("errors"), notes=bindparam("notes")), changed
-        )
+def of_suppliers(session: Session, claim: Claim, gstins: Collection[str]) -> set[int]:
+    query = select(InwardInvoice.id).where(
+        InwardInvoice.claim_id == claim.id, InwardInvoice.gstin.in_(gstins)
+    )
+    return set(session.scalars(query))

@@ -17,8 +17,8 @@ from app.export.reversals import FIELDS, read_reversals
 from app.inward.claim import fill_claim
 from app.inward.from_2b import is_covered
 from app.inward.review import actions
-from app.inward.review.listing import Filter
-from app.inward.review.marks import Choice
+from app.review.listing import Filter
+from app.review.marks import Choice
 from app.setup.claims import NotAllowed, open_again, remove_claim, start_claim
 from app.setup.master import upload_master
 from app.setup.upload import add_file, list_documents, list_files, set_ticks

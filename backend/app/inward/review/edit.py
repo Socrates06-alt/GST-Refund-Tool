@@ -7,18 +7,19 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 
+from app.core.amounts import Amounts, made_equal, under_heads_of
 from app.core.hsn import check_hsn
 from app.core.money import add_up, tax_at, to_paisa
 from app.core.source import Source
-from app.inward.amounts import Amounts
 from app.inward.eligibility import PARTIALLY, answer_for, eligible_amount, fill_eligibility
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, fill_details
 from app.inward.review.check_invoice import alike_key
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES, read_cell
 from app.inward.review.sheet import SheetInvoice, SheetRow
-from app.inward.rows import Master, as_in_2b, equal_2b, find_category, make_rows
-from app.inward.totals import how_many_times
+from app.inward.rows import Master, find_category, make_rows
 from app.lists.blocked_credit import BlockedAnswer
+from app.readers.register_lines import how_many_times
+from app.review.cells import put, with_value
 
 # Clearing one of these lets the tool fill it again
 FILLED_AGAIN = ("category", "total_tax", "blocked", "eligible", "eligible_itc")
@@ -53,7 +54,7 @@ def _type(invoice: SheetInvoice, row: SheetRow, name: str, typed: object, lookup
     confirms = name == "rate" and value is not None and not row.is_typed("rate")
     if same and not confirms:
         return False
-    _put(target, name, value, Source.TYPED, unreadable)
+    put(target, name, value, Source.TYPED, unreadable)
     if name in FILLED_AGAIN and not value and not unreadable and value != 0:
         target.sources.pop(name)
 
@@ -73,28 +74,10 @@ def _type(invoice: SheetInvoice, row: SheetRow, name: str, typed: object, lookup
     return True
 
 
-def _put(
-    target: SheetInvoice | SheetRow,
-    name: str,
-    value: object,
-    source: Source | None,
-    unreadable: str = "",
-) -> None:
-    setattr(target, name, value)
-    target.sources = _with(target.sources, name, source)
-    target.unreadable = _with(target.unreadable, name, unreadable)
-
-
-def _with(values: dict, name: str, value: object) -> dict:
-    """A new dictionary, as the old one may be kept for Undo."""
-    kept = {key: old for key, old in values.items() if key != name}
-    return kept | {name: value} if value else kept
-
-
 def _let_go(row: SheetRow, name: str) -> None:
     """It's no longer as typed, so the tool fills it."""
     if row.is_typed(name):
-        row.sources = _with(row.sources, name, None)
+        row.sources = with_value(row.sources, name, None)
 
 
 def look_up(
@@ -106,10 +89,10 @@ def look_up(
         category, source = find_category(
             hsn, invoice.gstin, lookups.master, fixed_asset=row.fixed_asset
         )
-        _put(row, "category", category, source)
+        put(row, "category", category, source)
     if invoice.two_b and not row.is_typed("blocked") and not (only_blank and row.blocked):
         answer, source = answer_for(hsn, invoice.rate_date, lookups.answers)
-        _put(row, "blocked", answer or "", source)
+        put(row, "blocked", answer or "", source)
 
 
 def work_out_taxes(invoice: SheetInvoice, row: SheetRow) -> None:
@@ -123,7 +106,7 @@ def work_out_taxes(invoice: SheetInvoice, row: SheetRow) -> None:
     taxes = {"igst": to_paisa(tax) or None} if igst else {"cgst": half, "sgst": half}
     for name in ("igst", "cgst", "sgst"):
         amount = taxes.get(name)
-        _put(row, name, amount, Source.CALCULATED if amount else None)
+        put(row, name, amount, Source.CALCULATED if amount else None)
 
 
 def follow(invoice: SheetInvoice) -> None:
@@ -132,17 +115,17 @@ def follow(invoice: SheetInvoice) -> None:
     for row in invoice.rows:
         if not row.is_typed("total_tax"):
             total = add_up(*(getattr(row, name) for name in TAXES))
-            _put(row, "total_tax", total, Source.CALCULATED)
+            put(row, "total_tax", total, Source.CALCULATED)
         if two_b is None:
             continue
         answer = BlockedAnswer(row.blocked) if row.blocked else None
         total = add_up(row.total_tax)
         if not row.is_typed("eligible"):
             filled = fill_eligibility(two_b, total, answer, None, only_row=only_row)
-            _put(row, "eligible", filled.eligible, filled.sources.get("eligible"))
+            put(row, "eligible", filled.eligible, filled.sources.get("eligible"))
         if not row.is_typed("eligible_itc"):
             amount = eligible_amount(two_b, answer, row.eligible, total, only_row=only_row)
-            _put(row, "eligible_itc", *amount)
+            put(row, "eligible_itc", *amount)
 
 
 # --- Rows ---------------------------------------------------------------------------------
@@ -211,10 +194,10 @@ def _join(row: SheetRow, other: SheetRow) -> None:
         given = [a for a in (getattr(row, name), getattr(other, name)) if a is not None]
         typed = row.is_typed(name) or other.is_typed(name) or name == "eligible_itc"
         source = Source.TYPED if typed else row.sources.get(name) or other.sources.get(name)
-        _put(row, name, add_up(*given) if given else None, source if given else None)
+        put(row, name, add_up(*given) if given else None, source if given else None)
     if both_answers:  # some of it is blocked and some isn't
-        _put(row, "blocked", PARTIALLY, Source.TYPED)
-        _put(row, "eligible", PARTIALLY, Source.TYPED)
+        put(row, "blocked", PARTIALLY, Source.TYPED)
+        put(row, "eligible", PARTIALLY, Source.TYPED)
     row.items = list(dict.fromkeys([*row.items, *other.items]))
     row.added = row.added and other.added
     row.fixed_asset = row.fixed_asset or other.fixed_asset
@@ -234,32 +217,32 @@ def use_2b_amounts(invoice: SheetInvoice) -> None:
             given["value"] = None
         for name, amount in given.items():
             amount = amount if amount or name == "value" else None
-            _put(row, name, amount, None if amount is None else Source.TWO_B)
+            put(row, name, amount, None if amount is None else Source.TWO_B)
     else:
         times = how_many_times(invoice.register_value, two_b.amounts.value)
         shares = [Amounts.of(row).times(1 / Decimal(times)) for row in invoice.rows]
-        shares = equal_2b([as_in_2b(one, two_b.amounts) for one in shares], two_b.amounts)
+        shares = made_equal([under_heads_of(one, two_b.amounts) for one in shares], two_b.amounts)
         for row, one in zip(invoice.rows, shares, strict=True):
             for name, amount in asdict(one).items():
-                _put(row, name, amount or None, row.sources.get(name) if amount else None)
+                put(row, name, amount or None, row.sources.get(name) if amount else None)
     for row in invoice.rows:
         for name in ("total_tax", "eligible_itc"):
             _let_go(row, name)
-            row.unreadable = _with(row.unreadable, name, None)
+            row.unreadable = with_value(row.unreadable, name, None)
     follow(invoice)
 
 
 def keep_hsn(invoice: SheetInvoice, hsn: str) -> None:
     """The bill was entered again with another HSN, and the client picked the right one."""
     kept = next(row for row in invoice.rows if row.hsn == hsn)
-    _put(kept, "hsn", hsn, Source.TYPED)  # so it stays when the claim is filled again
+    put(kept, "hsn", hsn, Source.TYPED)  # so it stays when the claim is filled again
     invoice.rows = [kept]
     use_2b_amounts(invoice)
 
 
 def put_back_details(invoice: SheetInvoice, lookups: Lookups) -> None:
     for name, value in asdict(fill_details(invoice.two_b)).items():
-        _put(invoice, name, value, DETAIL_SOURCES.get(name))
+        put(invoice, name, value, DETAIL_SOURCES.get(name))
     for row in invoice.rows:
         look_up(invoice, row, lookups)
     follow(invoice)

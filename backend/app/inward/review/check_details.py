@@ -5,8 +5,8 @@ from app.core.document_number import MAX_LENGTH, check_number
 from app.core.problems import Problem, Unreadable
 from app.core.text import MAX_NAME
 from app.inward.review.context import Context
-from app.inward.review.marks import Mark
 from app.inward.review.sheet import SheetInvoice
+from app.review.marks import Mark
 from app.setup.wording import gstin_finding
 
 CORRECT_DATE = "Correct the date from the bill, or leave the invoice out"

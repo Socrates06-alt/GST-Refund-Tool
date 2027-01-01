@@ -5,21 +5,22 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from app.core.amounts import Amounts
 from app.core.dates import financial_year, write_date
 from app.core.document_type import DocumentType
 from app.core.hsn import check_hsn
 from app.core.money import ZERO, add_up, agree, write_amount, write_rate
 from app.core.source import Source
-from app.inward.amounts import Amounts
 from app.inward.from_2b import TwoBInvoice, fill_details
 from app.inward.matching import MatchKind
 from app.inward.review.check_details import check_details
 from app.inward.review.check_row import check_row
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES
 from app.inward.review.context import Context
-from app.inward.review.marks import ROW, Choice, Mark, Option, RowMarks
 from app.inward.review.sheet import SheetInvoice, SheetRow
-from app.inward.totals import Totals, how_many_times
+from app.inward.totals import Totals
+from app.readers.register_lines import how_many_times
+from app.review.marks import ROW, Choice, Mark, Option, RowMarks
 
 MORE_THAN_ONCE = "Entered more than once?"
 MAY_BE_REPEATED = "the invoice may be entered more than once"

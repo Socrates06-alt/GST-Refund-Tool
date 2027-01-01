@@ -10,18 +10,19 @@ from sqlalchemy.orm import Session
 
 from app.core.finding import Finding, Refused, refuse_if
 from app.inward.review import edit
-from app.inward.review.change import Changed, Work
+from app.inward.review.change import Work
 from app.inward.review.check_details import number_finding
 from app.inward.review.check_invoice import alike_key
 from app.inward.review.check_row import check_row
 from app.inward.review.columns import DETAILS, read_cell
-from app.inward.review.marks import Choice
 from app.inward.review.recheck import make_context, recheck
 from app.inward.review.sheet import ADDED, SheetInvoice, SheetRow
-from app.setup.claims import NotAllowed
+from app.inward.review.side import INWARD
+from app.review.actions import allow, is_offered, take_invoice, take_row
+from app.review.change import Changed
+from app.review.marks import Choice
 from app.setup.wording import gstin_finding, hsn_finding
-from app.storage.records import NotFound, check_version
-from app.storage.tables import Claim, Client, InwardInvoice, InwardRow
+from app.storage.tables import Claim, Client, InwardInvoice
 
 # A new answer in one of these may be saved for next time
 ANSWERS = ("gstin", "name", "hsn", "category", "blocked")
@@ -38,7 +39,7 @@ def change_cell(
 ) -> Changed | None:
     """None if what was typed is already there."""
     work = Work(session, client, claim_id)
-    invoice, row = _take(work, row_id, seen, of_invoice=name in DETAILS)
+    invoice, row = take_row(work, row_id, seen, of_invoice=name in DETAILS)
     rows = invoice.rows if name in DETAILS else [row]
     if not edit.change_cell(invoice, row, name, typed, work.lookups(invoice)):
         return None
@@ -142,8 +143,8 @@ def recheck_all(session: Session, client: Client, claim_id: int) -> int:
 
 def remove_row(session: Session, client: Client, claim_id: int, row_id: int, seen: int) -> Changed:
     work = Work(session, client, claim_id)
-    invoice, row = _take(work, row_id, seen)
-    _allow(row.added or _is_offered(session, invoice, Choice.REMOVE_ROW))
+    invoice, row = take_row(work, row_id, seen)
+    allow(row.added or is_offered(session, INWARD, invoice.id, Choice.REMOVE_ROW))
     edit.remove_row(invoice, row)
     return work.finish()
 
@@ -153,8 +154,8 @@ def leave_out(
 ) -> Changed:
     """Leaves the whole invoice out of 1A, or brings it back."""
     work = Work(session, client, claim_id)
-    invoice = _take_invoice(work, invoice_id, seen)
-    _allow(not invoice.is_added and invoice.left_out is not out)
+    invoice = take_invoice(work, invoice_id, seen)
+    allow(not invoice.is_added and invoice.left_out is not out)
     invoice.left_out = out
     return work.finish()
 
@@ -173,8 +174,8 @@ def choose(
     The option is the one picked, if the choice has several.
     """
     work = Work(session, client, claim_id)
-    invoice = _take_invoice(work, invoice_id, seen)
-    _allow(choice in _CHOICES and _is_offered(session, invoice, choice, option))
+    invoice = take_invoice(work, invoice_id, seen)
+    allow(choice in _CHOICES and is_offered(session, INWARD, invoice.id, choice, option))
     _CHOICES[choice](work, invoice, option)
     return work.finish()
 
@@ -188,46 +189,6 @@ _CHOICES: dict[Choice, Callable[[Work, SheetInvoice, str], None]] = {
         invoice, work.lookups(invoice)
     ),
 }
-
-
-def _is_offered(session: Session, invoice: SheetInvoice, choice: Choice, option: str = "") -> bool:
-    """Only what the last check offered on one of its rows."""
-    query = select(InwardRow.errors, InwardRow.notes).where(InwardRow.invoice_id == invoice.id)
-    marks = [mark for errors, notes in session.execute(query) for mark in (*errors, *notes)]
-    if option:
-        return any(
-            mark.get("pick") == choice and option in [one["value"] for one in mark["options"]]
-            for mark in marks
-        )
-    return any(choice in mark.get("choices", ()) for mark in marks)
-
-
-def _take(
-    work: Work, row_id: int, seen: int | None = None, *, of_invoice: bool = False
-) -> tuple[SheetInvoice, SheetRow]:
-    record = work.session.scalar(
-        select(InwardRow)
-        .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
-        .where(InwardRow.id == row_id, InwardInvoice.claim_id == work.claim.id)
-    )
-    if record is None:
-        raise NotFound
-    if seen is not None and not of_invoice:
-        check_version(record, seen)
-    if of_invoice:
-        invoice = _take_invoice(work, record.invoice_id, seen)
-    else:
-        [invoice] = work.take([record.invoice_id])
-    return invoice, next(row for row in invoice.rows if row.id == row_id)
-
-
-def _take_invoice(work: Work, invoice_id: int, seen: int) -> SheetInvoice:
-    record = work.session.get(InwardInvoice, invoice_id)
-    if record is None or record.claim_id != work.claim.id:
-        raise NotFound
-    check_version(record, seen)
-    [invoice] = work.take([invoice_id])
-    return invoice
 
 
 def _join_2b(work: Work, added: SheetInvoice) -> None:
@@ -269,8 +230,3 @@ def find_2b(work: Work, added: SheetInvoice, *, left_out: bool = False) -> Sheet
     )
     found = work.session.scalar(query)
     return work.take([found])[0] if found else None
-
-
-def _allow(allowed: bool) -> None:
-    if not allowed:
-        raise NotAllowed

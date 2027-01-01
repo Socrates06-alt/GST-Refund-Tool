@@ -18,11 +18,12 @@ from app.inward.from_2b import TwoBInvoice, fill_details, is_covered
 from app.inward.matching import MatchKind, dates_not_covered
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES, write_cell
 from app.inward.review.sheet import SheetInvoice
-from app.inward.review.store import load_sheet
+from app.inward.review.store import TABLES
 from app.inward.totals import Totals as Compared
-from app.inward.totals import how_many_times
 from app.readers.gstr_2b import B2B
 from app.readers.register import Entry, group_items
+from app.readers.register_lines import how_many_times
+from app.review.store import load_sheet
 from app.setup.upload import list_documents, list_files, list_register_items
 from app.storage.tables import Claim, ClaimFile
 
@@ -172,7 +173,7 @@ class InwardSummary:
 
 def summarise(session: Session, claim: Claim) -> InwardSummary:
     """For a claim without errors, as every invoice must be known to 2B."""
-    sheet = list(load_sheet(session, claim).values())
+    sheet = list(load_sheet(session, TABLES, claim).values())
     files = list_files(session, claim)
     documents = list_documents(session, claim)
     items = list_register_items(session, claim)

@@ -8,10 +8,11 @@ from decimal import Decimal
 from app.inward.eligibility import Eligibility, answer_for, fill_eligibility
 from app.inward.from_2b import Details, TwoBInvoice, fill_details
 from app.inward.matching import Match, MatchKind, match_all
-from app.inward.rows import Master, Row, make_rows, register_rate
+from app.inward.rows import Master, Row, make_rows
 from app.inward.totals import Comparison, Totals, compare
 from app.lists.blocked_credit import BlockedAnswer
 from app.readers.register import Entry
+from app.readers.register_lines import register_rate
 
 type Identity = tuple[str, ...]
 

@@ -10,9 +10,9 @@ import pytest
 from app.core.explain import explain
 from app.core.source import Source
 from app.inward.review.check_invoice import Other, check_invoice
-from app.inward.review.marks import Choice, Option
 from app.inward.review.sheet import SheetRow
 from app.lists.blocked_credit import BlockedAnswer
+from app.review.marks import Choice, Option
 from app.setup.wording import BLOCKED_OR_NOT
 from tests.inward.common import (
     CREDIT,

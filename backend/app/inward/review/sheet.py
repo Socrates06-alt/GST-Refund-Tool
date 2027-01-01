@@ -3,7 +3,7 @@
 The fields have the same names as in the tables, so they're copied as they are.
 """
 
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import dataclass, field
 from datetime import date as Date
 from decimal import Decimal
 
@@ -90,39 +90,3 @@ class SheetInvoice:
     def rate_date(self) -> Date:
         """The date whose rates and 17(5) list apply."""
         return self.date or self.two_b.rate_date
-
-
-ROW_FIELDS = tuple(f.name for f in fields(SheetRow))
-INVOICE_FIELDS = tuple(f.name for f in fields(SheetInvoice) if f.name not in ("rows", "document"))
-
-
-def to_saved(invoice: SheetInvoice) -> dict:
-    """As plain text and numbers, for Undo."""
-    return {name: _plain(getattr(invoice, name)) for name in INVOICE_FIELDS} | {
-        "rows": [{name: _plain(value) for name, value in asdict(r).items()} for r in invoice.rows]
-    }
-
-
-def from_saved(saved: dict) -> SheetInvoice:
-    values = {name: _read(SheetInvoice, name, value) for name, value in saved.items()}
-    values["rows"] = [
-        SheetRow(**{name: _read(SheetRow, name, value) for name, value in row.items()})
-        for row in saved["rows"]
-    ]
-    return SheetInvoice(**values)
-
-
-def _plain(value: object) -> object:
-    return str(value) if isinstance(value, Decimal | Date) else value
-
-
-_TYPES = {(kind, f.name): f.type for kind in (SheetRow, SheetInvoice) for f in fields(kind)}
-
-
-def _read(kind: type, name: str, value: object) -> object:
-    if value is None:
-        return None
-    wanted = _TYPES[kind, name]
-    if wanted == Decimal | None:
-        return Decimal(value)
-    return Date.fromisoformat(value) if wanted == Date | None else value

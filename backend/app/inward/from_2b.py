@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from app.core.amounts import Amounts
 from app.core.dates import Month, financial_year
 from app.core.document_type import DocumentType
 from app.core.source import Source
 from app.core.text import clean_name
-from app.inward.amounts import Amounts
 from app.readers.gstr_2b import Document
 
 SUPPLY_TYPES = {

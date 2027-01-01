@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 
 from app.core.explain import explain
 from app.inward.review import actions
-from app.inward.review.change import Changed, undo
 from app.inward.review.columns import COLUMNS, DETAILS, OPTIONS, write_cell
-from app.inward.review.listing import PAGE, Filter, Kind, Shown, list_rows, open_review
-from app.inward.review.marks import Choice
 from app.inward.review.sheet import SheetRow
+from app.inward.review.side import INWARD
+from app.review.change import Changed, undo
+from app.review.listing import PAGE, Filter, Kind, Shown, list_rows, open_review
+from app.review.marks import Choice
 from app.storage.tables import Client, InwardInvoice, InwardRow
 from app.web.needs import Box
 from app.web.shapes import Seen
@@ -168,7 +169,7 @@ def _changed(
     session: Session, client: Client, claim_id: int, changed: Changed | None
 ) -> ChangedShape:
     changed = changed or Changed(set())  # what was typed was already there
-    page = list_rows(session, client, claim_id, of=changed.invoices, limit=None)
+    page = list_rows(session, INWARD, client, claim_id, of=changed.invoices, limit=None)
     return ChangedShape(
         rows=map(_row, page.rows),
         found=page.found,
@@ -198,7 +199,7 @@ def columns() -> list[ColumnShape]:
 def check_again(box: Box, claim_id: int) -> None:
     """When the screen opens, as the master may have changed since."""
     with box() as (session, client):
-        open_review(session, client, claim_id)
+        open_review(session, INWARD, client, claim_id)
 
 
 @router.post("/recheck")
@@ -220,6 +221,7 @@ def show(
     with box() as (session, client):
         page = list_rows(
             session,
+            INWARD,
             client,
             claim_id,
             only=only,
@@ -297,5 +299,5 @@ def choose(box: Box, claim_id: int, invoice_id: int, picked: Picked) -> ChangedS
 @router.post("/undo")
 def undo_last(box: Box, claim_id: int, last: Undo) -> ChangedShape:
     with box() as (session, client):
-        changed = undo(session, client, claim_id, last.change)
+        changed = undo(session, INWARD, client, claim_id, last.change)
         return _changed(session, client, claim_id, changed)

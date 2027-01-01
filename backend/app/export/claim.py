@@ -12,9 +12,11 @@ from app.export.inward_json import as_entry, check_against_sheet
 from app.export.inward_summary import InwardSummary, summarise
 from app.export.json_file import Heading, make_statements
 from app.export.reversals import Reversals
-from app.inward.review.listing import Filter, count_rows
 from app.inward.review.recheck import recheck
-from app.inward.review.store import load_sheet
+from app.inward.review.side import INWARD
+from app.inward.review.store import TABLES
+from app.review.listing import Filter, count_rows
+from app.review.store import load_sheet
 from app.setup.claims import NotAllowed, get_draft, mark_exported, one_at_a_time
 from app.setup.upload import check_claim_files
 from app.storage.file_store import FileStore
@@ -54,7 +56,7 @@ def create_files(
     summarise(session, claim)  # stops here if a difference from 2B can't be explained
 
     tell("Writing the JSON", 2, 3)
-    sheet = [i for i in load_sheet(session, claim).values() if not i.left_out]
+    sheet = [i for i in load_sheet(session, TABLES, claim).values() if not i.left_out]
     heading = Heading(client.gstin, claim.first, claim.last, reversals)
     statements = make_statements(heading, map(as_entry, sheet))
     tell("Comparing it with the sheet", 3, 3)
@@ -104,7 +106,7 @@ def _check_once_more(session: Session, client: Client, claim: Claim, today: date
     refuse_if(check_claim_files(session, client, claim, today=today).findings)
 
     recheck(session, client, claim, today=today)
-    counts = count_rows(session, claim)
+    counts = count_rows(session, INWARD, claim)
     if wrong := counts[Filter.ERRORS]:
         rows = "1 row" if wrong == 1 else f"{wrong} rows"
         raise Refused(Finding("Errors still open", f"Correct {rows} in Review"))

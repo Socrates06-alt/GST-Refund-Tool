@@ -4,16 +4,17 @@ from collections.abc import Callable
 from dataclasses import fields
 
 from app.core.category import Category
-from app.core.dates import Month, read_date, write_date
+from app.core.dates import Month, read_date
 from app.core.document_number import clean_number
 from app.core.document_type import DocumentType
 from app.core.gstin import clean_gstin
 from app.core.hsn import clean_hsn
-from app.core.money import read_amount, read_number, write_amount, write_rate
+from app.core.money import read_amount
 from app.core.problems import Unreadable
 from app.core.text import clean_name, clean_text
 from app.inward.from_2b import SUPPLY_TYPES, Details
 from app.lists.blocked_credit import BlockedAnswer
+from app.review.cells import TAXES, pick_from, read_rate, write
 
 # In the order of 1A, with the names the client sees
 COLUMNS = {
@@ -40,26 +41,7 @@ COLUMNS = {
 }
 
 DETAILS = tuple(field.name for field in fields(Details))  # the same on every row of an invoice
-TAXES = ("igst", "cgst", "sgst", "cess")
 AMOUNTS = ("value", *TAXES, "total_tax", "eligible_itc")
-
-
-class NotAnOption(ValueError):
-    """The dropdown doesn't have it, so a screen can't have sent it."""
-
-
-def _pick_from(*options: str) -> Callable[[object], str]:
-    def read(value: object) -> str:
-        text = clean_text(value)
-        if text and text not in options:
-            raise NotAnOption(f"not in the dropdown: {text}")
-        return text
-
-    return read
-
-
-def _read_rate(value: object) -> object:
-    return read_number(value.replace("%", "") if isinstance(value, str) else value)
 
 
 def _read_period(value: object) -> str:
@@ -79,7 +61,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
 }
 
 _READ: dict[str, Callable] = {
-    **{name: _pick_from(*options) for name, options in OPTIONS.items()},
+    **{name: pick_from(*options) for name, options in OPTIONS.items()},
     "gstin": clean_gstin,
     "name": clean_name,
     "number": clean_number,
@@ -87,7 +69,7 @@ _READ: dict[str, Callable] = {
     "date": read_date,
     "return_period": _read_period,
     "hsn": clean_hsn,
-    "rate": _read_rate,
+    "rate": read_rate,
     **dict.fromkeys(AMOUNTS, read_amount),
 }
 
@@ -103,11 +85,5 @@ def read_cell(field: str, typed: object) -> tuple[object, str]:
 
 
 def write_cell(field: str, value: object) -> str:
-    """As the client reads it: 1,23,456.00, 18 or 04-03-2025. Blank gives ""."""
-    if value is None:
-        return ""
-    if field in AMOUNTS:
-        return write_amount(value)
-    if field == "rate":
-        return write_rate(value)
-    return write_date(value) if field == "date" else str(value)
+    """As the client reads it. Blank gives ""."""
+    return write(value, is_rate=field == "rate")

@@ -7,10 +7,12 @@ from app.core.file_kind import FileKind
 from app.core.finding import Refused
 from app.inward.claim import fill_claim
 from app.inward.review import actions
-from app.inward.review.change import Work, undo
+from app.inward.review.change import Work
 from app.inward.review.columns import COLUMNS, DETAILS
-from app.inward.review.listing import list_rows
 from app.inward.review.sheet import SheetRow
+from app.inward.review.side import INWARD
+from app.review.change import undo
+from app.review.listing import list_rows
 from app.setup.blocked_credit import list_answers
 from app.setup.claims import start_claim
 from app.setup.master import list_master
@@ -60,7 +62,7 @@ class Review:
         fill_claim(self.session, self.client, self.claim.id)
 
     def page(self, **options):
-        return list_rows(self.session, self.client, self.claim.id, **options)
+        return list_rows(self.session, INWARD, self.client, self.claim.id, **options)
 
     def row(self, number, place=0):
         return [r for r in self.page().rows if r.invoice.number == number][place]
@@ -100,7 +102,7 @@ class Review:
         )
 
     def undo(self):
-        return undo(self.session, self.client, self.claim.id, self.page().last_change)
+        return undo(self.session, INWARD, self.client, self.claim.id, self.page().last_change)
 
     def everything(self):
         """All that's shown, except versions."""

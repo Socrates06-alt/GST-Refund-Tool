@@ -1,17 +1,16 @@
 """Step 4, Compare the totals of a matched invoice with 2B."""
 
-from collections import Counter
-from collections.abc import Hashable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from enum import StrEnum
 
-from app.core.hsn import check_hsn
-from app.core.money import ZERO, agree
-from app.inward.amounts import Amounts
+from app.core.amounts import Amounts
+from app.core.money import agree
 from app.inward.from_2b import TwoBInvoice
 from app.lists.gst_rates import rate_from_tax
 from app.readers.register import Entry, Item
+from app.readers.register_lines import how_many_times, one_set, usable_hsn
 
 
 class Totals(StrEnum):
@@ -56,38 +55,10 @@ def compare(
     times = how_many_times(register.value, two_b.value)
     if times < 2 or not register.agrees_with(two_b.times(Decimal(times))):
         return Comparison(Totals.DIFFERENT, items)
-    if one_set := _one_set(items, times):
-        return Comparison(Totals.REPEAT_REMOVED, one_set)
-    if len({_hsn(i) for i in items}) > 1 and all(two_b.agrees_with(Amounts.of(i)) for i in items):
+    if once := one_set(items, times):
+        return Comparison(Totals.REPEAT_REMOVED, once)
+    if len({usable_hsn(i) for i in items}) > 1 and all(
+        two_b.agrees_with(Amounts.of(i)) for i in items
+    ):
         return Comparison(Totals.OTHER_HSN, items)
     return Comparison(Totals.MANY_TIMES, items, share=times if use_2b else 1)
-
-
-def how_many_times(value: Decimal, two_b: Decimal) -> int:
-    """The nearest whole number."""
-    return int((value / two_b).to_integral_value(ROUND_HALF_UP)) if two_b else 0
-
-
-def _one_set(items: Sequence[Item], times: int) -> list[Item]:
-    """The lines once, if each is there that many times. Otherwise none."""
-    counts = Counter(map(_line, items))
-    if any(count % times for count in counts.values()):
-        return []
-    needed = {line: count // times for line, count in counts.items()}
-    kept = []
-    for item in items:
-        if needed[_line(item)]:
-            needed[_line(item)] -= 1
-            kept.append(item)
-    return kept
-
-
-def _line(item: Item) -> Hashable:
-    """The same for a line entered again. Its name may be typed in another way the second time."""
-    rates = item.igst_rate, item.cgst_rate, item.sgst_rate
-    return _hsn(item), *(rate or ZERO for rate in rates), *Amounts.of(item).each
-
-
-def _hsn(item: Item) -> str:
-    """Something like BOX is no HSN."""
-    return "" if check_hsn(item.hsn) else item.hsn

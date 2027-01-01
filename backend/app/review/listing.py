@@ -9,13 +9,13 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from app.core.text import clean_text
-from app.inward.review.change import last_change
-from app.inward.review.marks import ROW, Choice
-from app.inward.review.recheck import recheck
-from app.inward.review.to_correct import columns_to_correct
+from app.review.change import last_change
+from app.review.marks import ROW, Choice
+from app.review.side import Side
+from app.review.to_correct import columns_to_correct
 from app.setup.claims import get_draft
 from app.storage.records import get_own
-from app.storage.tables import Claim, Client, InwardInvoice, InwardRow
+from app.storage.tables import Base, Claim, Client
 
 PAGE = 200
 
@@ -52,8 +52,8 @@ class Shown:
     invoice_rows: int  # how many rows its invoice has
     status: str
     more: int  # how many errors and notes come after the one in Status
-    invoice: InwardInvoice
-    row: InwardRow
+    invoice: Base
+    row: Base
     errors: list[dict]
     notes: list[dict]
     choices: tuple[Choice, ...]  # for the whole row or invoice, below the errors and notes
@@ -69,23 +69,41 @@ class Page:
     to_correct: list[str]  # the columns needed to correct these rows. Only under Errors
 
 
-_HAS_ERRORS = func.jsonb_array_length(InwardRow.errors) > 0
-_HAS_NOTES = func.jsonb_array_length(InwardRow.notes) > 0
-_NOTHING = (~InwardInvoice.left_out, ~_HAS_ERRORS, ~_HAS_NOTES)
-_FILTERS: dict[Filter, tuple[ColumnElement[bool], ...]] = {
-    Filter.ALL: (),
-    Filter.ERRORS: (~InwardInvoice.left_out, _HAS_ERRORS),
-    Filter.READY: (~InwardInvoice.left_out, ~_HAS_ERRORS),
-}
+class _Conditions:
+    """The ones every filter and count is made of."""
+
+    def __init__(self, side: Side) -> None:
+        rows = side.tables.rows
+        self.left_out, self.marks = side.left_out, (rows.errors, rows.notes)
+        self.has_errors = func.jsonb_array_length(rows.errors) > 0
+        has_notes = func.jsonb_array_length(rows.notes) > 0
+        self.nothing = (~side.left_out, ~self.has_errors, ~has_notes)
+        self.of_filter: dict[Filter, tuple[ColumnElement[bool], ...]] = {
+            Filter.ALL: (),
+            Filter.ERRORS: (~side.left_out, self.has_errors),
+            Filter.READY: (~side.left_out, ~self.has_errors),
+        }
+
+    def has_any(self, statuses: Sequence[str]) -> Sequence[ColumnElement[bool]]:
+        return (or_(*map(self._has, statuses)),) if statuses else ()
+
+    def _has(self, status: str) -> ColumnElement[bool]:
+        if status == Kind.READY:
+            return and_(*self.nothing)
+        if status == Kind.LEFT_OUT:
+            return self.left_out
+        has = [marks.contains([{key: status}]) for marks in self.marks for key in ("name", "group")]
+        return and_(~self.left_out, or_(*has))
 
 
-def open_review(session: Session, client: Client, claim_id: int) -> None:
-    """Checks everything again, as the master or another claim may have changed since."""
-    recheck(session, client, get_draft(session, client, claim_id))
+def open_review(session: Session, side: Side, client: Client, claim_id: int) -> None:
+    """Checks everything again, as the client's lists or another claim may have changed since."""
+    side.recheck(session, client, get_draft(session, client, claim_id), None)
 
 
 def list_rows(
     session: Session,
+    side: Side,
     client: Client,
     claim_id: int,
     *,
@@ -98,27 +116,29 @@ def list_rows(
 ) -> Page:
     """One page of the sheet, or only the rows of some invoices, such as after a change."""
     claim = get_own(session, Claim, client.id, claim_id)
+    invoices, its_rows = side.tables.invoices, side.tables.rows
+    conditions = _Conditions(side)
     # Rows are numbered over the whole claim, whatever is filtered
-    order = (InwardInvoice.position, InwardRow.position)
+    order = (invoices.position, its_rows.position)
     numbered = (
         select(
-            InwardRow.id,
+            its_rows.id,
             func.row_number().over(order_by=order).label("serial"),
-            func.count().over(partition_by=InwardRow.invoice_id).label("invoice_rows"),
+            func.count().over(partition_by=its_rows.invoice_id).label("invoice_rows"),
         )
-        .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
-        .where(InwardInvoice.claim_id == claim.id)
+        .join(invoices, invoices.id == its_rows.invoice_id)
+        .where(invoices.claim_id == claim.id)
         .subquery()
     )
-    wanted = (*_FILTERS[only], *_has_any(statuses), *_matches(search))
+    wanted = (*conditions.of_filter[only], *conditions.has_any(statuses), *_matches(side, search))
     query = (
-        select(InwardRow, InwardInvoice, numbered.c.serial, numbered.c.invoice_rows)
-        .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
-        .join(numbered, numbered.c.id == InwardRow.id)
+        select(its_rows, invoices, numbered.c.serial, numbered.c.invoice_rows)
+        .join(invoices, invoices.id == its_rows.invoice_id)
+        .join(numbered, numbered.c.id == its_rows.id)
         .where(*wanted)
     )
     if of is not None:
-        query = query.where(InwardInvoice.id.in_(of))
+        query = query.where(invoices.id.in_(of))
     found = session.scalar(select(func.count()).select_from(query.subquery()))
     page = session.execute(
         query.order_by(numbered.c.serial)
@@ -138,50 +158,52 @@ def list_rows(
         ).all()
     )
     rows = [_show(*one, serials) for one in page]
-    change = last_change(session, claim)
+    change = last_change(session, side, claim)
     return Page(
         rows,
         found,
-        count_rows(session, claim),
-        count_statuses(session, claim),
+        count_rows(session, side, claim),
+        count_statuses(session, side, claim),
         change and change.id,
-        columns_to_correct(session, claim, wanted) if only is Filter.ERRORS else [],
+        columns_to_correct(session, side, claim, wanted) if only is Filter.ERRORS else [],
     )
 
 
-def count_rows(session: Session, claim: Claim) -> dict[Filter, int]:
+def count_rows(session: Session, side: Side, claim: Claim) -> dict[Filter, int]:
+    invoices, rows, wanted_by = side.tables.invoices, side.tables.rows, _Conditions(side).of_filter
     query = (
         select(*(func.count().filter(*wanted) if wanted else func.count()
-                 for wanted in _FILTERS.values()))
-        .select_from(InwardRow)
-        .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
-        .where(InwardInvoice.claim_id == claim.id)
+                 for wanted in wanted_by.values()))
+        .select_from(rows)
+        .join(invoices, invoices.id == rows.invoice_id)
+        .where(invoices.claim_id == claim.id)
     )  # fmt: skip
-    return dict(zip(_FILTERS, session.execute(query).one(), strict=True))
+    return dict(zip(wanted_by, session.execute(query).one(), strict=True))
 
 
-def count_statuses(session: Session, claim: Claim) -> dict[Filter, list[StatusCount]]:
+def count_statuses(session: Session, side: Side, claim: Claim) -> dict[Filter, list[StatusCount]]:
     """How many rows have each status, those with the most first. Only what the claim has."""
+    invoices, its_rows, conditions = side.tables.invoices, side.tables.rows, _Conditions(side)
 
     def rows(kind: Kind, name: ColumnElement[str]) -> Select:
-        is_ready = (~_HAS_ERRORS).label("is_ready")
+        is_ready = (~conditions.has_errors).label("is_ready")
         return (
-            select(InwardRow.id, is_ready, literal(kind.value).label("kind"), name.label("name"))
-            .join(InwardInvoice, InwardInvoice.id == InwardRow.invoice_id)
-            .where(InwardInvoice.claim_id == claim.id)
+            select(its_rows.id, is_ready, literal(kind.value).label("kind"), name.label("name"))
+            .join(invoices, invoices.id == its_rows.invoice_id)
+            .where(invoices.claim_id == claim.id)
         )
 
     def marked(kind: Kind, marks: ColumnElement) -> Select:
         mark = func.jsonb_array_elements(marks).table_valued("value", name=kind.name.lower())
         value = mark.c.value.cast(JSONB)
         name = func.coalesce(value["group"].astext, value["name"].astext)
-        return rows(kind, name).join(mark, true()).where(~InwardInvoice.left_out)
+        return rows(kind, name).join(mark, true()).where(~side.left_out)
 
     each = union_all(
-        marked(Kind.ERROR, InwardRow.errors),
-        marked(Kind.NOTE, InwardRow.notes),
-        rows(Kind.READY, literal(Kind.READY.value)).where(*_NOTHING),
-        rows(Kind.LEFT_OUT, literal(Kind.LEFT_OUT.value)).where(InwardInvoice.left_out),
+        marked(Kind.ERROR, its_rows.errors),
+        marked(Kind.NOTE, its_rows.notes),
+        rows(Kind.READY, literal(Kind.READY.value)).where(*conditions.nothing),
+        rows(Kind.LEFT_OUT, literal(Kind.LEFT_OUT.value)).where(side.left_out),
     ).subquery()
     number = func.count(each.c.id.distinct())
     query = select(each.c.name, each.c.kind, number, number.filter(each.c.is_ready)).group_by(
@@ -207,34 +229,15 @@ def count_statuses(session: Session, claim: Claim) -> dict[Filter, list[StatusCo
     }
 
 
-def _has_any(statuses: Sequence[str]) -> Sequence[ColumnElement[bool]]:
-    return (or_(*map(_has_status, statuses)),) if statuses else ()
-
-
-def _has_status(status: str) -> ColumnElement[bool]:
-    if status == Kind.READY:
-        return and_(*_NOTHING)
-    if status == Kind.LEFT_OUT:
-        return InwardInvoice.left_out
-    has = [
-        marks.contains([{key: status}])
-        for marks in (InwardRow.errors, InwardRow.notes)
-        for key in ("name", "group")
-    ]
-    return and_(~InwardInvoice.left_out, or_(*has))
-
-
-def _matches(search: str) -> Sequence[ColumnElement[bool]]:
-    """Supplier, GSTIN, number or HSN."""
+def _matches(side: Side, search: str) -> Sequence[ColumnElement[bool]]:
     text = clean_text(search)
     if not text:
         return ()
-    columns = (InwardInvoice.name, InwardInvoice.gstin, InwardInvoice.number, InwardRow.hsn)
-    return (or_(*(column.icontains(text, autoescape=True) for column in columns)),)
+    return (or_(*(column.icontains(text, autoescape=True) for column in side.searched)),)
 
 
 def _show(
-    row: InwardRow, invoice: InwardInvoice, serial: int, invoice_rows: int, serials: dict[int, int]
+    row: Base, invoice: Base, serial: int, invoice_rows: int, serials: dict[int, int]
 ) -> Shown:
     errors, notes = (
         [_with_serial(mark, serials) for mark in marks] for marks in (row.errors, row.notes)

@@ -12,10 +12,10 @@ from app.core.source import Source
 from app.inward.eligibility import NO, PARTIALLY, expected_eligible
 from app.inward.review.columns import AMOUNTS, COLUMNS
 from app.inward.review.context import Context
-from app.inward.review.marks import Choice, Mark, Option
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.lists.blocked_credit import BlockedAnswer
 from app.lists.gst_rates import RateAnswer, judge_rate
+from app.review.marks import Choice, Mark, Option
 from app.setup.wording import BLOCKED_OR_NOT, category_finding, hsn_finding
 
 FROM_BILL = "Type it from the bill"

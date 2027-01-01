@@ -7,9 +7,10 @@ import pytest
 from app.core.source import Source
 from app.inward.review import edit
 from app.inward.review.edit import Lookups
-from app.inward.review.marks import Choice, Option
-from app.inward.review.sheet import from_saved, to_saved
+from app.inward.review.store import TABLES
 from app.lists.blocked_credit import BlockedAnswer
+from app.review.marks import Choice, Option
+from app.review.sheet import from_saved, to_saved
 from tests.inward.common import (
     CREDIT,
     OTHER,
@@ -300,7 +301,7 @@ def test_saving_for_undo_loses_nothing():
     made = sheet(invoice(cess=5), item(value=20000), item(value=30000, hsn="6402"))
     change(made, "date", "x")
     change(made, "value", "1.10")
-    assert from_saved(to_saved(made)) == made
+    assert from_saved(TABLES, to_saved(made)) == made
 
 
 def test_filling_again_after_filling_changes_nothing():
