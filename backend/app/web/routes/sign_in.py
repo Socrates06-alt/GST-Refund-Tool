@@ -1,13 +1,9 @@
 """The sign-in screen, and the account of who's signed in."""
 
-from datetime import datetime
-
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
-from app import config
 from app.setup import accounts
-from app.storage.backup import last_backup
 from app.web.needs import COOKIE, Act
 
 open_to_all = APIRouter()
@@ -28,7 +24,6 @@ class SignInShape(BaseModel):
     email: str | None  # who's signed in
     can_add: bool = False  # an account can be created on this screen
     is_new: bool = False  # and no one has one yet
-    last_backup: datetime | None = None
 
 
 def _keep(request: Request, response: Response, secret: str) -> None:
@@ -42,16 +37,12 @@ def _keep(request: Request, response: Response, secret: str) -> None:
     )
 
 
-def _shape(email: str) -> SignInShape:
-    folder = config.backups_folder()
-    return SignInShape(email=email, last_backup=folder and last_backup(folder))
-
-
 @open_to_all.get("")
 def show(request: Request, act: Act) -> SignInShape:
     with act() as session:
         try:
-            return _shape(accounts.signed_in(session, request.cookies.get(COOKIE)).email)
+            account = accounts.signed_in(session, request.cookies.get(COOKIE))
+            return SignInShape(email=account.email)
         except accounts.NotSignedIn:
             can_add = request.app.state.adds_accounts
             is_new = can_add and not accounts.has_account(session)
@@ -66,7 +57,7 @@ def sign_in(request: Request, response: Response, act: Act, typed: EmailAndPassw
     )
     with act() as session:
         _keep(request, response, accounts.start(session, account_id))
-    return _shape(typed.email.strip().lower())
+    return SignInShape(email=typed.email.strip().lower())
 
 
 @open_to_all.post("/new", status_code=201)
@@ -77,7 +68,7 @@ def create(request: Request, response: Response, act: Act, typed: EmailAndPasswo
             raise accounts.NotSignedIn
         account = accounts.add_account(session, typed.email, typed.password)
         _keep(request, response, accounts.start(session, account.id))
-        return _shape(account.email)
+        return SignInShape(email=account.email)
 
 
 @open_to_all.delete("", status_code=204)

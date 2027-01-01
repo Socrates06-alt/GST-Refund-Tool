@@ -55,7 +55,8 @@ export function Float({ box, kind, role, label, anchor, minWidth, beside, severa
     style.top = under ? `${bottom + 4}px` : "auto";
     style.bottom = under ? "auto" : `${innerHeight - top + 4}px`;
     style.maxHeight = `${Math.min(MOST, under ? below : above)}px`;
-    style.left = `${Math.max(12, Math.min(left, innerWidth - offsetWidth - 12))}px`;
+    const last = innerWidth - offsetWidth - 12; // without room to the right, it ends where the button ends
+    style.left = `${Math.max(12, left <= last ? left : Math.min(right - offsetWidth, last))}px`;
   };
   useLayoutEffect(place);
   useLayoutEffect(() => { // at once, as the next click can come before the screen is drawn
@@ -110,8 +111,9 @@ export function inView(anchor) {
 /**
  * A list. Each item: { text, sub, then, dot, count, picked, go, picks }. `picks` are small buttons below it,
  * each { text, sub, go }, and an item can have only those. With `choices` it's the list of a dropdown,
- * or with "several" one to tick many in, with a circle before each. */
-export function Pop({ title, label = title, anchor, items, choices, beside, hover, onClose }) {
+ * or with "several" one to tick many in, with a circle before each.
+ * With `small` it's only as wide as its text. */
+export function Pop({ title, label = title, anchor, items, choices, small, beside, hover, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
   useLayoutEffect(() => {
@@ -142,7 +144,7 @@ export function Pop({ title, label = title, anchor, items, choices, beside, hove
     return true;
   };
   return html`
-    <${Float} box=${list} kind=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
+    <${Float} box=${list} kind=${`pop${choices ? " choices" : small ? " small" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
       minWidth=${choices ? `${anchor.offsetWidth}px` : null} several=${choices === "several" || null} beside=${beside} hover=${hover} onKeys=${keys} onClose=${onClose}>
       ${title && html`<div class="title">${title}</div>`}
       ${items.map(({ text, sub, then, dot, count, picked, go, picks }) => html`

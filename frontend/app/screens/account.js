@@ -1,9 +1,8 @@
-// The Account button: who's signed in, the last backup, a new password, and signing out
+// The Account button: who's signed in, a new password, and signing out
 import { AddBox } from "../add.js";
 import { api } from "../api.js";
 import { html, useRef, useState } from "../lib.js";
 import { Icon, Pop, say, sayProblem } from "../parts.js";
-import { writeDate } from "../write.js";
 import { Typed } from "./sign-in.js";
 
 export function AccountButton() {
@@ -19,10 +18,9 @@ export function AccountButton() {
       sayProblem(problem);
     }
   };
-  const backup = account?.last_backup ? `Backed up on ${writeDate(account.last_backup.slice(0, 10))}` : "No backup yet";
   return html`
     <button type="button" ref=${button} class="b" data-tip="account" aria-haspopup="true" aria-expanded=${Boolean(account)} onClick=${open}><${Icon} name="person" />Account</button>
-    ${account && html`<${Pop} title=${`${account.email}. ${backup}`} anchor=${button.current} onClose=${() => setAccount(null)}
+    ${account && html`<${Pop} small title=${account.email} anchor=${button.current} onClose=${() => setAccount(null)}
       items=${[{ text: "Change password", go: () => { setAccount(null); setChanging(true); } }, { text: "Sign out", go: signOut }]} />`}
     ${changing && html`<${ChangePassword} onClose=${() => setChanging(false)} />`}`;
 }

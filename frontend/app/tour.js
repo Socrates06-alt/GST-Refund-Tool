@@ -11,7 +11,7 @@ const TIPS = {
   "add-client": ["Add client", "Add each client once, with the GST name and GSTIN."],
   "open-client": ["Open", "Opens this client's claims, master and 17(5) list."],
   "remove-client": ["The bin", "Removes the client with everything saved for them. It asks first."],
-  account: ["Account", "Change your password or sign out. It also shows when everything was last backed up."],
+  account: ["Account", "Change your password or sign out."],
   // Client box
   "tab-claims": ["Claims", "Every refund claim of this client, with its status."],
   "tab-master": ["Master", "What the tool fills 1A from, for purchases and for sales."],

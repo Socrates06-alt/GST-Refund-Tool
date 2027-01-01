@@ -48,7 +48,6 @@ def test_accounts_on_ones_own_computer(on_own_computer):
         "email": None,
         "can_add": True,
         "is_new": False,
-        "last_backup": None,
     }
     other = {"email": "stranger@gmail.com", "password": "another password"}
     assert http.post("/api/sign-in/new", json=ME).json()["errors"][0]["name"] == "Already added"
@@ -84,10 +83,3 @@ def test_a_new_password_keeps_only_this_browser(on_own_computer, online):
     assert online.put("/api/sign-in/password", json=new).status_code == 204
     assert online.get("/api/clients").status_code == 200
     assert on_own_computer.get("/api/clients").status_code == 401
-
-
-def test_when_it_was_last_backed_up(browser, tmp_path, monkeypatch):
-    monkeypatch.setenv("BACKUPS_FOLDER", str(tmp_path / "backups"))
-    assert browser.ask("GET", "/sign-in")["last_backup"] is None
-    (tmp_path / "backups" / "2025-03-31-020000").mkdir(parents=True)
-    assert browser.ask("GET", "/sign-in")["last_backup"].startswith("2025-03-31T02:00:00")

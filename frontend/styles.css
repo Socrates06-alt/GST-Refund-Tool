@@ -212,7 +212,7 @@ button.pill { height: 32px; }
 .pop > button:has(small) { align-items: flex-start; }
 .pop > button:has(small) > .dot { margin-top: 6px; }
 .pop > button.red, .pop > button.red small { color: var(--red); }
-.pop.choices { width: max-content; }
+.pop.choices, .pop.small { width: max-content; }
 .pop.choices button { white-space: nowrap; }
 .pop .circle { box-sizing: border-box; width: 18px; height: 18px; background-size: 10px; }
 .pop .grow { flex: 1; }

@@ -37,7 +37,7 @@ def test_the_first_time(screen):
 
     screen.link("Clients").click()
     screen.button("Account").click()
-    screen.sees(f"{EMAIL}. No backup yet")
+    screen.sees(EMAIL)
     screen.page.locator(".pop > button").filter(has_text="Change password").click()
     screen.box.get_by_label("Password now").fill("wrong")
     screen.box.get_by_label("New password").fill("another password")
