@@ -12,11 +12,13 @@ from app.core.file_kind import FileKind
 from app.core.finding import Refused
 from app.core.money import write_amount
 from app.export import claim as export
-from app.export.inward_summary import Totals
 from app.export.reversals import FIELDS, read_reversals
-from app.inward.claim import fill_claim
+from app.export.summary import Totals
+from app.inward.claim import fill_claim as fill_inward
 from app.inward.from_2b import is_covered
 from app.inward.review import actions
+from app.inward.review.side import INWARD
+from app.outward.claim import fill_claim as fill_outward
 from app.review.listing import Filter
 from app.review.marks import Choice
 from app.setup.claims import NotAllowed, open_again, remove_claim, start_claim
@@ -33,6 +35,11 @@ from tests.setup.common import TODAY, add_outward
 
 NO_REVERSALS = read_reversals(dict.fromkeys(FIELDS, "0"))
 BLUEFERN, NORTHGATE, KESTREL = samples.BLUEFERN, samples.NORTHGATE, samples.KESTREL
+
+
+def fill_claim(session, client, claim_id):
+    fill_inward(session, client, claim_id)
+    fill_outward(session, client, claim_id)
 
 
 @pytest.fixture
@@ -58,7 +65,8 @@ def review(open_review):
 
 
 def summary(review):
-    return export.show_summary(review.session, review.client, review.claim.id, today=TODAY)
+    args = review.session, review.client, review.claim.id
+    return export.show_summary(*args, today=TODAY).inward
 
 
 def create(review, reversals=NO_REVERSALS, seen=None):
@@ -140,7 +148,7 @@ def test_one_row(review):
 def test_nothing_to_export(review):
     for number in {row.invoice.number for row in review.page().rows}:
         review.leave_out(number)
-    assert refusal(create, review) == [("Nothing to export", "Every invoice was left out")]
+    assert refusal(create, review) == [("Nothing to export", "Every inward invoice was left out")]
 
 
 def test_an_empty_2b(session, store, client):
@@ -309,7 +317,7 @@ def test_every_difference_from_2b_is_listed(open_review, seed):
             review.session.delete(shown.invoice)
     review.session.flush()
     review.session.expire_all()
-    export.recheck(review.session, review.client, review.claim, today=TODAY)
+    INWARD.recheck(review.session, review.client, review.claim, today=TODAY)
     while rows := review.page(only=Filter.ERRORS).rows:
         leave_out(review, rows[0].invoice)
     if not review.page().counts[Filter.READY]:
@@ -354,13 +362,13 @@ def test_every_difference_from_2b_is_listed(open_review, seed):
 def test_the_json_is_what_the_utility_would_make(review):
     [file] = create(review)
     assert file.name == f"1A_{samples.CLIENT}_032025.json"
-    assert (file.invoices, file.rows) == (8, 9)
+    assert (file.invoices, file.rows) == (11, 14)  # with 3 invoices on the outward side
     assert review.claim.status is ClaimStatus.EXPORTED
     text = content(review, file)
     statement = utility.read(text)
     assert utility.errors(statement, TODAY) == []
     assert text.decode() == utility.written_by_utility(statement)
-    [note] = [i for i in statement["stmt01A"] if i["idtype"] == "Credit Note"]
+    [note] = [i for i in statement["stmt01A"] if i.get("idtype") == "Credit Note"]
     assert note["hsn"][0]["txVal"] == 1500  # positive, though it's subtracted in the summary
 
 
@@ -386,13 +394,13 @@ def test_opened_again_and_exported_again(review):
     assert not where.exists()
 
 
-def test_two_files(review, monkeypatch):
+def test_several_files(review, monkeypatch):
     monkeypatch.setattr("app.export.json_file.split.__defaults__", (5,))
     files = create(review)
     assert [f.name for f in files] == [
-        f"1A_{samples.CLIENT}_032025_{n}of2.json" for n in (1, 2)
+        f"1A_{samples.CLIENT}_032025_{n}of3.json" for n in (1, 2, 3)
     ]  # fmt: skip
-    assert sum(f.rows for f in files) == 9
+    assert sum(f.rows for f in files) == 14
 
 
 def test_it_stays_a_draft_if_anything_fails(review, monkeypatch):

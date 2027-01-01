@@ -5,8 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, Response
 from pydantic import Field
 
-from app.export.claim import list_exported, read_exported, show_summary
-from app.export.inward_summary import InwardSummary
+from app.export.claim import Summary, list_exported, read_exported, show_summary
 from app.export.reversals import read_reversals
 from app.storage.records import get_own
 from app.storage.tables import Claim, ClaimStatus, JobKind
@@ -30,7 +29,7 @@ class ExportedShape(Shape):
 
 
 @router.get("/summary")
-def summary(box: Box, claim_id: int) -> InwardSummary:
+def summary(box: Box, claim_id: int) -> Summary:
     """The last check comes first, so this can also give "Errors still open"."""
     with box() as (session, client):
         return show_summary(session, client, claim_id)

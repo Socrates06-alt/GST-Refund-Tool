@@ -98,8 +98,11 @@ def test_a_full_claim(browser):
 
     # Export
     summary = browser.ask("GET", f"{claim}/export/summary")
-    assert (summary["invoices"], summary["rows"]) == (8, 9)
-    assert summary["in_1a"] == summary["in_2b"]
+    inward, outward = summary["inward"], summary["outward"]
+    assert (inward["invoices"], inward["rows"]) == (8, 9)
+    assert inward["in_1a"] == inward["in_2b"]
+    assert (outward["invoices"], outward["rows"]) == (3, 5)
+    assert outward["in_1a"] == outward["in_gstr1"]
     version = browser.ask("GET", f"{client}/claims")[0]["version"]
     wanted = {"seen": version, "reversals": dict.fromkeys(FIELDS, "0")}
     assert browser.errors("POST", f"{claim}/export/files", json={"seen": version})[0] == (

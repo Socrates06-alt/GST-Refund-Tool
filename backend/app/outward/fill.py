@@ -55,14 +55,46 @@ def fill_all(
     filled = tuple(
         _fill_one(sale, matches.get(place), hsns, names) for place, sale in enumerate(sales)
     )
-    used = {id(item) for match in matches.values() for item in match.entry.items}
-    rest = [item for item in items if id(item) not in used]
-    walk_in = [i for i in rest if not i.gstin and i.date and Month.of(i.date) in months]
+    used = {entry_key(match.entry) for match in matches.values()}
+    walk_in, rest = _walk_in(items, used, months)
     of_small = fill_small(small, walk_in, hsns)
-    used = {id(item) for item in of_small.used}
-    rest = [item for item in rest if id(item) not in used]
-    unnumbered = [Entry((item,)) for item in rest if not (item.number and item.date)]
-    return Filled(filled, of_small.rows, (*group_sales(rest), *unnumbered))
+    return Filled(filled, of_small.rows, _unused(walk_in, rest, of_small.used))
+
+
+def entry_key(entry: Entry) -> tuple[str, str]:
+    """The client gives each number once in a financial year."""
+    return entry.number, entry.year
+
+
+def find_unused(
+    items: Sequence[Item],
+    used: Collection[tuple[str, str]],
+    small: Sequence[Part],
+    months: Collection[Month],
+) -> tuple[Entry, ...]:
+    """What's in the register but not in GSTR-1. Used are the keys of the matched entries."""
+    walk_in, rest = _walk_in(items, used, months)
+    return _unused(walk_in, rest, fill_small(small, walk_in, Hsns()).used)
+
+
+def _walk_in(
+    items: Sequence[Item], used: Collection[tuple[str, str]], months: Collection[Month]
+) -> tuple[list[Item], list[Item]]:
+    """Lines that can be in B2C-Small, and those that can't. Without the matched ones."""
+    walk_in, rest = [], []
+    for item in items:
+        if item.number and item.date and entry_key(Entry((item,))) in used:
+            continue
+        small = not item.gstin and item.date and Month.of(item.date) in months
+        (walk_in if small else rest).append(item)
+    return walk_in, rest
+
+
+def _unused(walk_in: list[Item], rest: list[Item], used: Sequence[Item]) -> tuple[Entry, ...]:
+    taken = {id(item) for item in used}
+    left = [item for item in walk_in if id(item) not in taken] + rest
+    unnumbered = [Entry((item,)) for item in left if not (item.number and item.date)]
+    return (*group_sales(left), *unnumbered)
 
 
 def _fill_one(sale: Sale, match: Match | None, hsns: Hsns, names: dict[str, str]) -> FilledSale:

@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.side_name import SideName
-from app.storage.tables import Base, Claim, Client
+from app.storage.tables import Base, Claim
 
 NO_ROW = false()
 
@@ -36,7 +36,7 @@ class Side:
     columns: Mapping[str, str]  # in the order of 1A, with the names the client sees
     details: Collection[str]  # the same on every row of an invoice
     # Gives the invoices it checked, as some can depend on those given
-    recheck: Callable[[Session, Client, Claim, Collection[int] | None], set[int]]
+    recheck: Callable[..., set[int]]
     # Other invoices whose errors depend on these
     clashing: Callable[[Session, Claim, Collection[int]], set[int]]
     saved_in: Mapping[str, type[Base]]  # the client's lists an answer can be saved in

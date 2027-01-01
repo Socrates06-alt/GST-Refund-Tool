@@ -9,7 +9,8 @@ import pytest
 
 from app.core.dates import Month
 from app.core.finding import Refused
-from app.export.inward_json import as_entry, check_against_sheet
+from app.export import json_file
+from app.export.inward_json import INWARD_JSON, as_entry
 from app.export.json_file import MAX_ROWS, Entry, Heading, make_statements, split, write_json
 from app.export.reversals import FIELDS, read_reversals
 from tests.export import utility
@@ -22,6 +23,11 @@ NO_REVERSALS = read_reversals(dict.fromkeys(FIELDS, "0"))
 
 def heading(reversals=NO_REVERSALS):
     return Heading(CLIENT, Month(2025, 2), MARCH, reversals)
+
+
+def check_against_sheet(statements, invoices):
+    kept = [(one.document_type, one.rows) for one in invoices]
+    json_file.check_against_sheet(statements, INWARD_JSON, kept)
 
 
 def made(*invoices):

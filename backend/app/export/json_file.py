@@ -1,15 +1,17 @@
 """The JSON of Statement 1A, in the layout and order of the utility.
 
-An entry is one invoice as it goes in the file, still without its serial number. Inward makes its
-own entries, and outward will too. Everything here is the same for both.
+An entry is one invoice as it goes in the file, still without its serial number. Each side makes
+its own entries. Everything here is the same for both.
 """
 
 import json
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from app.core.dates import Month
+from app.core.document_type import DocumentType
+from app.core.money import ZERO, add_up
 from app.export.reversals import NO_REVERSALS, Reversals
 
 MAX_ROWS = 9991  # the utility's sheet has rows 20 to 10010
@@ -20,6 +22,29 @@ SERIAL = "sno"
 class Entry:
     values: dict
     rows: int
+
+
+@dataclass(frozen=True)
+class Layout:
+    """How one side of the sheet is named in the JSON."""
+
+    type: str
+    rows: str
+    columns: Mapping[str, str]  # the JSON's name and the column of 1A, in the utility's order
+    may_be_blank: Collection[str]
+    added_up: Sequence[str]  # amounts to compare with the sheet, by the JSON's name
+
+    def write_row(self, row: object) -> dict:
+        """Only for a row without errors, so nothing the utility needs is blank."""
+        values = {}
+        for name, column in self.columns.items():
+            value = getattr(row, column)
+            if value is None:
+                if column not in self.may_be_blank:
+                    raise ValueError(f"{column} is blank")
+                value = ZERO
+            values[name] = value if isinstance(value, Decimal) else str(value)
+        return values
 
 
 @dataclass(frozen=True)
@@ -98,3 +123,24 @@ def write_json(value: object) -> str:
 
 def read_json(content: bytes) -> dict:
     return json.loads(content, parse_int=Decimal, parse_float=Decimal)
+
+
+def check_against_sheet(
+    statements: Iterable[Statement], layout: Layout, sheet: Sequence[tuple[str, Sequence]]
+) -> None:
+    """Reads the finished files again: each amount must add up to the sheet's.
+
+    The sheet is the type and the rows of each document of this side.
+    """
+    every = [one for each in statements for one in read_json(each.content)["stmt01A"]]
+    written = [one for one in every if layout.rows in one]
+    rows = sum(len(one[layout.rows]) for one in written)
+    if len(written) != len(sheet) or rows != sum(len(rows) for _, rows in sheet):
+        raise RuntimeError("the JSON has more or fewer rows than the sheet")
+    for kind in DocumentType:
+        ours = [r for one in written if one[layout.type] == kind for r in one[layout.rows]]
+        kept = [row for document_type, rows in sheet if document_type == kind for row in rows]
+        for name in layout.added_up:
+            theirs = add_up(*(getattr(row, layout.columns[name]) for row in kept))
+            if add_up(*(row[name] for row in ours)) != theirs:
+                raise RuntimeError(f"{name} in the JSON doesn't add up to the sheet")

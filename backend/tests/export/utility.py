@@ -1,7 +1,8 @@
-"""The utility's own checks of the inward side, and how it writes the JSON.
+"""The utility's own checks of both sides, and how it writes the JSON.
 
 Written from the utility's code and not from our rules, so it can catch our own mistakes. Nothing
-here uses anything of the tool. A row is a list of its 21 columns as text, from Sr. No.
+here uses anything of the tool. An inward row is a list of its 21 columns as text, from Sr. No.,
+and an outward row of its 12.
 """
 
 import json
@@ -20,7 +21,7 @@ def rows_of(statement):
     """The rows of the sheet that would give this JSON."""
     rows = []
     for one in statement["stmt01A"]:
-        for r in one["hsn"]:
+        for r in one.get("hsn", ()):
             taxes = [str(r[name]) if r[name] else "" for name in ("iamt", "camt", "samt", "cess")]
             rows.append([
                 one["sno"], one["istype"], one["stin"], one["supNm"], one["idtype"], one["inum"],
@@ -34,9 +35,11 @@ def rows_of(statement):
 def errors(statement, today):
     """What the utility would write beside each row. Empty if it would accept the sheet."""
     top = _heading(statement, today)
-    rows = rows_of(statement)
+    rows, outward = rows_of(statement), outward_rows_of(statement)
     found = [_row(row, statement["gstin"], statement["toFp"], today) for row in rows]
-    return [error for error in [*top, *found, *_across(rows)] if error]
+    found += [_outward_row(row, statement["toFp"], today) for row in outward]
+    found += [*_across(rows), *_across_outward(outward)]
+    return [error for error in [*top, *found] if error]
 
 
 def _heading(s, today):
@@ -72,17 +75,8 @@ def _row(row, client, last, today):
         return "Invoice No"
     if supply in IMPORTS and not re.match(r"^[a-zA-Z0-9]{6}$", port):
         return "Please Enter valid Port Code"
-    if not re.match(DATE, on):
-        return "Invoice date format"
-    day, month, year = (int(part) for part in on.split("-"))
-    try:
-        when = date(year, month, day)
-    except ValueError:
-        return "Please enter valid date"
-    if when > today or when < date(2017, 7, 1):
-        return "Invoice date"
-    if (year, month) > (int(last[2:]), int(last[:2])):
-        return "Invoice Date cannot be greater than To Return period"
+    if error := _wrong_date(on, last, today):
+        return error
     if not hsn.isdigit() or len(hsn) not in (4, 6, 8):
         return "Invalid HSN/SAC"
     if not re.match(r"^[0-9]{1,2}(\.[0-9]{1,2})?$", rate):
@@ -111,6 +105,78 @@ def _row(row, client, last, today):
     if period != "NA" and not re.match(r"^(0[1-9]|1[0-2])-[0-9]{4}$", period):
         return "GSTR-2B Return Period"
     return ""
+
+
+def _wrong_date(on, last, today):
+    if not re.match(DATE, on):
+        return "Invoice date format"
+    day, month, year = (int(part) for part in on.split("-"))
+    try:
+        when = date(year, month, day)
+    except ValueError:
+        return "Please enter valid date"
+    if when > today or when < date(2017, 7, 1):
+        return "Invoice date"
+    if (year, month) > (int(last[2:]), int(last[:2])):
+        return "Invoice Date cannot be greater than To Return period"
+    return ""
+
+
+def outward_rows_of(statement):
+    rows = []
+    for one in statement["stmt01A"]:
+        for r in one.get("ohsn", ()):
+            taxes = [str(r[name]) if r[name] else "" for name in ("iamt", "camt", "samt", "cess")]
+            rows.append([
+                one["sno"], one["ostype"], one["odtype"], one["oinum"], one["oidt"], r["hnum"],
+                str(r["txVal"]), str(r["txRt"]), *taxes,
+            ])  # fmt: skip
+    return rows
+
+
+def _outward_row(row, last, today):
+    _, supply, kind, number, on, hsn, value, rate, igst, cgst, sgst, cess = row
+    small = supply.upper() == "B2C-SMALL"
+    if supply not in ("B2B", "B2C-Small", "B2C-Large"):
+        return "Please select Type of Outward Supply"
+    if kind not in ("Invoice/Bill of Entry", "Credit Note", "Debit Note"):
+        return "Please Select Type of Document"
+    if not number or not re.match(INVOICE, number) or number in ("0", "/0"):
+        return "Invoice No"
+    if error := _wrong_date(on, last, today):
+        return error
+    if not hsn.isdigit() or len(hsn) not in (4, 6, 8):
+        return "Invalid HSN/SAC"
+    if not re.match(r"^[0-9]{1,2}(\.[0-9]{1,2})?$", rate):
+        return "Please Enter a tax rate"
+    if not value:
+        return "Invoice Value of outward supplies is mandatory"
+    for amount in (value, igst, cgst, sgst, cess):
+        if amount and (not re.match(AMOUNT, amount) or amount.endswith(".")):
+            return "Amount"
+    if not small and ((igst and (cgst or sgst)) or (not igst and not (cgst and sgst))):
+        return "Please enter either Integrated tax or (Central and State) tax value"
+    if float(igst or 0) > float(value):
+        return "Integrated tax cannot be greater than the value"
+    if round(float(cgst or 0) + float(sgst or 0), 2) > float(value):
+        return "Central and State tax cannot be greater than the value"
+    return ""
+
+
+def _across_outward(rows):
+    found, same, notes, seen = [], {}, {}, set()
+    for row in rows:
+        _, supply, kind, number, on, hsn, _, rate, *_ = row
+        year = int(on[6:]) - (int(on[3:5]) < 4)
+        document = (kind, number, year)
+        if same.setdefault(document, (on, supply)) != (on, supply):
+            found.append("Should be same across all line items of the document")
+        if kind != "Invoice/Bill of Entry" and notes.setdefault((number, year), kind) != kind:
+            found.append("Outward Invoice with Duplicate Entry")
+        if (key := (*document, hsn, rate)) in seen:
+            found.append("Outward Invoice with Duplicate Entry")
+        seen.add(key)
+    return found
 
 
 def _across(rows):
@@ -160,9 +226,17 @@ def written_by_utility(statement):
             f',"camt":{r[13] or 0},"samt":{r[14] or 0},"cess":{r[15] or 0},"ttaxpd":{r[16]}'
             f',"catgry":"{r[10]}","itcavl":"{r[17]}","itcelg":"{r[18]}","itcamt":{r[19]}}}'
         )
+    outward = {}
+    for r in outward_rows_of(s):
+        key = (r[2].upper(), r[3].upper(), r[4])
+        start = f'"ostype":"{r[1]}","odtype":"{r[2]}","oinum":"{r[3]}","oidt":"{r[4]}","ohsn":['
+        outward.setdefault(key, (start, []))[1].append(
+            f'{{"hnum":"{r[5]}","txRt":{r[7]},"txVal":{r[6]},"iamt":{r[8] or 0}'
+            f',"samt":{r[10] or 0},"camt":{r[9] or 0},"cess":{r[11] or 0}}}'
+        )
     text += ",".join(
         f'{{"sno":"{number}",{start}{",".join(rows)}]}}'
-        for number, (start, rows) in enumerate(invoices.values(), start=1)
+        for number, (start, rows) in enumerate([*invoices.values(), *outward.values()], start=1)
     )
     return text + "]}"
 

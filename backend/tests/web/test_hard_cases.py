@@ -87,7 +87,7 @@ class Hard:
 
     def export(self):
         """The summary, and the rows of the JSON. The utility must accept every one."""
-        summary = self.browser.ask("GET", f"{self.claim}/export/summary")
+        summary = self.browser.ask("GET", f"{self.claim}/export/summary")["inward"]
         version = self.browser.ask("GET", f"{self.client}/claims")[0]["version"]
         wanted = {"seen": version, "reversals": dict.fromkeys(FIELDS, "0")}
         job = self.browser.job(self.claim, "POST", "/export/files", json=wanted)

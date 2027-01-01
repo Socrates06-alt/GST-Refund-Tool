@@ -1,8 +1,8 @@
 """What the client reads before the JSON is made. Nothing in it can be changed here."""
 
 from collections import Counter
-from collections.abc import Collection, Iterable, Sequence
-from dataclasses import dataclass, fields
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
@@ -11,8 +11,27 @@ from sqlalchemy.orm import Session
 from app.core.dates import financial_year
 from app.core.document_type import DocumentType
 from app.core.file_kind import FileKind
-from app.core.money import ZERO, add_up, write_rate
+from app.core.money import ZERO, add_up
 from app.core.text import clean_text
+from app.export.summary import (
+    About,
+    ChangedRate,
+    ChangedValue,
+    CloseMatch,
+    CountedAsBlank,
+    LeftOut,
+    OnlyInRegister,
+    Part,
+    Repeat,
+    Totals,
+    blank_cells,
+    parts,
+    register_entry,
+    sign,
+    total_of,
+    totals_of,
+    write_rates,
+)
 from app.inward.eligibility import smaller_reduction
 from app.inward.from_2b import TwoBInvoice, fill_details, is_covered
 from app.inward.matching import MatchKind, dates_not_covered
@@ -21,7 +40,7 @@ from app.inward.review.sheet import SheetInvoice
 from app.inward.review.store import TABLES
 from app.inward.totals import Totals as Compared
 from app.readers.gstr_2b import B2B
-from app.readers.register import Entry, group_items
+from app.readers.register import group_items
 from app.readers.register_lines import how_many_times
 from app.review.cells import write_cell
 from app.review.store import load_sheet
@@ -30,77 +49,6 @@ from app.setup.uploaded_rows import list_documents, list_register_items
 from app.storage.tables import Claim, ClaimFile
 
 ORIGINAL_SHEET = {"B2BA": "B2B", "B2B-CDNRA": "B2B-CDNR"}  # which sheet each one amends
-
-
-@dataclass(frozen=True)
-class Totals:
-    """Invoices and debit notes added, and credit notes subtracted."""
-
-    value: Decimal = ZERO
-    igst: Decimal = ZERO
-    cgst: Decimal = ZERO
-    sgst: Decimal = ZERO
-    cess: Decimal = ZERO
-    total_tax: Decimal = ZERO
-
-    def plus(self, other: "Totals", times: int = 1) -> "Totals":
-        names = (field.name for field in fields(self))
-        return Totals(*(getattr(self, name) + times * getattr(other, name) for name in names))
-
-
-@dataclass(frozen=True)
-class About:
-    """Which invoice a line of the summary is about."""
-
-    name: str
-    gstin: str
-    type: str
-    number: str
-    date: date | None
-
-
-@dataclass(frozen=True)
-class LeftOut:
-    about: About
-    value: Decimal
-    tax: Decimal
-
-
-@dataclass(frozen=True)
-class ChangedRate:
-    about: About
-    old: str  # such as "12%, 18%"
-    new: str
-
-
-@dataclass(frozen=True)
-class CloseMatch:
-    about: About
-    register_number: str
-
-
-@dataclass(frozen=True)
-class Repeat:
-    about: About
-    times: int  # it's in the register
-
-
-@dataclass(frozen=True)
-class ChangedValue:
-    about: About
-    column: str
-    old: str  # in 2B
-    new: str  # in 1A
-
-
-@dataclass(frozen=True)
-class OnlyInRegister:
-    party: str
-    gstin: str
-    number: str
-    date: date | None
-    value: Decimal
-    tax: Decimal
 
 
 @dataclass(frozen=True)
@@ -127,23 +75,6 @@ class SmallerReduction:
     about: About
     full_tax: Decimal
     used: Decimal
-
-
-@dataclass(frozen=True)
-class CountedAsBlank:
-    file: str
-    sheet: str
-    row: int
-    column: str
-    text: str
-
-
-@dataclass(frozen=True)
-class Part:
-    """Some of the documents in 1A, added up without a minus sign."""
-
-    documents: int
-    totals: Totals
 
 
 @dataclass(frozen=True)
@@ -177,13 +108,14 @@ def summarise(session: Session, claim: Claim) -> InwardSummary:
     """For a claim without errors, as every invoice must be known to 2B."""
     sheet = list(load_sheet(session, TABLES, claim).values())
     files = list_files(session, claim)
+    two_bs = [file for file in files if file.kind is FileKind.TWO_B]
     documents = list_documents(session, claim)
     items = list_register_items(session, claim, FileKind.REGISTER)
     used = [invoice for invoice in sheet if not invoice.left_out]
 
-    in_2b = _total(_totals_2b(invoice) for invoice in sheet)
-    left_out = _total(_totals_2b(invoice) for invoice in sheet if invoice.left_out)
-    in_1a = _total(_totals_1a(invoice) for invoice in used)
+    in_2b = total_of(_totals_2b(invoice) for invoice in sheet)
+    left_out = total_of(_totals_2b(invoice) for invoice in sheet if invoice.left_out)
+    in_1a = total_of(_totals_1a(invoice) for invoice in used)
     changed = in_1a.plus(in_2b, -1).plus(left_out)
     values_changed = [change for invoice in used for change in _changes(invoice)]
     if changed != Totals() and not values_changed:
@@ -195,16 +127,19 @@ def summarise(session: Session, claim: Claim) -> InwardSummary:
         if file.kind is FileKind.REGISTER
     ]
     covered = [TwoBInvoice.of(*pair) for pair in documents if is_covered(pair[0])]
+    added, credit_notes = parts((invoice.document_type, invoice.rows) for invoice in used)
     return InwardSummary(
         invoices=len(used),
         rows=sum(len(invoice.rows) for invoice in used),
-        added=_part(invoice for invoice in used if _sign(invoice) == 1),
-        credit_notes=_part(invoice for invoice in used if _sign(invoice) == -1),
+        added=added,
+        credit_notes=credit_notes,
         in_2b=in_2b,
         left_out_total=left_out,
         changed_total=changed,
         in_1a=in_1a,
-        eligible_itc=add_up(*(_sign(i) * r.eligible_itc for i in used for r in i.rows)),
+        eligible_itc=add_up(
+            *(sign(i.document_type) * r.eligible_itc for i in used for r in i.rows)
+        ),
         left_out=[_left_out(invoice) for invoice in sheet if invoice.left_out],
         rates_changed=[_changed_rate(invoice) for invoice in used if invoice.old_rates],
         close_matches=[
@@ -221,10 +156,10 @@ def summarise(session: Session, claim: Claim) -> InwardSummary:
         only_in_register=_only_in_register(sheet, items),
         has_register=bool(registers),
         dates_not_covered=dates_not_covered(covered, registers) if registers else [],
-        other_rows=_other_rows(files, documents),
-        amended=_amended(files, used),
+        other_rows=_other_rows(two_bs, documents),
+        amended=_amended(two_bs, used),
         smaller_reductions=_smaller_reductions(used),
-        counted_as_blank=[CountedAsBlank(f.name, **cell) for f in files for cell in f.unread],
+        counted_as_blank=blank_cells(files, FileKind.TWO_B, FileKind.REGISTER),
     )
 
 
@@ -235,22 +170,6 @@ def _about(invoice: SheetInvoice) -> About:
 # --- Totals -------------------------------------------------------------------------------
 
 
-def _total(each: Iterable[Totals]) -> Totals:
-    result = Totals()
-    for one in each:
-        result = result.plus(one)
-    return result
-
-
-def _part(invoices: Iterable[SheetInvoice]) -> Part:
-    invoices = list(invoices)
-    return Part(len(invoices), _total(_amounts_1a(invoice) for invoice in invoices))
-
-
-def _sign(invoice: SheetInvoice) -> int:
-    return -1 if invoice.document_type == DocumentType.CREDIT_NOTE else 1
-
-
 def _totals_2b(invoice: SheetInvoice) -> Totals:
     two_b = invoice.two_b
     cess = two_b.cess or ZERO
@@ -258,13 +177,8 @@ def _totals_2b(invoice: SheetInvoice) -> Totals:
     return Totals().plus(amounts, -1 if two_b.type is DocumentType.CREDIT_NOTE else 1)
 
 
-def _amounts_1a(invoice: SheetInvoice) -> Totals:
-    names = [field.name for field in fields(Totals)]
-    return Totals(*(add_up(*(getattr(r, name) for r in invoice.rows)) for name in names))
-
-
 def _totals_1a(invoice: SheetInvoice) -> Totals:
-    return Totals().plus(_amounts_1a(invoice), _sign(invoice))
+    return Totals().plus(totals_of(invoice.rows), sign(invoice.document_type))
 
 
 # --- What changed -------------------------------------------------------------------------
@@ -277,11 +191,9 @@ def _left_out(invoice: SheetInvoice) -> LeftOut:
 
 
 def _changed_rate(invoice: SheetInvoice) -> ChangedRate:
-    old = [f"{write_rate(Decimal(rate))}%" if rate else "No rate" for rate in invoice.old_rates]
+    old = [Decimal(rate) if rate else None for rate in invoice.old_rates]
     new = sorted({row.rate for row in invoice.rows})
-    return ChangedRate(
-        _about(invoice), ", ".join(old), ", ".join(f"{write_rate(rate)}%" for rate in new)
-    )
+    return ChangedRate(_about(invoice), write_rates(old), write_rates(new))
 
 
 def _changes(invoice: SheetInvoice) -> list[ChangedValue]:
@@ -329,7 +241,7 @@ def _only_in_register(sheet: Sequence[SheetInvoice], items: Sequence) -> list[On
         for document, _ in [invoice.document]
     }
     unused = [e for e in entries if _entry_key(e.gstin, e.number, e.items[0].date) not in used]
-    return [_register_entry(entry) for entry in (*unused, *without_gstin)]
+    return [register_entry(entry) for entry in (*unused, *without_gstin)]
 
 
 def _entry_key(gstin: str, number: str, on: date | None) -> tuple:
@@ -337,12 +249,6 @@ def _entry_key(gstin: str, number: str, on: date | None) -> tuple:
     if not number:
         return gstin, "", on
     return gstin, number, financial_year(on) if on else ""
-
-
-def _register_entry(entry: Entry) -> OnlyInRegister:
-    tax = entry.igst + entry.cgst + entry.sgst
-    first = entry.items[0]
-    return OnlyInRegister(first.party, entry.gstin, entry.number, entry.date, entry.value, tax)
 
 
 def _other_rows(files: Sequence[ClaimFile], documents: Collection[tuple]) -> list[OtherRows]:

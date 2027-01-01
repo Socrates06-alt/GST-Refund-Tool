@@ -11,6 +11,7 @@ from app.inward.review.change import Work
 from app.inward.review.columns import COLUMNS, DETAILS
 from app.inward.review.sheet import SheetRow
 from app.inward.review.side import INWARD
+from app.outward.claim import fill_claim as fill_outward
 from app.review.change import undo
 from app.review.listing import list_rows
 from app.setup.blocked_credit import list_answers
@@ -44,6 +45,7 @@ class Review:
         add_outward(session, store, client, self.claim.id, month)
         set_ticks(session, client, self.claim.id, final_2b=True, register=True)
         fill_claim(session, client, self.claim.id)
+        fill_outward(session, client, self.claim.id)
 
     def upload(self, invoices):
         notes = SAMPLE.notes if self.period[0] == "March" else ()

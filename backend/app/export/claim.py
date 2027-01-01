@@ -1,5 +1,6 @@
 """Exporting a claim: the last check, the summary, and the JSON files."""
 
+from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import select
@@ -8,13 +9,17 @@ from sqlalchemy.orm import Session
 from app.core.dates import today_in_india
 from app.core.finding import Finding, Refused, refuse_if
 from app.core.progress import Tell, tell_no_one
-from app.export.inward_json import as_entry, check_against_sheet
-from app.export.inward_summary import InwardSummary, summarise
-from app.export.json_file import Heading, make_statements
+from app.export.inward_json import INWARD_JSON, as_entry
+from app.export.inward_summary import InwardSummary
+from app.export.inward_summary import summarise as summarise_inward
+from app.export.json_file import Heading, check_against_sheet, make_statements
+from app.export.outward_json import OUTWARD_JSON
+from app.export.outward_json import as_entry as as_outward_entry
+from app.export.outward_summary import OutwardSummary
+from app.export.outward_summary import summarise as summarise_outward
 from app.export.reversals import Reversals
-from app.inward.review.recheck import recheck
 from app.inward.review.side import INWARD
-from app.inward.review.store import TABLES
+from app.outward.review.side import OUTWARD
 from app.review.listing import Filter, count_rows
 from app.review.store import load_sheet
 from app.setup.claims import NotAllowed, get_draft, mark_exported, one_at_a_time
@@ -24,9 +29,29 @@ from app.storage.records import NotFound, get_own
 from app.storage.tables import Claim, ClaimStatus, Client, ExportedFile
 
 
+@dataclass(frozen=True)
+class Summary:
+    inward: InwardSummary
+    outward: OutwardSummary
+
+
+@dataclass(frozen=True)
+class _Words:
+    """What to say if a side has nothing to export."""
+
+    left_out: str
+    empty: str
+
+
+_SIDES = (
+    (INWARD, _Words("Every inward invoice was left out", "The 2B has no invoices")),
+    (OUTWARD, _Words("Every outward invoice was left out", "GSTR-1 has no invoices")),
+)
+
+
 def show_summary(
     session: Session, client: Client, claim_id: int, *, today: date | None = None
-) -> InwardSummary:
+) -> Summary:
     """A draft is checked first. One already exported is shown as it was."""
     claim = get_own(session, Claim, client.id, claim_id)
     if claim.is_earlier:
@@ -34,7 +59,11 @@ def show_summary(
     if claim.status is ClaimStatus.DRAFT:
         claim = get_draft(session, client, claim_id)
         _check_once_more(session, client, claim, today or today_in_india())
-    return summarise(session, claim)
+    return _summarise(session, claim)
+
+
+def _summarise(session: Session, claim: Claim) -> Summary:
+    return Summary(summarise_inward(session, claim), summarise_outward(session, claim))
 
 
 def create_files(
@@ -53,14 +82,17 @@ def create_files(
     claim = get_draft(session, client, claim_id)
     tell("Checking every row", 1, 3)
     _check_once_more(session, client, claim, today or today_in_india())
-    summarise(session, claim)  # stops here if a difference from 2B can't be explained
+    _summarise(session, claim)  # stops here if a difference can't be explained
 
     tell("Writing the JSON", 2, 3)
-    sheet = [i for i in load_sheet(session, TABLES, claim).values() if not i.left_out]
+    inward, outward = (load_sheet(session, side.tables, claim).values() for side, _ in _SIDES)
+    inward = [invoice for invoice in inward if not invoice.left_out]
+    outward = [invoice for invoice in outward if invoice.used_rows]
     heading = Heading(client.gstin, claim.first, claim.last, reversals)
-    statements = make_statements(heading, map(as_entry, sheet))
+    statements = make_statements(heading, [*map(as_entry, inward), *map(as_outward_entry, outward)])
     tell("Comparing it with the sheet", 3, 3)
-    check_against_sheet(statements, sheet)
+    check_against_sheet(statements, INWARD_JSON, [(i.document_type, i.rows) for i in inward])
+    check_against_sheet(statements, OUTWARD_JSON, [(i.document_type, i.used_rows) for i in outward])
 
     for old in list_exported(session, claim):
         store.remove(session, old.stored_as)
@@ -105,14 +137,20 @@ def _check_once_more(session: Session, client: Client, claim: Claim, today: date
         raise NotAllowed
     refuse_if(check_claim_files(session, client, claim, today=today).findings)
 
-    recheck(session, client, claim, today=today)
-    counts = count_rows(session, INWARD, claim)
-    if wrong := counts[Filter.ERRORS]:
+    counts = []
+    for side, _ in _SIDES:
+        side.recheck(session, client, claim, None, today=today)
+        counts.append(count_rows(session, side, claim))
+    if wrong := sum(each[Filter.ERRORS] for each in counts):
         rows = "1 row" if wrong == 1 else f"{wrong} rows"
         raise Refused(Finding("Errors still open", f"Correct {rows} in Review"))
-    if not counts[Filter.READY]:
-        line = "Every invoice was left out" if counts[Filter.ALL] else "The 2B has no invoices"
-        raise Refused(Finding("Nothing to export", line))
+    refuse_if(
+        [
+            Finding("Nothing to export", words.left_out if each[Filter.ALL] else words.empty)
+            for (_, words), each in zip(_SIDES, counts, strict=True)
+            if not each[Filter.READY]
+        ]
+    )
 
 
 def _name(heading: Heading, place: int, of: int) -> str:
