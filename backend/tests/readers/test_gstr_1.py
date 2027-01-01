@@ -192,19 +192,3 @@ def test_a_line_with_no_rate():
     made = Sale(BIRCH, "SF/1", "06-03-2025", (Line("A", "6402", 100, 0),))
     [document] = read(made).documents
     assert (document.lines[0].rate, document.lines[0].value) == (0, 100)
-
-
-def test_the_hsn_summary():
-    lines = [("640299", 12, 1000), ("640299", 18, 50.5), ("4202", 18, -20), ("0401", 0, 900)]
-    made = samples.gstr_1(hsn=samples.hsn_summary(lines))
-    # What's only at 0% isn't in 1A
-    assert read_gstr_1(samples.to_json(made)).by_hsn == {
-        "640299": Decimal("1050.5"),
-        "4202": Decimal(-20),
-    }
-
-
-def test_the_hsn_summary_with_b2b_and_b2c_apart():
-    b2b, b2c = (samples.hsn_summary([("640299", 12, value)])["data"] for value in (1000, 200))
-    made = samples.gstr_1(hsn={"flag": "N", "hsn_b2b": b2b, "hsn_b2c": b2c})
-    assert read_gstr_1(samples.to_json(made)).by_hsn == {"640299": Decimal(1200)}

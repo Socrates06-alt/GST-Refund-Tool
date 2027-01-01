@@ -17,7 +17,7 @@ const KIND_DOTS = { Error: "red", Ready: "green", Note: "grey", "Left out": "gre
 const EVERY = { All: "All statuses", Errors: "All errors", Ready: "All ready" };
 const cellId = (row, column) => `${column}-${row}`;
 
-/** `side` is the sheet that's open. `only` is what Export sent the client to: "errors", or an HSN. */
+/** `side` is the sheet that's open. `only` is what Export sent the client to: "errors", or nothing. */
 export const Review = ({ client, claim, side = "inward", only }) => html`
   <${Opened} client=${client} claim=${claim} step="Review">${(about) => html`<${Checked} client=${client} open=${side} only=${only} ...${about} />`}<//>`;
 
@@ -36,10 +36,7 @@ function Checked({ path, ...more }) {
 
 /** Both sheets are kept, so each is as it was left, and the errors of both are known. */
 function Sides({ path, open, only, columns, ...more }) {
-  const first = (side) => {
-    if (!only || side !== open) return {};
-    return only === "errors" ? { only: "Errors" } : { search: only };
-  };
+  const first = (side) => (only === "errors" && side === open ? "Errors" : "All");
   const sheets = { inward: useSheet(`${path}/inward`, first("inward")), outward: useSheet(`${path}/outward`, first("outward")) };
   const [problem, setProblem] = useState(null);
   useEffect(() => { Promise.all(Object.values(sheets).map((sheet) => sheet.reload())).catch(setProblem); }, []);

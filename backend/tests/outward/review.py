@@ -18,8 +18,7 @@ NEW_ITEM = {"document_type": "Invoice/Bill of Entry", "hsn": "4819", "rate": "12
 
 
 class Review:
-    def __init__(self, session, store, client, sales, lines=None, totals=(), month=samples.MARCH,
-                 hsns=()):  # fmt: skip
+    def __init__(self, session, store, client, sales, lines=None, totals=(), month=samples.MARCH):
         """Lines are the sales in the register, if it doesn't have the same as GSTR-1."""
         self.session, self.store, self.client, self.month = session, store, client, month
         self.claim = start_claim(session, client)
@@ -27,7 +26,7 @@ class Review:
         bought = workbooks.march().invoices if month == samples.MARCH else ()
         two_b = workbooks.gstr_2b(bought, period=(name, "2024-25"))
         self.add("2b.xlsx", workbooks.to_bytes(two_b))
-        self.add_gstr_1(sales, totals, hsns)
+        self.add_gstr_1(sales, totals)
         lines = sales if lines is None else lines
         if lines:
             self.add("sales.xlsx", workbooks.to_bytes(samples.sales_register(lines)))
@@ -37,10 +36,8 @@ class Review:
     def add(self, name, content, **more):
         return add_file(self.session, self.store, self.client, self.claim.id, name, content, **more)
 
-    def add_gstr_1(self, sales, totals=(), hsns=()):
-        """The HSNs are the lines of its HSN summary."""
-        summary = samples.hsn_summary(hsns)
-        made = samples.gstr_1(sales, totals, month=self.month.as_claim, hsn=summary)
+    def add_gstr_1(self, sales, totals=()):
+        made = samples.gstr_1(sales, totals, month=self.month.as_claim)
         self.add("R1.json", samples.to_json(made))
 
     def replace_gstr_1(self, sales, totals=()):

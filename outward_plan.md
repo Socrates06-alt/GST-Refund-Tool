@@ -159,7 +159,7 @@ You see the result after each stage, before the next one starts.
 - Each invoice has one line for each tax rate, with its value and taxes.
 - CGST, SGST or cess can be there as 0, or not be there at all.
 - Notes are in a table of their own, with the letter C or D, and without the number of their invoice.
-- There's an HSN summary, but only as totals. It can't say which invoice has which HSN, so it doesn't fill anything. It's only compared with 1A, in the [HSN check](tool_order.md#hsn-check).
+- There's an HSN summary, but only as totals. It can't say which invoice has which HSN, so it isn't used.
 
 **Names in the file**
 

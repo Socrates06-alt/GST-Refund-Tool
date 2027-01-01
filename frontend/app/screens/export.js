@@ -6,7 +6,7 @@ import { places } from "../places.js";
 import { count, isZero, writeAmount } from "../write.js";
 import { Opened, pathOf } from "./claim.js";
 import { ofInward, ofOutward } from "./good-to-know.js";
-import { compared, Differences, Hsns, Months } from "./with-3b.js";
+import { compared, Differences, Months } from "./with-3b.js";
 
 // Each side of 1A: the portal's file it must equal, and where the summary has that file's totals
 const SIDES = {
@@ -83,7 +83,6 @@ function Summary({ client, path, about, claim, files: before, summary, problem }
               ? html`<${Fold} key=${key} name=${side.name} tip="totals" result=${html`<span class="agrees"><${Icon} name="tick" />Equals ${side.file}</span>`}><${Totals} side=${side} summary=${summary[key]} /><//>`
               : html`<a key=${key} class="to-correct" data-tip="to-correct" href=${places.toCorrect(client, claim.id, key)}><strong>${side.name}</strong><span class="differs">Correct ${count(summary.to_correct[key], "row")}<${Icon} name="next" size="14" /></span></a>`))}
             ${months.length > 0 && html`<${Fold} name="3B check" tip="with-3b" result=${html`<${Differences} months=${months} />`}><div class="check-3b"><${Months} months=${months} with1a alone /></div><//>`}
-            ${summary.hsns.length > 0 && html`<${Fold} name="HSN check" tip="hsn-check" result=${html`<${Differences} lines=${summary.hsns} />`}><div class="check-3b hsns"><${Hsns} lines=${summary.hsns} linkTo=${done ? null : (hsn) => (hsn ? places.withHsn(client, claim.id, hsn) : places.toCorrect(client, claim.id, "outward"))} /></div><//>`}
             ${noticed.length > 0 && html`<${Fold} name="Good to know" tip="good-to-know" result=${noticed.reduce((sum, { lists }) => sum + lists.length, 0)}><${GoodToKnow} found=${noticed} /><//>`}
             ${!done && html`<${Reversals} from3b=${from3b} typed=${typed} refused=${refused} onType=${type} disabled=${Boolean(step)} />`}
           </section>`}

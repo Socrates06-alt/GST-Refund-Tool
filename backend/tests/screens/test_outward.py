@@ -330,25 +330,3 @@ def test_the_3b_check(outward):
     screen.title("March 2025")
     screen.step("Export").click()
     expect(screen.button("Download again")).to_be_visible()
-
-
-def test_the_hsn_check(screen):
-    hsns = [("640299", 12, 3500), ("3506", 18, 500), ("4203", 12, 1000)]
-    made = sales.gstr_1(BILLS, SMALL, hsn=sales.hsn_summary(hsns))
-    files = FILES | {"r1.json": sales.to_json(made)}
-    two_b = workbooks.to_bytes(workbooks.gstr_2b(NO_INWARD))
-    screen.to_outward(two_b=two_b, register=None, outward=files)
-    screen.type("SF/3", "HSN/SAC", "4203")
-    screen.type("CN/1", "HSN/SAC", "4203")  # wrong: it's for sandals
-    screen.link("Export").click()
-    screen.title("Export March 2025")
-    check = screen.fold("HSN check")
-    expect(check).to_contain_text("differences")
-    screen.unfold("HSN check")
-    row = check.get_by_role("row")
-    expect(row.nth(1)).to_contain_text("HSN missing")
-    expect(row.filter(has_text="4203")).to_contain_text("1,000.00 less in 1A")
-    screen.page.screenshot()
-    screen.link("4203").click()
-    screen.title("Review March 2025")
-    expect(screen.page.locator(".sheet tbody tr")).to_have_count(2)  # only its rows

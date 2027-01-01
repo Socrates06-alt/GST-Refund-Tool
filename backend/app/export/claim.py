@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 from app.core.dates import today_in_india
 from app.core.finding import Finding, Refused, refuse_if
 from app.core.progress import Tell, tell_no_one
-from app.export.hsn_check import HsnLine, check_hsns
 from app.export.inward_json import INWARD_JSON, as_entry
 from app.export.inward_summary import InwardSummary
 from app.export.inward_summary import summarise as summarise_inward
@@ -47,7 +46,6 @@ class Summary:
     inward: InwardSummary | None
     outward: OutwardSummary | None
     with_3b: list[MonthCheck]
-    hsns: list[HsnLine]  # 1A beside GSTR-1's HSN summary. None if it has no summary
     reversals: dict[str, str] | None  # by field. None if a month has no 3B
 
 
@@ -82,7 +80,6 @@ def show_summary(
         None if wrong.inward else summarise_inward(session, claim),
         None if wrong.outward else summarise_outward(session, claim),
         compare_1a(session, claim, files, is_finished=wrong == ToCorrect()),
-        check_hsns(session, claim, files),
         reversals_of(claim, files),
     )
 

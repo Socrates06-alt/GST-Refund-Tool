@@ -48,8 +48,7 @@ _OTHERS = {
     "ata": "Amended advances",
     "txpda": "Amended advances adjusted",
 }
-HSN_SUMMARY = "hsn"
-_NOT_SALES = {HSN_SUMMARY, "hsna", "doc_issue"}  # summaries of what's in the other tables
+_NOT_SALES = {"hsn", "hsna", "doc_issue"}  # summaries of what's in the other tables
 _VALUES = ("txval", "ad_amt", "expt_amt", "nil_amt", "ngsup_amt")
 _COLUMNS = {
     "value": ("txval", "Taxable Value"),
@@ -119,7 +118,6 @@ class Gstr1:
     others: list[OtherTable] = field(default_factory=list)
     amendments: list[Amendment] = field(default_factory=list)
     unread: list[UnreadCell] = field(default_factory=list)
-    by_hsn: dict[str, Decimal] = field(default_factory=dict)  # its HSN summary's taxable values
 
 
 def is_gstr_1_file(content: bytes) -> bool:
@@ -213,10 +211,6 @@ class _Reader:
             self.result.small.append(
                 SmallTotal(*self._line(B2CS, row, line), row=row, place=clean_text(line.get("pos")))
             )
-        for line in _hsn_lines(made.get(HSN_SUMMARY)):
-            hsn = clean_text(line["hsn_sc"])
-            value = _amount(line.get("txval")) or ZERO
-            self.result.by_hsn[hsn] = self.result.by_hsn.get(hsn, ZERO) + value
         for name, table in made.items():
             if name not in (*NAMES, *_NOT_SALES) and isinstance(table, dict | list):
                 self._count(name, table)
@@ -287,17 +281,6 @@ class _Reader:
                 on = _date_or_none(one.get("oidt") or one.get("ont_dt"))
                 gstin = clean_gstin(group.get("ctin"))
                 self.result.amendments.append(Amendment(name, gstin, number, on))
-
-
-def _hsn_lines(table: object) -> Iterator[dict]:
-    """Those with tax, as 1A has no place for the rest. Newer files have B2B and B2C apart."""
-    if not isinstance(table, dict):
-        return
-    for lines in table.values():
-        for line in _list(lines):
-            rate, *taxes = (_amount(line.get(name)) for name in ("rt", "iamt", "camt", "samt"))
-            if clean_text(line.get("hsn_sc")) and (rate or (rate is None and any(taxes))):
-                yield line
 
 
 def _why_not_used(table: str, made: Mapping) -> str:

@@ -36,8 +36,7 @@ class ClaimFile(Base):
     amendments: Mapped[list] = mapped_column(default=list)
     other_sheets: Mapped[dict] = mapped_column(default=dict)  # of a 2B
     other_tables: Mapped[list] = mapped_column(default=list, server_default="[]")  # of a GSTR-1
-    # Of a 3B, by row. Of a GSTR-1, the values in its HSN summary, by HSN
-    figures: Mapped[dict] = mapped_column(default=dict, server_default="{}")
+    figures: Mapped[dict] = mapped_column(default=dict, server_default="{}")  # of a 3B, by row
 
     # Only for a register
     fingerprint: Mapped[str | None]
