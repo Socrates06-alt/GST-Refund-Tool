@@ -112,7 +112,7 @@ The tool has its own fixed headings, the same for both registers. Any register's
 | 6 | Stock Group | To spot fixed assets | To suggest a missing HSN | Optional | Stock Group | Stock Group |
 | 7 | HSN | HSN in 1A | HSN in 1A | Yes | HSN Code | HSN Code |
 | 8 | Taxable Value | To match and split the invoice | To match and split the invoice | Yes | Amount | Amount |
-| 9 | IGST | Each item's tax | To check with GSTR-1, and find the rate | Yes | IGST Amt | IGST Amt |
+| 9 | IGST | Each item's tax | To check with GSTR-1, and find the rate | Optional | IGST Amt | IGST Amt |
 | 10 | CGST | Same | Same | Yes | CGST Amt | CGST Amt |
 | 11 | SGST | Same | Same | Yes | SGST Amt | SGST Amt |
 | 12 | IGST % | Rate. If it isn't there, tax ÷ value | Same | Optional | IGST % | IGST % |
@@ -137,9 +137,10 @@ The tool has its own fixed headings, the same for both registers. Any register's
 4. One column can't be used for two headings. Columns that aren't needed are ignored.
 5. For an optional heading, the client can pick **Not in my file**.
 6. Without **Stock Group**, fixed assets can't be spotted in the purchase register, so the tool warns the client to check for them. For the sales register, there are only fewer HSN suggestions.
-7. In the purchase register, Invoice No. must be the supplier's number, not the client's own voucher number.
-8. The purchase and sales registers are saved separately.
-9. If a saved heading changes later, the list opens again with the others filled.
+7. Without **IGST**, such as when every bill is within the state, it's taken as 0. If 2B or GSTR-1 does have IGST on a bill, its tax is used where the bill has one rate. With several rates, the client corrects it in the review. CGST and SGST are still needed.
+8. In the purchase register, Invoice No. must be the supplier's number, not the client's own voucher number.
+9. The purchase and sales registers are saved separately.
+10. If a saved heading changes later, the list opens again with the others filled.
 
 ### Checks after confirming
 
@@ -156,7 +157,6 @@ The file stops only if most of a column is wrong. A few bad cells become errors 
 
 - An account and a key for the model, and a check of its own price and privacy pages.
 - Sample registers from other clients, with only the heading row and a few made-up rows.
-- **To be decided:** a register without a tax column, such as no IGST when every bill is within the state.
 
 ## 4. Parked
 
