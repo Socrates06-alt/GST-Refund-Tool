@@ -104,6 +104,8 @@ Every request but signing in needs an account (`app/setup/accounts.py`). Run thi
 python -m app.setup.accounts add name@example.com
 ```
 
+Or, where no command can be run, such as on a free host, set `ACCOUNT_EMAIL` and `ACCOUNT_PASSWORD`. The account is made when the web app starts. While they're set, that's its password, so delete `ACCOUNT_PASSWORD` once signed in.
+
 If something breaks, the client sees a number, and the details are in the `failures` table under it.
 
 Back up everything:

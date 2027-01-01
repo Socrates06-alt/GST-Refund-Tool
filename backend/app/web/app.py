@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy import Engine
 
 from app import config
+from app.setup.accounts import add_from_settings
 from app.storage.database import open_database
 from app.storage.file_store import FileStore
 from app.web.answers import Errors, answer_errors
@@ -50,4 +51,5 @@ def _behind_sign_in() -> APIRouter:
 
 def from_settings(adds_accounts: bool = False) -> FastAPI:
     engine, store = open_database(config.database_url()), FileStore(config.files_folder())
+    add_from_settings(engine)
     return make_app(engine, store, adds_accounts)

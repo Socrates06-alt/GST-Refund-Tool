@@ -114,3 +114,26 @@ def test_on_the_server(saved, database_url, monkeypatch):
     accounts.main("remove", EMAIL)
     with pytest.raises(SystemExit, match="No account has this email"):
         accounts.main("password", EMAIL)
+
+
+def test_an_account_from_the_settings(saved, monkeypatch, caplog):
+    def start_with(password: str) -> None:
+        monkeypatch.setenv("ACCOUNT_PASSWORD", password)
+        accounts.add_from_settings(saved)
+
+    accounts.add_from_settings(saved)  # without any, nothing is made
+    monkeypatch.setenv("ACCOUNT_EMAIL", f" {EMAIL.title()}")
+    start_with("short")
+    with action(saved) as session:
+        assert not accounts.has_account(session)
+    assert "Password too short" in caplog.text
+
+    start_with(PASSWORD)
+    account = accounts.check_sign_in(saved, EMAIL, PASSWORD, "here")
+    with action(saved) as session:
+        secret = accounts.start(session, account)
+    start_with(PASSWORD)  # started again, no one is signed out
+    with action(saved) as session:
+        assert accounts.signed_in(session, secret).id == account
+    start_with("another one")
+    assert accounts.check_sign_in(saved, EMAIL, "another one", "here") == account

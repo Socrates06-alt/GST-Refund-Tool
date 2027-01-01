@@ -20,3 +20,9 @@ def backups_folder() -> Path | None:
     """Where the daily backups go, if they're made. The web app only says when the last one was."""
     folder = os.environ.get("BACKUPS_FOLDER")
     return Path(folder) if folder else None
+
+
+def account() -> tuple[str, str] | None:
+    """An email and a password to make an account with, where no command can be run online."""
+    email, password = os.environ.get("ACCOUNT_EMAIL"), os.environ.get("ACCOUNT_PASSWORD")
+    return (email, password) if email and password else None

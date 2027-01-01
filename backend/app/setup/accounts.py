@@ -11,6 +11,7 @@ Everyone who can sign in sees every client.
 
 import hashlib
 import hmac
+import logging
 import re
 import secrets
 import sys
@@ -111,6 +112,25 @@ def set_password(session: Session, account: Account, password: str) -> None:
     refuse_if(_check_password(password))
     account.password = _hash(password)
     session.execute(delete(SignIn).where(SignIn.account_id == account.id))
+
+
+def add_from_settings(engine: Engine) -> None:
+    """Makes the account the settings give, or gives it that password. So a forgotten password
+    is changed there too. A mistake in them is only logged, as the tool must still start.
+    """
+    given = config.account()
+    if given is None:
+        return
+    email, password = given
+    try:
+        with action(engine) as session:
+            account = _find(session, email)
+            if account is None:
+                add_account(session, email, password)
+            elif not _is_right(password, account.password):
+                set_password(session, account, password)
+    except Refused as refused:
+        logging.getLogger("gst").error("ACCOUNT_EMAIL or ACCOUNT_PASSWORD: %s", refused)
 
 
 def change_password(session: Session, account: Account, old: str, password: str) -> None:
