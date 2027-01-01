@@ -106,15 +106,15 @@ The tool has its own fixed headings, the same for both registers. Any register's
 |---|---|---|---|---|---|---|
 | 1 | Invoice No. | Supplier's invoice number, to match with 2B | Client's own invoice number, to match with GSTR-1 | Yes | Inv/Ref No | Voucher No |
 | 2 | Invoice Date | Date of that invoice | Date of that invoice | Yes | Inv/Ref Date | Voucher Date |
-| 3 | Party Name | Supplier | Buyer | Yes | Party Name | Party Name |
+| 3 | Party Name | Supplier | Buyer | Optional | Party Name | Party Name |
 | 4 | GSTIN | Supplier's | Buyer's. Blank for a B2C sale | Yes | GSTIN | GSTIN |
 | 5 | Item Name | What was bought | What was sold, and to find its HSN in the master | Yes | Stock Item Name | Stock Item Name |
 | 6 | Stock Group | To spot fixed assets | To suggest a missing HSN | Optional | Stock Group | Stock Group |
-| 7 | HSN | HSN in 1A | HSN in 1A | Yes | HSN Code | HSN Code |
+| 7 | HSN | HSN in 1A | HSN in 1A | Optional | HSN Code | HSN Code |
 | 8 | Taxable Value | To match and split the invoice | To match and split the invoice | Yes | Amount | Amount |
-| 9 | IGST | Each item's tax | To check with GSTR-1, and find the rate | Optional | IGST Amt | IGST Amt |
-| 10 | CGST | Same | Same | Yes | CGST Amt | CGST Amt |
-| 11 | SGST | Same | Same | Yes | SGST Amt | SGST Amt |
+| 9 | IGST | Each item's tax | To check with GSTR-1, and find the rate | At least one tax | IGST Amt | IGST Amt |
+| 10 | CGST | Same | Same | At least one tax | CGST Amt | CGST Amt |
+| 11 | SGST | Same | Same | At least one tax | SGST Amt | SGST Amt |
 | 12 | IGST % | Rate. If it isn't there, tax ÷ value | Same | Optional | IGST % | IGST % |
 | 13 | CGST % | Same | Same | Optional | CGST % | CGST % |
 | 14 | SGST % | Same | Same | Optional | SGST % | SGST % |
@@ -135,9 +135,18 @@ The tool has its own fixed headings, the same for both registers. Any register's
 2. Nothing is read into the claim until the client confirms.
 3. If the model isn't sure, that heading is left blank for the client to pick. If the model can't be reached, the same list opens with the unmatched ones blank.
 4. One column can't be used for two headings. Columns that aren't needed are ignored.
-5. For an optional heading, the client can pick **Not in my file**.
-6. Without **Stock Group**, fixed assets can't be spotted in the purchase register, so the tool warns the client to check for them. For the sales register, there are only fewer HSN suggestions.
-7. Without **IGST**, such as when every bill is within the state, it's taken as 0. If 2B or GSTR-1 does have IGST on a bill, its tax is used where the bill has one rate. With several rates, the client corrects it in the review. CGST and SGST are still needed.
+5. **Not in my file** is in the dropdown of every heading except the five always needed: Invoice No., Invoice Date, GSTIN, Item Name and Taxable Value. The client has to pick it. It's never picked for them.
+6. What happens without a column:
+
+   | Not in the file | What the tool does |
+   |---|---|
+   | Party Name | Goes by the GSTIN, which does the matching. The name is mainly to show who it is |
+   | HSN | Fills it from the master if it can, and asks for the rest in the review. When the client picks this, the tool says there may be many to type, and that exporting the register again with HSN is usually quicker |
+   | IGST, or CGST and SGST | Takes it as 0. If 2B or GSTR-1 does have that tax on a bill, its tax is used where the bill has one rate. With several rates, the client corrects it in the review |
+   | Stock Group | In the purchase register, fixed assets can't be spotted, so the tool warns the client to check for them. In the sales register, there are only fewer HSN suggestions |
+   | IGST %, CGST %, SGST % | Works the rate out as tax ÷ value |
+
+7. At least one tax is needed: IGST, or CGST and SGST together. CGST can't be there without SGST, or SGST without CGST.
 8. In the purchase register, Invoice No. must be the supplier's number, not the client's own voucher number.
 9. The purchase and sales registers are saved separately.
 10. If a saved heading changes later, the list opens again with the others filled.
