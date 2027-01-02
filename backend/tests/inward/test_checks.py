@@ -26,6 +26,7 @@ from tests.inward.common import (
     marks,
     master,
     sheet,
+    type_amounts,
 )
 from tests.samples.workbooks import CLIENT
 
@@ -58,6 +59,13 @@ def note(**more):
     return invoice(value=10000, tax=1800, type=CREDIT, **more)
 
 
+def with_amounts(value, half, **more):
+    """One row, with the amounts typed from the bill."""
+    made = sheet(more.pop("two_b", None) or invoice(), **more)
+    type_amounts(made, value, half)
+    return made
+
+
 def split_again():
     """A second row with the same HSN, rate and category, as if joining them had failed."""
     made = sheet(invoice(), *TWO)
@@ -75,7 +83,8 @@ MIXED = (
 GOODS = "Pick Inputs, or Capital Goods if it's a machine or other asset"
 SEVERAL_ROWS = (
     "Correct the amounts from the bill, or add the item that's missing. "
-    "If this item isn't on the bill, click Remove this row"
+    "If this item isn't on the bill, click Remove this row. "
+    "If the rows are the same as the bill, click 2B is wrong, use the bill's"
 )
 
 # Name, line, cell, what causes it, and what just avoids it
@@ -141,7 +150,9 @@ ERRORS = [
      sheet(invoice(cgst=D(4500), sgst=D(4501)))),
     ("Tax doesn't match rate", "Correct the rate, the value or the tax from the bill", "cgst",
      typed_rate(12), typed_rate(18)),
-    ("Cess missing", "Type it on the row of the item that has cess", "cess",
+    ("Cess missing",
+     "Type it on the row of the item that has cess. "
+     "If the bill has no cess, click 2B is wrong, use the bill's", "cess",
      sheet(invoice(cess=500), *TWO), sheet(invoice(cess=500), item())),
     ("Taxable Value invalid", "Type numbers only", "value",
      with_row(value=None, unreadable={"value": "abc"}), None),
@@ -189,7 +200,27 @@ ERRORS = [
      sheet(invoice(), *TWO)),
     ("Doesn't add up to 2B", SEVERAL_ROWS, "value",
      sheet(invoice(value=50200, tax=9036), *TWO), sheet(invoice(value=50001, tax=9000), *TWO)),
-    ("Doesn't add up to 2B", "1A must match 2B. Click Use 2B's amounts, or leave the invoice out",
+    ("Doesn't add up to 2B",
+     "Check the bill. If it has the amounts here, click 2B is wrong, use the bill's. "
+     "If an item is missing, add it. If 2B is right, click Use 2B's amounts",
+     "value", with_amounts(45000, 4050), with_amounts(49999, 4500)),
+    ("More than 2B",
+     "Correct it from the bill. If the bill has more too, click Use 2B's amounts, "
+     "and ask the supplier to correct their GSTR-1",
+     "value", with_amounts(55000, 4950), with_amounts(50001, 4500)),
+    ("More than 2B",
+     "Correct the amounts from the bill. If this item isn't on the bill, click Remove this row. "
+     "If the bill has more too, reduce the rows to 2B's amounts, "
+     "and ask the supplier to correct their GSTR-1",
+     "value", sheet(invoice(value=49800, tax=8964), *TWO),
+     sheet(invoice(value=49999, tax=9000), *TWO)),
+    ("More than 2B", "Click Use 2B's amounts, or leave the invoice out", "value",
+     sheet(invoice(), item(value=70000)), sheet(invoice(), item(value=49999))),
+    ("Less than 2B", "Correct it from the bill, or click Use 2B's amounts", "value",
+     with_amounts(8000, 720, two_b=note()), with_amounts(12000, 1080, two_b=note())),
+    ("Doesn't add up to 2B", 
+     "Check the bill. If 2B is right, click Use 2B's amounts. "
+     "If the bill has the register's amounts, type them in this row",
      "value", sheet(invoice(), item(value=30000)), sheet(invoice(), item(value=50001))),
     ("Duplicate row", "Add this row's amounts to that one, then remove this row", "hsn",
      split_again(), None),
@@ -441,7 +472,7 @@ def test_a_missing_rate_on_a_split_row_comes_before_its_tax():
     made = sheet(invoice(), item())
     made.rows.append(SheetRow(id=2, added=True, hsn="6402", category="Inputs", value=D(5),
                               blocked="No", eligible="Yes", eligible_itc=D(0)))  # fmt: skip
-    assert errors(made, row=1) == ["Rate missing", "Doesn't add up to 2B"]
+    assert errors(made, row=1) == ["Rate missing", "More than 2B"]
 
 
 def test_nothing_blank_is_ever_ready():
@@ -479,6 +510,7 @@ def test_every_name_is_in_the_rule_files():
         "Repeat removed",
         "#B's rate used",
         "Changed from #B",
+        "Bill's amounts used",
         "Amount invalid",
     }
     assert docs_rows().keys() - {"Name", "Note", "---"} == tested

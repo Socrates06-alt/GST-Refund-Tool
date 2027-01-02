@@ -51,6 +51,8 @@ class InwardInvoice(Editable, Base):
     left_out: Mapped[bool] = mapped_column(default=False)
     match_removed: Mapped[bool] = mapped_column(default=False)
     use_2b: Mapped[bool] = mapped_column(default=False)
+    # 1A's and 2B's amounts when the client said 2B is wrong. It's asked again if either changes
+    bill_confirmed: Mapped[list] = mapped_column(default=list)
 
 
 class InwardRow(Editable, Base):

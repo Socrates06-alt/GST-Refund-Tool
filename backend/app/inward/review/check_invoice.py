@@ -5,11 +5,13 @@ from datetime import date
 from decimal import Decimal
 
 from app.core.dates import write_date
+from app.core.document_type import DocumentType
 from app.core.hsn import check_hsn
-from app.core.money import ZERO, add_up, write_amount, write_rate
+from app.core.money import ZERO, add_up, agree, write_amount, write_rate
 from app.core.source import Source
 from app.inward.from_2b import TwoBInvoice, fill_details
 from app.inward.matching import MatchKind
+from app.inward.review.bill import can_use_bill, claims_more, uses_bill
 from app.inward.review.check_details import check_details
 from app.inward.review.check_row import check_row
 from app.inward.review.columns import COLUMNS, DETAILS
@@ -17,10 +19,17 @@ from app.inward.review.context import Context
 from app.inward.review.sheet import SheetInvoice, SheetRow
 from app.inward.totals import Totals
 from app.readers.register_lines import how_many_times
-from app.review.compare import differing, has_wrong_amounts, say_cess, say_difference
+from app.review.compare import (
+    differing,
+    has_wrong_amounts,
+    heads_of,
+    say_cess,
+    say_difference,
+)
 from app.review.marks import Choice, Mark, Option, RowMarks
 from app.review.others import Other, check_alike, check_clashes
 
+NOT_2B = "Doesn't add up to 2B"
 MORE_THAN_ONCE = "Entered more than once?"
 MAY_BE_REPEATED = "the invoice may be entered more than once"
 TWICE = (
@@ -91,13 +100,33 @@ def _totals(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
         return [Mark(MORE_THAN_ONCE, line, "value", why, choices=(Choice.YES_USE_2B,))]
 
     if as_filled and only_row and invoice.totals == Totals.DIFFERENT:
-        # The row has 2B's amounts, but the register has something else
-        why = say_difference(
-            "2B", "The register has", invoice.register_value, invoice.register_tax, two_b.amounts
-        )
-        line = f"1A must match 2B. Click {Choice.USE_2B}, or leave the invoice out"
-        return [Mark("Doesn't add up to 2B", line, "value", why, choices=(Choice.USE_2B,))]
+        return [_register_differs(invoice, two_b)]
     return _difference(invoice, two_b, only_row=only_row)
+
+
+def _register_differs(invoice: SheetInvoice, two_b: TwoBInvoice) -> Mark:
+    """The row has 2B's amounts, but the register has something else."""
+    theirs, register = two_b.amounts, (invoice.register_value, invoice.register_tax)
+    why = say_difference("2B", "The register has", *register, theirs)
+    name = NOT_2B
+    line = (
+        f"Check the bill. If 2B is right, click {Choice.USE_2B}. "
+        "If the bill has the register's amounts, type them in this row"
+    )
+    if claims_more(two_b, register, (theirs.value, theirs.tax)):
+        name, reason = _beyond_2b(two_b)
+        why = f"{why} {reason}"
+        line = f"Click {Choice.USE_2B}, or leave the invoice out"
+    return Mark(name, line, "value", why, choices=(Choice.USE_2B,))
+
+
+def _beyond_2b(two_b: TwoBInvoice) -> tuple[str, str]:
+    """The error if it would claim more than 2B, and why that isn't allowed."""
+    if two_b.type is DocumentType.CREDIT_NOTE:
+        return "Less than 2B", (
+            "A credit note reduces the ITC, so with less than 2B, 1A would claim too much."
+        )
+    return "More than 2B", "The refund is only for what's in 2B, so 1A can't have more."
 
 
 def _times(invoice: SheetInvoice, two_b: TwoBInvoice) -> int:
@@ -122,35 +151,71 @@ def _which_hsn(invoice: SheetInvoice, two_b: TwoBInvoice) -> Mark | None:
 
 
 def _difference(invoice: SheetInvoice, two_b: TwoBInvoice, *, only_row: bool) -> list[Mark]:
-    two_b_cess = two_b.cess or ZERO
-    differ, rows, cess = differing(invoice.rows, two_b.amounts, two_b_cess)
+    """The rows are to equal 2B, unless the client confirms that the bill has less."""
+    if uses_bill(invoice):
+        return []
+    theirs, two_b_cess = two_b.amounts, two_b.cess or ZERO
+    differ, rows, cess = differing(invoice.rows, theirs, two_b_cess)
+    allowed = can_use_bill(invoice)
     found = []
     if two_b_cess and not cess:
+        differ = [name for name in differ if name != "cess"]
         has = write_amount(two_b_cess)
         why = f"2B has {has} of cess on this invoice, but no row here has any."
-        line = "Type it on the row of the item that has cess"
-        found = [Mark("Cess missing", line, "cess", why)]
-    if found and "cess" in differ:
-        differ.remove("cess")
+        line, choices = "Type it on the row of the item that has cess", ()
+        if allowed and not differ:
+            line += f". If the bill has no cess, click {Choice.USE_BILL}"
+            choices = (Choice.USE_BILL,)
+        found = [Mark("Cess missing", line, "cess", why, choices=choices)]
     if not differ:
         return found
     parts = []
     if differ != ["cess"]:
         who = "This row has" if only_row else "The rows of this invoice add up to"
-        parts.append(say_difference("2B", who, rows.value, rows.tax, two_b.amounts))
+        parts.append(say_difference("2B", who, rows.value, rows.tax, theirs))
+        other_head = rows.tax and bool(rows.igst) != bool(theirs.igst)
+        if other_head and not (agree(rows.value, theirs.value) and agree(rows.tax, theirs.tax)):
+            parts.append(f"2B has the tax as {heads_of(theirs)}.")
     if "cess" in differ:
         parts.append(say_cess("2B", cess, two_b_cess))
+
+    name = NOT_2B
+    ours = rows.value, rows.tax, cess if "cess" in differ else two_b_cess
+    if beyond := claims_more(two_b, ours, (theirs.value, theirs.tax, two_b_cess)):
+        name, reason = _beyond_2b(two_b)
+        parts.append(reason)
+    line = _how_to_correct(two_b, beyond=beyond, allowed=allowed, only_row=only_row)
+    # One of several rows may be an item of the register that isn't on the bill
+    choices = (Choice.USE_2B if only_row else Choice.REMOVE_ROW,)
+    if allowed:
+        choices = (Choice.USE_BILL, *choices)
+    return [*found, Mark(name, line, differ[0], " ".join(parts), choices=choices)]
+
+
+def _how_to_correct(two_b: TwoBInvoice, *, beyond: bool, allowed: bool, only_row: bool) -> str:
+    bill_is_more = beyond and two_b.type is not DocumentType.CREDIT_NOTE
     if only_row:
-        choice, line = Choice.USE_2B, f"Correct it from the bill, or click {Choice.USE_2B}"
-    else:
-        # One of them may be an item of the register that isn't on the bill
-        choice = Choice.REMOVE_ROW
-        line = (
-            "Correct the amounts from the bill, or add the item that's missing. "
-            f"If this item isn't on the bill, click {Choice.REMOVE_ROW}"
+        if allowed:
+            return (
+                f"Check the bill. If it has the amounts here, click {Choice.USE_BILL}. "
+                f"If an item is missing, add it. If 2B is right, click {Choice.USE_2B}"
+            )
+        if bill_is_more:
+            return (
+                f"Correct it from the bill. If the bill has more too, click {Choice.USE_2B}, "
+                "and ask the supplier to correct their GSTR-1"
+            )
+        return f"Correct it from the bill, or click {Choice.USE_2B}"
+    remove = f"If this item isn't on the bill, click {Choice.REMOVE_ROW}"
+    if bill_is_more:
+        return (
+            f"Correct the amounts from the bill. {remove}. If the bill has more too, reduce the "
+            "rows to 2B's amounts, and ask the supplier to correct their GSTR-1"
         )
-    why = " ".join(parts)
-    return [*found, Mark("Doesn't add up to 2B", line, differ[0], why, choices=(choice,))]
+    line = f"Correct the amounts from the bill, or add the item that's missing. {remove}"
+    if allowed:
+        line += f". If the rows are the same as the bill, click {Choice.USE_BILL}"
+    return line
 
 
 def _is_as_filled(invoice: SheetInvoice) -> bool:
@@ -215,6 +280,8 @@ def _notes(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
             "If not, ask the supplier to correct their GSTR-1"
         )
         notes.append(Mark("2B's rate used", line, "rate", why))
+    if uses_bill(invoice) and (note := _bill_used(invoice, two_b)):
+        notes.append(note)
     original = fill_details(two_b)
     changed = [name for name in DETAILS if getattr(invoice, name) != getattr(original, name)]
     if changed:
@@ -226,6 +293,24 @@ def _notes(invoice: SheetInvoice, two_b: TwoBInvoice) -> list[Mark]:
         choices = (Choice.PUT_BACK_DETAILS,)
         notes.append(Mark("Changed from 2B", line, changed[0], why, choices=choices))
     return notes
+
+
+def _bill_used(invoice: SheetInvoice, two_b: TwoBInvoice) -> Mark | None:
+    two_b_cess = two_b.cess or ZERO
+    differ, rows, cess = differing(invoice.rows, two_b.amounts, two_b_cess)
+    if not differ:
+        return None
+    parts = []
+    if differ != ["cess"]:
+        parts.append(say_difference("2B", "1A has", rows.value, rows.tax, two_b.amounts))
+    if "cess" in differ:
+        parts.append(say_cess("2B", cess, two_b_cess))
+    parts.append("You confirmed that 2B is wrong, so 1A has the bill's amounts.")
+    only_row = len(invoice.rows) == 1
+    undo = f"click {Choice.USE_2B}" if only_row else "correct the rows"
+    line = f"Ask the supplier to correct their GSTR-1. If 2B is right, {undo}"
+    choices = (Choice.USE_2B,) if only_row else ()
+    return Mark("Bill's amounts used", line, "value", " ".join(parts), choices=choices)
 
 
 def _rate_used(invoice: SheetInvoice) -> str:

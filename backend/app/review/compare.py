@@ -25,13 +25,19 @@ def say_difference(file: str, who_has: str, value: Decimal, tax: Decimal, theirs
         if not agree(less, ZERO)
     ]
     if not differ:
-        heads = "IGST" if theirs.igst else "CGST and SGST"
-        return f"{who_has} the same value and tax as {file}, but {file} has the tax as {heads}."
+        return (
+            f"{who_has} the same value and tax as {file}, "
+            f"but {file} has the tax as {heads_of(theirs)}."
+        )
     return (
         f"{who_has} a value of {write_amount(value)} and tax of {write_amount(tax)}. "
         f"{file} has a value of {write_amount(theirs.value)} and tax of "
         f"{write_amount(theirs.tax)}. So {' and '.join(differ)}."
     )
+
+
+def heads_of(amounts: Amounts) -> str:
+    return "IGST" if amounts.igst else "CGST and SGST"
 
 
 def say_cess(file: str, ours: Decimal, theirs: Decimal) -> str:

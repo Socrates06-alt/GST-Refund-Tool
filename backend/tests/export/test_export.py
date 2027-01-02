@@ -283,6 +283,19 @@ def test_every_list(lists):
     assert found.changed_total == Totals()
 
 
+def test_the_bills_amounts_are_listed(review):
+    for name, typed in (("value", 40000), ("cgst", 3600), ("sgst", 3600)):
+        review.type("NS/2207", name, typed)
+    review.choose("NS/2207", Choice.USE_BILL)
+    found = summary(review)
+    assert found.changed_total.value == D(-8200)
+    assert [(c.column, c.old, c.new) for c in found.values_changed] == [
+        ("Taxable Value", "48,200.00", "40,000.00"),
+        ("Central Tax", "4,338.00", "3,600.00"),
+        ("State/UT Tax", "4,338.00", "3,600.00"),
+    ]
+
+
 def test_an_invoice_left_out_is_only_in_that_list(lists):
     for number in ("NS/1", "BP/2", "BP/3", "BP/CN/4", "BP/CN/5"):
         lists.leave_out(number)

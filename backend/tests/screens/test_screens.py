@@ -395,6 +395,40 @@ def test_the_status_list(screen):
     expect(pop).to_have_count(0)
 
 
+def test_2b_is_wrong(screen):
+    screen.to_review()
+    use_bill = "2B is wrong, use the bill's"
+    for name, typed in (
+        ("Taxable Value", "50000"),
+        ("Central Tax", "4500"),
+        ("State/UT Tax", "4500"),
+    ):
+        screen.type("NS/2207", name, typed)
+    expect(screen.status("NS/2207")).to_contain_text("More than 2B")
+    screen.status("NS/2207").click()
+    screen.sees("The refund is only for what's in 2B, so 1A can't have more.")
+    expect(screen.page.locator(".picks button").filter(has_text=use_bill)).to_have_count(0)
+    screen.page.keyboard.press("Escape")
+
+    for name, typed in (
+        ("Taxable Value", "40000"),
+        ("Central Tax", "3600"),
+        ("State/UT Tax", "3600"),
+    ):
+        screen.type("NS/2207", name, typed)
+    expect(screen.status("NS/2207")).to_contain_text("Doesn't add up to 2B")
+    screen.status("NS/2207").click()
+    screen.page.keyboard.press("Escape")
+    screen.choose("NS/2207", use_bill)
+    screen.message("NS/2207 uses the bill's amounts")
+    expect(screen.status("NS/2207")).to_contain_text("Bill's amounts used")
+    screen.status("NS/2207").click()
+    screen.sees("You confirmed that 2B is wrong, so 1A has the bill's amounts.")
+    screen.page.keyboard.press("Escape")
+    screen.button("Undo").click()
+    expect(screen.status("NS/2207")).to_contain_text("Doesn't add up to 2B")
+
+
 def test_a_bill_entered_more_than_once(screen):
     box = samples.Item(samples.BLUEFERN, "BP/1", "05/03/2025", "Boxes", "4819", 1000, 12)
     leather = samples.Item(samples.BLUEFERN, "BP/3", "05/03/2025", "Seats", "4820", 9000, 28)
@@ -465,7 +499,7 @@ def test_removing_a_row_or_the_invoice(screen):
     for place in (0, 1):
         expect(screen.status("NS/2215", place)).to_have_text("Left out")
     screen.choose("NS/2215", "Bring back invoice (both rows)")
-    expect(screen.status("NS/2215")).to_contain_text("Doesn't add up to 2B")
+    expect(screen.status("NS/2215")).to_contain_text("More than 2B")
 
     screen.button("Add row").click()  # to the row just clicked
     for name, typed in (("HSN/SAC", "640620"), ("Tax Rate", "5"), ("Taxable Value", "100")):

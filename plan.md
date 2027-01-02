@@ -290,7 +290,7 @@ You see the result after each stage, before the next one starts.
 | Files | Claim, kind, month, name, fingerprint, ticks |
 | 2B invoices | As read from the file. Never changed |
 | Register items | As read from the file. Never changed |
-| 1A invoices | What each invoice has once, such as its number and date, where each came from, and the client's choices: left out, match removed, use 2B's amounts |
+| 1A invoices | What each invoice has once, such as its number and date, where each came from, and the client's choices: left out, match removed, use 2B's amounts, 2B is wrong |
 | 1A rows | Each row's own values, such as HSN, rate and amounts, and where each came from |
 | Changes | What was changed, old value, new value, when |
 
@@ -390,7 +390,7 @@ Then:
 1. Value and taxes agree within ₹1 → use the register's items.
 2. Only the tax differs, and 2B's tax works out to a normal rate → put 2B's rate on every item and work out each item's tax from it. Keep the old rates for the note and the summary.
 3. The register is 2, 3 or more times 2B, in value and in each tax → if every line is repeated exactly, use the lines once, with a grey note. If each line is the whole bill but the HSNs differ, or in any other case, mark "Entered more than once?".
-4. Anything else → mark "Doesn't add up to 2B".
+4. Anything else → mark "Doesn't add up to 2B", or "More than 2B" if it claims more.
 
 **Must pass**
 - 2B: value 50,000, tax 9,000. Register: 50,000 at 5% and 12% items. All items become 18%, with a grey note.
@@ -399,7 +399,7 @@ Then:
 - Lines of 30,000 and 20,000, each entered 3 times → two rows, as in 2B, and nothing to do.
 - Two real items of 25,000 with the same HSN → both are kept, as they add up to 2B.
 - 45,000 + 20,000 + 15,000 + 20,000 → asks, as not every line is repeated.
-- Value 3 times and tax 2 times → "Doesn't add up to 2B".
+- Value 3 times and tax 2 times → "More than 2B".
 
 #### Step 13. HSN, rate, category and rows
 **Rules:** [HSN, rate and category](tool_order.md#5-hsn-rate-and-category), [Make the rows](tool_order.md#6-make-the-rows)
@@ -471,7 +471,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 
 2. **Check each invoice:** Entered more than once? Doesn't add up to 2B. Not in 2B. Duplicate row. Details can't differ, as they're kept once for each invoice.
 3. **Check between invoices:** Same invoice twice. Same note number. Shown on both, each naming the other's row. Also look for the same invoice in this client's other claims, and name that claim.
-4. **Add the notes:** Close match. Repeat removed. 2B's rate used. Changed from 2B.
+4. **Add the notes:** Close match. Repeat removed. 2B's rate used. Bill's amounts used. Changed from 2B.
 5. **Hold back an error that depends on another.** With a blank HSN, category and 17(5) aren't shown yet. With a blank rate, "Tax doesn't match rate" isn't shown.
 6. **Set the status:** the first error and how many more, else the note, else Ready, or Left out.
 7. **Count** All, Errors and Ready, and how many rows have each status, for the filter. A row with only a note counts as Ready. Invoices left out are only under All, and aren't checked against others.
@@ -495,7 +495,7 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 5. **Work out taxes** as value × rate once an invoice has more than one row, as IGST or CGST + SGST, whichever 2B shows.
 6. **Remove a row,** if it was added by hand, or if the invoice has other rows and doesn't add up to 2B.
 7. **Leave out** an invoice, and bring it back.
-8. **Choices:** use 2B's amounts, put 2B's details back, remove a close match, "Yes, use 2B's amounts", or pick the HSN of an invoice entered with several.
+8. **Choices:** use 2B's amounts, [2B is wrong](tool_order.md#when-2b-is-wrong), put 2B's details back, remove a close match, "Yes, use 2B's amounts", or pick the HSN of an invoice entered with several.
 9. **Undo** any change, one at a time, back to the start.
 10. **Join** two rows of one invoice that become the same, and number the rows again.
 11. **Recheck** that invoice, and any it clashes with or did before. Not the whole sheet, so it stays quick. The **Recheck** button does the whole claim, and first fills what the master and 17(5) list have by now.
@@ -503,6 +503,8 @@ Each error carries its name, its line with real figures, its cell, its row, and 
 **Must pass**
 - A 2B invoice of 10,000 with tax 1,500 is split into 5,000 at 12% and 5,000 at 18%. It equals 2B and turns Ready.
 - With one of them still 200 short: "Doesn't add up to 2B", with how much the value and the tax are less.
+- The bill has less than 2B, and the client confirms → Ready, with a grey note. Another amount is asked again.
+- More than 2B can't be confirmed. For a credit note, less can't.
 - A row for an invoice not in 2B is refused.
 - Correcting a repeated invoice's number clears the error on **both**.
 - After any set of changes, undoing all of them gives back exactly the first sheet.

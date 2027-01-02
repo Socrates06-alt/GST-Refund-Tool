@@ -6,6 +6,7 @@ import pytest
 
 from app.core.source import Source
 from app.inward.review import edit
+from app.inward.review.bill import confirm_bill
 from app.inward.review.edit import Lookups
 from app.inward.review.store import TABLES
 from app.lists.blocked_credit import BlockedAnswer
@@ -22,6 +23,7 @@ from tests.inward.common import (
     marks,
     master,
     sheet,
+    type_amounts,
 )
 
 LOOKUPS = Lookups(SOLES, {})
@@ -218,6 +220,109 @@ def test_register_different_but_2b_is_right():
     assert errors(made) == []
 
 
+BILL = Choice.USE_BILL
+
+
+def confirmed(two_b=None, value=45000, half=4050):
+    made = sheet(two_b or invoice())
+    type_amounts(made, value, half)
+    assert BILL in marks(made)[0].errors[0].choices
+    confirm_bill(made)
+    return made
+
+
+def test_2b_is_wrong_and_the_bill_has_less():
+    made = confirmed()
+    assert errors(made) == []
+    [note] = marks(made)[0].notes
+    assert note.name == "Bill's amounts used"
+    assert "1A has a value of 45,000.00 and tax of 8,100.00. 2B has a value of 50,0" in note.why
+    assert note.choices == (Choice.USE_2B,)
+    assert made.rows[0].eligible_itc == 8100
+    edit.use_2b_amounts(made)
+    assert errors(made) == marks(made)[0].notes == []
+    type_amounts(made, 45000, 4050)
+    assert errors(made) == ["Doesn't add up to 2B"]  # asked again
+
+
+def test_it_is_asked_again_if_1a_or_2b_changes():
+    made = confirmed()
+    type_amounts(made, 40000, 3600)
+    assert errors(made) == ["Doesn't add up to 2B"]
+    made = confirmed()
+    other = invoice(value=48000, tax=8640)
+    made.document = other.document, other.month
+    assert errors(made) == ["Doesn't add up to 2B"]
+
+
+def test_more_than_2b_cannot_be_confirmed():
+    made = sheet(invoice())
+    type_amounts(made, 55000, 4950)
+    [mark] = marks(made)[0].errors
+    assert (mark.name, mark.choices) == ("More than 2B", (Choice.USE_2B,))
+    confirm_bill(made)  # even if it was
+    assert errors(made) == ["More than 2B"]
+
+
+def test_less_value_but_more_tax_is_more():
+    made = sheet(invoice())
+    type_amounts(made, 45000, 5000)
+    [mark] = [m for m in marks(made)[0].errors if m.field == "value"]
+    assert mark.name == "More than 2B"
+    assert "the value is 5,000.00 less and the tax is 1,000.00 more" in mark.why
+    assert BILL not in mark.choices
+
+
+def test_a_credit_note_is_the_other_way_round():
+    two_b = invoice(value=10000, tax=1800, type=CREDIT)
+    made = confirmed(two_b, 12000, 1080)
+    assert errors(made) == []
+    assert [note.name for note in marks(made)[0].notes] == ["Bill's amounts used"]
+    made = sheet(two_b)
+    type_amounts(made, 8000, 720)
+    [mark] = marks(made)[0].errors
+    assert (mark.name, mark.choices) == ("Less than 2B", (Choice.USE_2B,))
+
+
+def test_another_head_cannot_be_confirmed():
+    made = sheet(invoice(tax=0, igst=9000))
+    change(made, "igst", "")
+    type_amounts(made, 45000, 4050)
+    [mark] = marks(made)[0].errors
+    assert (mark.name, mark.choices) == ("Doesn't add up to 2B", (Choice.USE_2B,))
+    assert mark.why.endswith("the tax is 900.00 less. 2B has the tax as IGST.")
+
+
+def test_a_blank_amount_cannot_be_confirmed():
+    made = sheet(invoice())
+    change(made, "value", "")
+    assert all(BILL not in mark.choices for mark in marks(made)[0].errors)
+
+
+def test_several_rows_can_be_confirmed():
+    both = item(value=20000), item(value=25000, hsn="6402")
+    made = sheet(invoice(), *both, using=BOTH)
+    [mark] = marks(made, using=BOTH)[1].errors
+    assert (mark.name, mark.choices) == ("Doesn't add up to 2B", (BILL, Choice.REMOVE_ROW))
+    confirm_bill(made)
+    for row in marks(made, using=BOTH):
+        assert row.errors == []
+        assert row.notes[0].line.endswith("If 2B is right, correct the rows")
+
+
+def test_the_bill_has_no_cess():
+    made = sheet(invoice(cess=600))
+    change(made, "cess", "")
+    [mark] = marks(made)[0].errors
+    assert (mark.name, mark.choices) == ("Cess missing", (BILL,))
+    confirm_bill(made)
+    assert errors(made) == []
+    made = sheet(invoice(value=10000, tax=1800, cess=600, type=CREDIT))
+    change(made, "cess", "")
+    [mark] = marks(made)[0].errors
+    assert (mark.name, mark.choices) == ("Cess missing", ())
+
+
 def test_entered_more_than_once():
     made = sheet(invoice(), item(value=40000), item(value=60000, hsn="6402"), using=BOTH)
     change(made, "hsn", "640699", 1, using=BOTH)
@@ -282,7 +387,7 @@ def test_remove_the_match():
 
 def test_a_register_item_not_on_the_bill_can_be_removed():
     made = sheet(invoice(value=20000, tax=3600), item(value=20000), item(value=30000, hsn="6402"))
-    assert "Doesn't add up to 2B" in errors(made)
+    assert "More than 2B" in errors(made)
     edit.remove_row(made, made.rows[1])
     assert errors(made) == []
 

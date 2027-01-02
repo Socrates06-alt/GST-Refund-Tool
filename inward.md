@@ -63,7 +63,7 @@ Every cell can be edited and rows can be added, as in [Editing and adding rows](
 | One row per HSN, rate and category | Items of one document with the same HSN/SAC, tax rate and category go into one row, even after an edit. | Tool merges them |
 | No duplicate rows | One document can't repeat the same HSN/SAC, tax rate and category. Checked for safety after merging. | Error |
 | Same invoice twice | The same document can't come in twice, even in two months or after an edit. It isn't merged, as that would double the ITC. The client leaves out one, or corrects the number or GSTIN. It also can't be in another claim of the same client, unless it was left out there. Claims entered only by month can't be checked. | Error |
-| Edited or added amounts | The invoice must still equal 2B, within ₹1, unless 2B's own amounts had an error and were corrected. | Error |
+| Edited or added amounts | The invoice must still equal 2B, within ₹1, unless 2B's own amounts had an error and were corrected, or the client [confirms that 2B is wrong](tool_order.md#when-2b-is-wrong). Even then it can't claim more than 2B. | Error |
 | Only invoices in 2B | Rows can be added only to an invoice in 2B. Nothing outside 2B goes into 1A. | Error |
 | No shared note numbers | A credit note and a debit note from the same GSTIN can't have the same number in one financial year. | Error |
 | Details must match | All rows of one document have the same supply type, supplier name, date and 2B period. | Tool keeps them once for each document |

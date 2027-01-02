@@ -70,6 +70,7 @@ class SheetInvoice:
     left_out: bool = False
     match_removed: bool = False
     use_2b: bool = False
+    bill_confirmed: list = field(default_factory=list)
 
     rows: list[SheetRow] = field(default_factory=list)
     document: tuple[Document, Month] | None = field(default=None, compare=False)

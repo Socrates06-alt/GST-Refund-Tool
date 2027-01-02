@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.finding import Finding, Refused, refuse_if
 from app.inward.review import edit
+from app.inward.review.bill import confirm_bill
 from app.inward.review.change import Work
 from app.inward.review.check_invoice import alike_key
 from app.inward.review.check_row import check_row
@@ -207,6 +208,7 @@ def choose(
 _CHOICES: dict[Choice, Callable[[Work, SheetInvoice, str], None]] = {
     Choice.USE_2B: lambda work, invoice, _: edit.use_2b_amounts(invoice),
     Choice.YES_USE_2B: lambda work, invoice, _: edit.use_2b_amounts(invoice),
+    Choice.USE_BILL: lambda work, invoice, _: confirm_bill(invoice),
     Choice.KEEP_HSN: lambda work, invoice, hsn: edit.keep_hsn(invoice, hsn),
     Choice.REMOVE_MATCH: lambda work, invoice, _: edit.remove_match(invoice, work.lookups(invoice)),
     Choice.PUT_BACK_DETAILS: lambda work, invoice, _: edit.put_back_details(

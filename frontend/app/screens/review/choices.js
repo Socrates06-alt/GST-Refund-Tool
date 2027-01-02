@@ -8,6 +8,7 @@ const called = (row) => (row.alone ? `Row ${row.serial}` : row.cells.number);
 const CHOICES = {
   "Use 2B's amounts": (row, act, choice) => act.choose(choice, `${called(row)} equals 2B`),
   "Yes, use 2B's amounts": (row, act, choice) => act.choose(choice, `${called(row)} equals 2B`),
+  "2B is wrong, use the bill's": (row, act, choice) => act.choose(choice, `${called(row)} uses the bill's amounts`),
   "Use GSTR-1's amounts": (row, act, choice) => act.choose(choice, `${called(row)} equals GSTR-1`),
   "Remove the match": (row, act, choice) => act.choose(choice, "Match removed"),
   "Put 2B's details back": (row, act, choice) => act.choose(choice, "2B's details are back"),

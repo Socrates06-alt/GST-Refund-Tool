@@ -282,7 +282,7 @@ The client does nothing. If the register shows different rates for the items, th
 - If the lines already add up to 2B, none is removed, even if two are the same: both are on the bill.
 - The repeat is removed only from 1A. The note asks the client to remove it from their books.
 
-**Any other difference** goes to the review as "Doesn't add up to 2B", such as 2.4 times, or a value of 3 times with a tax of 2 times. An invoice never has both errors.
+**Any other difference** goes to the review as "Doesn't add up to 2B", or "More than 2B", such as 2.4 times, or a value of 3 times with a tax of 2 times. An invoice never has both errors.
 
 ### 5. HSN, rate and category
 
@@ -432,6 +432,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 | **Close match** | The invoice number in 2B and in the register | Change the HSN/SAC, rate or category, or remove the match. The invoice then counts as not in the register |
 | **Repeat removed** | How many times the invoice is in the register, and both totals | Do nothing here. The extra entry is to be removed from their books |
 | **2B's rate used** | The tax and rates in the register, and in 2B | Type another rate, or [add rows](#editing-and-adding-rows) for the other items |
+| **Bill's amounts used** | 1A's and 2B's amounts, as the client [confirmed that 2B is wrong](#when-2b-is-wrong) | Use 2B's amounts again. If there are several rows, correct them |
 | **Changed from 2B** | 2B's own value, and the new one | Put 2B's details back |
 
 If a row has an error too, the error comes first, and the note is in its list.
@@ -444,11 +445,29 @@ If a row has an error too, the error comes first, and the note is in its list.
 | When the client changes | Then |
 |---|---|
 | Supply type, GSTIN, name, document type, number, port code, date or 2B period | All rows of that invoice change with it, and get the grey note "Changed from 2B" |
-| Taxable value, a tax or cess | The invoice must still equal 2B within ₹1. If not, it's an error, "Doesn't add up to 2B", and **Use 2B's amounts** puts them back |
+| Taxable value, a tax or cess | The invoice must still equal 2B within ₹1, unless the client [confirms that 2B is wrong](#when-2b-is-wrong). If not, it's an error, and **Use 2B's amounts** puts them back |
 | Any tax or cess | Total Tax Paid and Amount of Eligible ITC are calculated again. They can also be typed |
 | ITC Not Available u/s 17(5) | Eligible for ITC and its amount follow. They can also be typed |
 
 If 2B's own amounts have an error, such as Central Tax and State/UT Tax being different, the corrected amounts are accepted even though they differ from 2B.
+
+#### When 2B is wrong
+The supplier may have typed a wrong amount in their GSTR-1, so 2B can differ from the bill. 1A has the one that claims less, and never more than 2B:
+
+| | Tax on the bill | Tax in 2B | In 1A |
+|---|---|---|---|
+| Invoice or debit note, 2B is more | 9,000 | 10,000 | 9,000, once the client confirms |
+| Invoice or debit note, 2B is less | 10,000 | 9,000 | 9,000. The rest waits until the supplier corrects it |
+| Credit note, 2B is less | 1,200 | 1,000 | 1,200, once the client confirms, as a note reduces the ITC |
+| Credit note, 2B is more | 1,000 | 1,200 | 1,200 |
+
+1. The client types the bill's amounts. The error then offers **2B is wrong, use the bill's**.
+2. Once clicked, the error goes, and the row gets the grey note "Bill's amounts used", with both amounts. Undo takes it back.
+3. It's only for these amounts. If 1A or 2B changes later, the tool asks again.
+4. It isn't offered if a value or tax is blank, or the tax is under another head, such as IGST instead of CGST and SGST.
+5. The export summary lists these amounts under "Changed from 2B", so the supplier can be asked to correct them.
+
+If GSTR-3B already has 2B's higher amount, the [3B check](#3b-check) shows the difference.
 
 2B's original values are always kept, for matching and for the export summary. **Undo** takes back any change, one at a time, with what it saved and filled. Uploading another file starts it afresh.
 
@@ -465,7 +484,7 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 - **An invoice that isn't in 2B can't be added.** It's refused, with "Not in 2B". A draft made earlier can still have such a row. It stops the export until its GSTIN or number is corrected, or it's removed.
 - An invoice that was left out must be brought back first.
 - The master and 17(5) list have the same **Add row** pop-up in the [client box](#screen-2-client-box), checked by the same rules. **Add earlier claim** and **Add client** work the same way.
-- After adding a row, the invoice must still equal 2B, within ₹1.
+- After adding a row, the invoice must still equal 2B, within ₹1, unless the client [confirms that 2B is wrong](#when-2b-is-wrong).
 - "In 2B" means the B2B and B2B-CDNR sheets of the 2Bs uploaded for this claim.
 
 ### Errors in each column
@@ -524,8 +543,9 @@ If 2B's own amounts have an error, such as Central Tax and State/UT Tax being di
 | Error | When | Client does |
 |---|---|---|
 | Entered more than once? | The register is [2, 3 or more times 2B](#4-compare-the-totals), and the lines aren't repeated exactly | Picks the HSN on the bill, if the HSNs differ. Otherwise picks "Yes, use 2B's amounts". If it wasn't entered again, corrects the rows |
-| Doesn't add up to 2B | The register's value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it | Adds, removes or changes items until they match, uses 2B's amounts if there's only one row, or leaves the invoice out |
-| Doesn't add up to 2B | The client changed or added an amount, and the invoice now differs from 2B by more than ₹1 | Corrects it, or uses 2B's amounts |
+| Doesn't add up to 2B | The register's value or taxes differ by more than ₹1, and [2B's rate](#4-compare-the-totals) can't settle it, or the client changed an amount. Nothing claims more than 2B | Adds, removes or changes items until they match, uses 2B's amounts if there's only one row, or [confirms that 2B is wrong](#when-2b-is-wrong) |
+| More than 2B | The same, but the value, tax or cess of an invoice or debit note is more than 2B | Corrects it, or uses 2B's amounts. It can't be confirmed |
+| Less than 2B | The same, but the value, tax or cess of a credit note is less than 2B | Corrects it, or uses 2B's amounts. It can't be confirmed |
 | Not in 2B | An added row's GSTIN and number aren't of any invoice in 2B. A new row is refused, so only an earlier draft can have it | Corrects them, or removes the row |
 | Same invoice twice | Same GSTIN, document type, number and financial year comes twice in 2B, even in two months, or after a number or GSTIN is edited. Also when it's in another claim of this client and wasn't left out there. It isn't merged, as that would double the ITC | Leaves out one, or corrects the number or GSTIN |
 | Same note number | A credit note and a debit note have the same GSTIN, number and financial year | Corrects or leaves out one |
@@ -568,7 +588,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | IGST with CGST or SGST | This row has IGST along with CGST or SGST. A sale between states has only IGST, and a sale within a state has only CGST and SGST. | Remove the one that isn't on the bill |
 | CGST and SGST differ | CGST is 4,500.00 and SGST is 4,501.01. Each is half of the tax, so they must be the same. | Correct them from the bill, or leave the invoice out |
 | Tax doesn't match rate | At 12%, the tax on 50,000.00 should be 6,000.00. This row has 9,000.00. | Correct the rate, the value or the tax from the bill |
-| Cess missing | 2B has 500.00 of cess on this invoice, but no row here has any. | Type it on the row of the item that has cess |
+| Cess missing | 2B has 500.00 of cess on this invoice, but no row here has any. | Type it on the row of the item that has cess. If the bill has no cess, click 2B is wrong, use the bill's. Or: Type it on the row of the item that has cess |
 | Amount invalid, with the column's name | This cell must have a rate, such as 18. Or: This cell must have a number, such as 1500.00. | Type numbers only |
 | Amount too long | 1A takes amounts of up to 15 digits. This one is longer. | Correct it from the bill |
 | Minus amount | 1A doesn't take minus amounts, even on a credit note. | Type it without the minus sign |
@@ -581,7 +601,9 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | Eligible ITC too high | This cell has 9,000.01, but the tax on this row is only 9,000.00. Or: Eligible for ITC is No, so nothing can be claimed. This cell has 0.01. | Type 9,000.00 or less. Or: Type 0 |
 | 2B period invalid | 1A needs the month of the 2B this invoice came in. This cell is blank, or isn't a month. | Type it as mm-yyyy, such as 03-2025 |
 | Entered more than once? | The register has invoice A/1 from this supplier 2 times, with different HSNs: 640620 and 6402. Each is 50,000.00, the same as 2B, so the invoice may be entered more than once. Or: The register's entries for invoice A/1 from this supplier add up to 1,00,000.00. That's 2 times 2B's 50,000.00, so the invoice may be entered more than once. | Check the bill, and pick the HSN on it. Or: Check the bill. If it was entered more than once, click Yes, use 2B's amounts. If not, correct the rows |
-| Doesn't add up to 2B | The rows of this invoice add up to a value of 50,000.00 and tax of 9,000.00. 2B has a value of 50,200.00 and tax of 9,036.00. So the value is 200.00 less and the tax is 36.00 less. Or: The register has a value of 30,000.00 and tax of 5,400.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 20,000.00 less and the tax is 3,600.00 less. Or: This row has the same value and tax as 2B, but 2B has the tax as CGST and SGST. | Correct the amounts from the bill, or add the item that's missing. If this item isn't on the bill, click Remove this row. Or: 1A must match 2B. Click Use 2B's amounts, or leave the invoice out. Or: Correct it from the bill, or click Use 2B's amounts |
+| Doesn't add up to 2B | The rows of this invoice add up to a value of 50,000.00 and tax of 9,000.00. 2B has a value of 50,200.00 and tax of 9,036.00. So the value is 200.00 less and the tax is 36.00 less. Or: The register has a value of 30,000.00 and tax of 5,400.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 20,000.00 less and the tax is 3,600.00 less. Or: This row has a value of 45,000.00 and tax of 8,100.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 5,000.00 less and the tax is 900.00 less. Or: This row has the same value and tax as 2B, but 2B has the tax as CGST and SGST. | Correct the amounts from the bill, or add the item that's missing. If this item isn't on the bill, click Remove this row. If the rows are the same as the bill, click 2B is wrong, use the bill's. Or: Check the bill. If 2B is right, click Use 2B's amounts. If the bill has the register's amounts, type them in this row. Or: Check the bill. If it has the amounts here, click 2B is wrong, use the bill's. If an item is missing, add it. If 2B is right, click Use 2B's amounts. Or: Correct it from the bill, or click Use 2B's amounts |
+| More than 2B | This row has a value of 55,000.00 and tax of 9,900.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 5,000.00 more and the tax is 900.00 more. The refund is only for what's in 2B, so 1A can't have more. Or: The rows of this invoice add up to a value of 55,000.00 and tax of 9,900.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 5,000.00 more and the tax is 900.00 more. The refund is only for what's in 2B, so 1A can't have more. Or: The register has a value of 55,000.00 and tax of 9,900.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 5,000.00 more and the tax is 900.00 more. The refund is only for what's in 2B, so 1A can't have more. | Correct it from the bill. If the bill has more too, click Use 2B's amounts, and ask the supplier to correct their GSTR-1. Or: Correct the amounts from the bill. If this item isn't on the bill, click Remove this row. If the bill has more too, reduce the rows to 2B's amounts, and ask the supplier to correct their GSTR-1. Or: Click Use 2B's amounts, or leave the invoice out |
+| Less than 2B | This row has a value of 8,000.00 and tax of 1,440.00. 2B has a value of 10,000.00 and tax of 1,800.00. So the value is 2,000.00 less and the tax is 360.00 less. A credit note reduces the ITC, so with less than 2B, 1A would claim too much. | Correct it from the bill, or click Use 2B's amounts |
 | Not in 2B | Only invoices in 2B can be claimed. The 2B uploaded for this claim has none with this GSTIN and number. | Correct the GSTIN and number, or remove the row |
 | Same invoice twice | The same invoice, with this GSTIN and number, is also in row 40. It can be claimed only once. Or: The same invoice, with this GSTIN and number, is also in the February 2025 claim. It can be claimed only once. | Leave one of them out. Or: Leave this one out |
 | Same note number | This credit note has the same number as the debit note in row 40, from this supplier. Or: This credit note has the same number as the debit note in the May 2025 claim, from this supplier. | Correct the number that's wrong, or leave one of them out. Or: Correct this number, or leave this one out |
@@ -592,6 +614,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | Close match | 2B has this invoice as A/1. The register has B/9 from the same supplier, with the same date and amounts, so the tool took them as the same bill. | If they're two different bills, click Remove the match. If not, do nothing |
 | Repeat removed | The register has invoice A/1 from this supplier 2 times, with the same items each time. They add up to 1,00,000.00, and 2B has 50,000.00, so the tool used it once. | Nothing to do here. Remove the extra entry from your books. Or: Nothing to do here. Remove the extra entries from your books |
 | 2B's rate used | The tax is different in the register and in 2B. The register has 6,400.00, with items at 5% and 18%. 2B has 9,000.00, which is 18% on everything. 1A must match 2B, so the tool put 18% on every item. | Check the bill. If every item is at 18%, do nothing. If not, ask the supplier to correct their GSTR-1 |
+| Bill's amounts used | 1A has a value of 45,000.00 and tax of 8,100.00. 2B has a value of 50,000.00 and tax of 9,000.00. So the value is 5,000.00 less and the tax is 900.00 less. You confirmed that 2B is wrong, so 1A has the bill's amounts. | Ask the supplier to correct their GSTR-1. If 2B is right, click Use 2B's amounts. Or: Ask the supplier to correct their GSTR-1. If 2B is right, correct the rows |
 | Changed from 2B | Date is 04-03-2025 in 2B, and was changed here to 05-03-2025. Or: No./B/E No. is A/1 in 2B, and was changed here to A/2. 1 more detail was changed too. Or: Port Code is blank in 2B, and was changed here to X. | If that's right, do nothing. If not, click Put 2B's details back |
 
 ### Invoice not in the register

@@ -8,6 +8,7 @@ from app.core.dates import Month
 from app.core.document_type import DocumentType
 from app.inward.fill import Choices, fill_all
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice
+from app.inward.review import edit
 from app.inward.review.check_invoice import check_invoice
 from app.inward.review.context import Context
 from app.inward.review.sheet import SheetInvoice, SheetRow
@@ -98,6 +99,12 @@ def sheet(two_b, *items, using=SOLES, answers=None, **choices):
         values |= {"items": list(row.items), "sources": row.sources | eligibility.sources}
         made.rows.append(SheetRow(id=number, **values))
     return made
+
+
+def type_amounts(made, value, half, row=0):
+    """What the client types from the bill, with CGST and SGST each half of the tax."""
+    for name, typed in (("value", value), ("cgst", half), ("sgst", half)):
+        edit.change_cell(made, made.rows[row], name, typed, edit.Lookups(SOLES, {}))
 
 
 def context(using=SOLES, today=date(2025, 6, 15)):

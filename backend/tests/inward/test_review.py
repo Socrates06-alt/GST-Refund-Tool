@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 
 from app.core.dates import Month
 from app.core.finding import Refused
+from app.inward.claim import fill_claim
 from app.inward.review import actions
 from app.inward.review.side import INWARD
 from app.lists.blocked_credit import BlockedAnswer
@@ -263,7 +264,7 @@ def test_an_old_blank_row_joins_its_invoice(review):
     assert review.page().rows[-1].invoice.number == "BP/CN/4"
     row = review.row("BP/2", 1).row
     assert (row.added, row.value, row.cgst, row.eligible) == (True, 5000, 300, "Yes")
-    assert "Doesn't add up to 2B" in review.errors("BP/2")
+    assert "More than 2B" in review.errors("BP/2")
 
 
 def test_an_invoice_not_in_2b_stays_an_error(review):
@@ -429,6 +430,25 @@ def test_only_offered_choices_are_taken(review):
     assert (review.row("NS/2207").status, review.row("NS/2207").row.value) == ("Ready", 48200)
     with pytest.raises(NotAllowed):
         review.choose("NS/2207", Choice.ADD_ROW)
+
+
+def test_2b_is_wrong(review):
+    for name, typed in (("value", 40000), ("cgst", 3600), ("sgst", 3600)):
+        review.type("NS/2207", name, typed)
+    with pytest.raises(NotAllowed):
+        review.choose("NS/2207", Choice.YES_USE_2B)
+    review.choose("NS/2207", Choice.USE_BILL)
+    shown = review.row("NS/2207")
+    assert (shown.errors, shown.status) == ([], "Bill's amounts used")
+    review.undo()
+    assert review.errors("NS/2207") == ["Doesn't add up to 2B"]
+    review.choose("NS/2207", Choice.USE_BILL)
+
+    fill_claim(review.session, review.client, review.claim.id)  # such as after another file
+    assert review.errors("NS/2207") == []
+    first, *others = INVOICES
+    review.replace_2b([replace(first, value=47000), *others])
+    assert "NS/2207" in [row.invoice.number for row in review.page(only=Filter.ERRORS).rows]
 
 
 def test_picking_the_hsn_of_a_bill_entered_again(review):

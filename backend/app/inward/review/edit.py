@@ -209,7 +209,7 @@ def _join(row: SheetRow, other: SheetRow) -> None:
 def use_2b_amounts(invoice: SheetInvoice) -> None:
     """One row gets 2B's amounts. Several, entered more than once, get their share of them."""
     two_b = invoice.two_b
-    invoice.use_2b = True
+    invoice.use_2b, invoice.bill_confirmed = True, []
     if len(invoice.rows) == 1:
         [row] = invoice.rows
         given = asdict(two_b.amounts) | {"cess": two_b.cess}
@@ -252,7 +252,7 @@ def put_back_details(invoice: SheetInvoice, lookups: Lookups) -> None:
 def remove_match(invoice: SheetInvoice, lookups: Lookups) -> None:
     """It then counts as not in the register: one row, filled from 2B and the master."""
     two_b: TwoBInvoice = invoice.two_b
-    invoice.match_removed, invoice.use_2b = True, False
+    invoice.match_removed, invoice.use_2b, invoice.bill_confirmed = True, False, []
     invoice.match = invoice.totals = invoice.register_value = invoice.register_tax = None
     invoice.register_number, invoice.old_rates = "", []
     [filled] = make_rows(two_b, None, None, lookups.master)
