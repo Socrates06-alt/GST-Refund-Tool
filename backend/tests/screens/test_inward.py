@@ -1,8 +1,10 @@
 """The suggested categories of the inward side, used as a client would."""
 
+from dataclasses import replace
+
 from playwright.sync_api import expect
 
-from tests.inward.review import INVOICES, SAMPLE
+from tests.inward.review import BLUEFERN, INVOICES, SAMPLE
 from tests.inward.test_suggestions import AGAIN, BOUGHT, GLUE, MACHINE, OTHER
 from tests.samples import workbooks as samples
 
@@ -62,3 +64,27 @@ def test_suggested_categories(screen):
     screen.errors(6)
     screen.button("Undo").click()
     screen.errors(9)
+
+
+def test_a_supplier_is_written_in_whole_words(screen):
+    """Even where the pop-up is narrow, and many invoices want the room."""
+    word = "Footwearcomponents"
+    bills = [
+        replace(GLUE, supplier=(f"Speciality {word} Enterprises", BLUEFERN[1]), number=f"BP/{n}")
+        for n in range(5, 15)
+    ]
+    items = [replace(BOUGHT[2], number=bill.number) for bill in bills]
+    two_b = samples.gstr_2b([*INVOICES, *bills], SAMPLE.notes)
+    register = samples.register([*SAMPLE.items, *BOUGHT, *items])
+    screen.to_review(two_b=samples.to_bytes(two_b), register=samples.to_bytes(register))
+    screen.page.set_viewport_size({"width": 700, "height": 800})
+    screen.button("Suggestions").click()
+    lines = """(cell, word) => {
+        const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
+        const range = document.createRange();
+        range.setStart(text, text.data.indexOf(word));
+        range.setEnd(text, text.data.indexOf(word) + word.length);
+        return range.getClientRects().length;
+    }"""
+    name = screen.page.locator("dialog .offer th", has_text=word).first
+    assert name.evaluate(lines, word) == 1

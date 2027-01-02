@@ -136,10 +136,10 @@ export function Suggestions({ side, offers, onUse, onClose }) {
             const ticked = its.filter((one) => picked[one.key]).length;
             return html`
             <tbody key=${key}>
-              <tr class="why"><td>${!several && html`<label class="tick"><input type="checkbox" aria-label=${`Tick all ${its.length} under ${title}`} checked=${ticked === its.length}
-                indeterminate=${ticked > 0 && ticked < its.length} onChange=${() => tickAll(its, ticked < its.length)} /></label>`}</td>
-              <th scope="rowgroup" colspan=${kind.heads.length + 2}><button type="button" class=${`pill ${colour}`} data-group=${key} aria-haspopup="true" aria-expanded=${open?.group === key}
-                onPointerMove=${hover.over} onPointerLeave=${hover.leave} onClick=${explainOn}><span class=${`dot ${colour}`} aria-hidden="true" />${title}<${Icon} name="info" size="14" /></button></th></tr>
+              <tr class="why"><th scope="rowgroup" colspan=${kind.heads.length + 3}><div>${!several && html`<label class="tick"><input type="checkbox" aria-label=${`Tick all ${its.length} under ${title}`} checked=${ticked === its.length}
+                indeterminate=${ticked > 0 && ticked < its.length} onChange=${() => tickAll(its, ticked < its.length)} /></label>`}
+              <button type="button" class=${`pill ${colour}`} data-group=${key} aria-haspopup="true" aria-expanded=${open?.group === key}
+                onPointerMove=${hover.over} onPointerLeave=${hover.leave} onClick=${explainOn}><span class=${`dot ${colour}`} aria-hidden="true" />${title}<${Icon} name="info" size="14" /></button></div></th></tr>
               ${its.map(line)}
             </tbody>`;
           })}</table></div>

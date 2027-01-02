@@ -64,6 +64,10 @@ def test_suggestions_with_several_hsns(screen):
     # Only the group with one HSN has a tick for all of it
     groups = screen.page.locator("dialog .why")
     expect(groups.get_by_role("checkbox")).to_have_count(1)
+    # Its heading is beside that circle, and the others are in line with it
+    circle = groups.get_by_role("checkbox").bounding_box()
+    headings = [one.bounding_box()["x"] for one in groups.locator(".pill").all()]
+    assert set(headings) == {circle["x"] + circle["width"] + 8}
     groups.get_by_role("checkbox").check()
     expect(item.get_by_role("checkbox")).to_be_checked()
     expect(several.get_by_role("checkbox")).to_be_disabled()
