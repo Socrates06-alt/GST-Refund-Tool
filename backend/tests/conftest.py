@@ -38,6 +38,20 @@ def alembic_config(url: str) -> Config:
     return config
 
 
+def pytest_addoption(parser):
+    parser.addoption("--part", help="only this part of the tests, such as 1/4")
+
+
+def pytest_collection_modifyitems(config, items):
+    """Deals them out one by one, so each part takes about as long, and none is missed."""
+    if wanted := config.getoption("--part"):
+        part, parts = map(int, wanted.split("/"))
+        config.hook.pytest_deselected(
+            items=[t for n, t in enumerate(items) if n % parts != part - 1]
+        )
+        items[:] = items[part - 1 :: parts]
+
+
 @pytest.fixture(scope="session")
 def database_url():
     url = os.environ.get("TEST_DATABASE_URL")
