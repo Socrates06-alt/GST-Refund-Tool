@@ -7,7 +7,9 @@ from fastapi import APIRouter, Form, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.core.dates import Month
 from app.core.file_kind import REGISTERS, FileKind
+from app.core.finding import Finding
 from app.export.with_3b import MonthCheck, compare_files
 from app.setup.claim_period import last_day_to_claim, usual_due_date
 from app.setup.claims import set_due_date
@@ -18,9 +20,10 @@ from app.setup.upload import (
     pick_months,
     remove_file,
     set_ticks,
+    where_shown,
 )
 from app.setup.upload_rules import needs_final_tick
-from app.storage.tables import Claim, Client, JobKind
+from app.storage.tables import Claim, ClaimFile, Client, JobKind
 from app.web.answers import Error
 from app.web.jobs import add_job, get_job
 from app.web.needs import Box, Store, read_upload
@@ -34,6 +37,8 @@ class FileShape(Shape):
     kind: FileKind | None
     name: str
     month: MonthText | None
+    place: FileKind | None  # where it's shown
+    place_month: MonthText | None
     uploaded_at: datetime
     error: Error | None = None
 
@@ -74,15 +79,19 @@ class Ticks(BaseModel):
     registers_are_for_client: bool
 
 
+def _file_shape(file: ClaimFile, months: list[Month], error: Finding | None) -> FileShape:
+    place, place_month = where_shown(file, months, wrong=error is not None)
+    changed = {"place": place, "place_month": place_month, "error": as_error(error)}
+    return FileShape.model_validate(file).model_copy(update=changed)
+
+
 def _screen(session: Session, client: Client, claim: Claim) -> UploadShape:
     files = list_files(session, claim)
     check = check_claim_files(session, client, claim)
     return UploadShape(
         claim=claim_shape(claim),
         files=[
-            FileShape.model_validate(file).model_copy(
-                update={"error": as_error(check.files.get(file.id))}
-            )
+            _file_shape(file, [month.month for month in claim.months], check.files.get(file.id))
             for file in files
         ],
         months=[
@@ -127,13 +136,19 @@ def upload(
     file: UploadFile,
     instead_of: Annotated[int | None, Form()] = None,
     place: Annotated[FileKind | None, Form()] = None,
+    place_month: Annotated[MonthText | None, Form()] = None,
 ) -> JobShape:
     """Adds a file, in place of another if it's a replacement.
 
-    The place is where on the screen it was uploaded, if it was in one.
+    The place is where on the screen it was uploaded, if it was in one, and its month.
     """
     content = read_upload(file)
-    details = {"name": file.filename or "", "instead_of": instead_of, "place": place}
+    details = {
+        "name": file.filename or "",
+        "instead_of": instead_of,
+        "place": place,
+        "place_month": place_month and place_month.as_claim,
+    }
     with box() as (session, client):
         key = store.add(session, content)
         return JobShape.of_job(add_job(session, client, claim_id, JobKind.UPLOAD, details, key))

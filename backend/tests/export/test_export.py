@@ -176,7 +176,7 @@ def test_the_files_are_checked_again(review):
 
 
 def test_the_time_limit_can_pass_meanwhile(review):
-    with pytest.raises(Refused, match="Time limit over"):
+    with pytest.raises(Refused, match="Time barred"):
         export.show_summary(
             review.session, review.client, review.claim.id, today=date(2027, 4, 21)
         )  # fmt: skip

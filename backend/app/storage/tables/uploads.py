@@ -20,6 +20,9 @@ class ClaimFile(Base):
 
     claim_id: Mapped[int] = mapped_column(ForeignKey("claims.id", ondelete="CASCADE"), index=True)
     kind: Mapped[FileKind | None] = mapped_column(choice(FileKind))  # None if it's neither
+    # Where on the screen it was uploaded, if it was in a place. Its error is shown there
+    place: Mapped[FileKind | None] = mapped_column(choice(FileKind, "place"))
+    place_month: Mapped[Month | None]
     name: Mapped[str]
     stored_as: Mapped[str] = mapped_column(unique=True)
     uploaded_at: Mapped[datetime] = mapped_column(server_default=func.now())

@@ -1,13 +1,14 @@
 """Screen 3, New claim: taking in a claim's files, reading them, and saving what they hold."""
 
+from collections.abc import Collection
 from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.dates import Month, months_between, today_in_india
-from app.core.file_kind import FileKind
-from app.core.finding import Finding, refuse_if
+from app.core.file_kind import REGISTERS, FileKind
+from app.core.finding import Finding, Refused, refuse_if
 from app.core.progress import Tell, tell_no_one
 from app.core.text import clean_text
 from app.readers.errors import FileError
@@ -36,17 +37,21 @@ def add_file(
     tell: Tell = tell_no_one,
     *,
     place: FileKind | None = None,
+    place_month: Month | None = None,
     today: date | None = None,
 ) -> ClaimFile:
-    """Saves a file and its rows. One that can't be read is kept too, to show its error.
+    """Saves a file and its rows. One that can't be read is kept too, to show its error there.
 
-    The place is where the client uploaded it. What's inside the file decides first.
+    The place is where the client uploaded it. What's inside the file decides first. If neither
+    says where it goes, it's refused.
     """
-    file = ClaimFile(name=clean_text(name))
+    file = ClaimFile(name=clean_text(name), place=place, place_month=place_month)
     tell("Reading the file", 1, 2)
     try:
         rows = read_file(file, content, place)
     except FileError as error:
+        if place is None and file.kind not in REGISTERS:
+            raise Refused(Finding(f"{file.name} not added", error.finding.line)) from None
         file.error_name, file.error_line = error.finding.name, error.finding.line
         rows = {}
     tell("Saving the rows", 2, 2)
@@ -167,6 +172,17 @@ def list_files(session: Session, claim: Claim) -> list[ClaimFile]:
     """In the order they were uploaded."""
     query = select(ClaimFile).where(ClaimFile.claim_id == claim.id).order_by(ClaimFile.id)
     return list(session.scalars(query))
+
+
+def where_shown(
+    file: ClaimFile, months: Collection[Month], *, wrong: bool
+) -> tuple[FileKind | None, Month | None]:
+    """The kind and the month of its place. With an error, it stays where it was uploaded."""
+    if not wrong or file.place is None:
+        return file.kind, file.month
+    if file.place in REGISTERS or file.place_month:
+        return file.place, file.place_month
+    return file.place, file.month if file.month in months else None
 
 
 def check_claim_files(

@@ -178,9 +178,9 @@ You see the result after each stage, before the next one starts.
 Only `b2b`, `cdnr` and the HSN summary were in the real file. The others are from the portal's layout, and are checked again when a real file has them.
 
 **Do**
-1. Read the JSON with exact amounts. If it's damaged, give "Can't read the file".
+1. Read the JSON with exact amounts. If it's damaged, give "Can't read".
 2. If it's a ZIP, open it and read the GSTR-1 JSONs inside. Limit its size once opened, so a harmful ZIP can't fill the disk.
-3. If it isn't a GSTR-1, give "Not a GSTR-1". If it has no filing date, give "Not filed yet".
+3. If it isn't a GSTR-1, give "Wrong file". If it has no filing date, give "Not filed".
 4. Take the month and GSTIN from inside the file.
 5. Read each document with its lines, and remember its table.
 6. Count the documents, and add up the value, of every other table.

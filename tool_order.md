@@ -171,13 +171,17 @@ The client also ticks:
 - "This is the final 2B, made after the IMS actions" (from Oct 2024)
 - "These registers are for this client" (the registers don't show the client's GSTIN, so the tool can't check)
 
-Each error is shown beside its file:
+**Where an error is shown:** in the place where the client uploaded the file. That oval turns red, with a name of two words and an icon. Resting the mouse on it opens the file's name, what to do, **Replace** and **Remove**.
+- A file added with **Upload files** has no place yet, so its error is shown where it belongs: on the line of its own month, even if that month isn't in the claim, or on its register's line.
+- If the tool can't tell where it belongs, such as a damaged file, it isn't added, and a message says so: "scan.xlsx not added. Upload an Excel file without a password".
+
+The errors:
 
 | # | File | Error | When | Client does |
 |---|---|---|---|---|
 | 1 | Any | File can't be read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
 | 2 | Any | Sheet or columns missing | An expected sheet or column isn't there. 2B's "Read me" sheet is optional | Uploads the right file |
-| 3 | Any | Neither a 2B nor a register | It has the sheets or columns of neither | Uploads the right file |
+| 3 | Any | Wrong file | It has the sheets or columns of neither | Uploads the right file |
 | 4 | 2B | 2B missing | A month from From to To has none | Uploads it |
 | 5 | 2B | Uploaded twice | Two files have the same invoice | Removes one |
 | 6 | 2B | Month can't be read | It's not in the "Read me" sheet or in the file name | Uploads the right file |
@@ -186,19 +190,19 @@ Each error is shown beside its file:
 | 9 | 2B | Future month | Its month hasn't come yet | Removes it |
 | 10 | 2B | Month already claimed | It's in another claim | Removes it |
 | 11 | 2B | Earlier than a filed claim | A later period is already filed | Removes it |
-| 12 | 2B | Not in these months | Its month is outside the From and To the client picked | Changes From or To, or removes it |
-| 13 | 2B | Months not together | No months were picked, and a month in between can't be claimed, so one claim can't have both | Removes it, and claims it separately |
+| 12 | 2B | Other month | Its month is outside the From and To the client picked | Changes From or To, or removes it |
+| 13 | 2B | Month gap | No months were picked, and a month in between can't be claimed, so one claim can't have both | Removes it, and claims it separately |
 | 14 | 2B | Wrong month's 2B | It has a document dated after its month | Uploads the right file |
 | 15 | 2B | Final 2B not ticked | From Oct 2024 | Ticks it, or uploads the final one |
 | 16 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
 | 17 | Register | Right client not ticked | – | Ticks it, or removes the file |
 
-Shown below the month's 3B due date:
+Shown beside the month's 3B due date, which opens the same way:
 
 | # | Error | When | Client does |
 |---|---|---|---|
-| 18 | Due date missing | Blank, or not a date | Types it |
-| 19 | Time limit over | More than 2 years from the due date | Corrects the due date, or removes the month's 2B |
+| 18 | Date missing | Blank, or not a date | Types it |
+| 19 | Time barred | More than 2 years from the due date | Corrects the due date, or removes the month's 2B |
 
 The client continues once they're cleared.
 
@@ -813,12 +817,12 @@ Imports and ISD, in 4(A)(1), (2) and (4), aren't compared. Nor are exports, SEZ,
 
 | # | Error | When | Client does |
 |---|---|---|---|
-| 1 | Can't read the file | Scanned, damaged or locked | Uploads the PDF from the portal |
-| 2 | Not a GSTR-3B | It's another PDF | Uploads the 3B |
-| 3 | Not filed yet | It has no ARN, so it's a draft | Files it, then uploads it |
-| 4 | Not a monthly 3B | It's of a quarter | Uploads the 3B of one month |
+| 1 | Can't read | Scanned, damaged or locked | Uploads the PDF from the portal |
+| 2 | Wrong file | It's another PDF | Uploads the 3B |
+| 3 | Not filed | It has no ARN, so it's a draft | Files it, then uploads it |
+| 4 | Not monthly | It's of a quarter | Uploads the 3B of one month |
 | 5 | Another GSTIN | It isn't the client's | Uploads this client's 3B |
-| 6 | Not in these months, Months not together | Its month isn't in the claim | Uploads the right month, changes From or To, or removes it |
+| 6 | Other month, Month gap | Its month isn't in the claim | Uploads the right month, changes From or To, or removes it |
 | 7 | Uploaded twice | That month already has one | Removes one |
 
 ---
@@ -839,7 +843,7 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | Clients | GSTIN invalid | It must look like 32AAAAA0001A1Z5 |
 | Clients | GSTIN mistyped | Correct it from the GST certificate |
 | Clients | Already added | Open Sample Exports from the list |
-| Master | Can't read the file | Upload an Excel file without a password |
+| Master | Can't read | Upload an Excel file without a password |
 | Master | Columns missing | The file needs HSN and Category |
 | Master | No rows in this file | Fill in its suppliers, then upload it again |
 | Master | GSTIN missing | Type the supplier's GSTIN |
@@ -862,20 +866,20 @@ The wording on every screen except Review, which has [its own list](#what-the-cl
 | New claim | Future month | This month hasn't come yet |
 | New claim | Already claimed | Remove this 2B, or check the November 2024 to January 2025 claim. For From and To: Pick other months, or check the November 2024 to January 2025 claim |
 | New claim | Too early | A later month is filed, so this one can't be claimed |
-| New claim | Not in these months | Change From or To, or remove this 2B |
-| New claim | Months not together | Remove this 2B, and claim April 2025 separately |
-| New claim | Due date missing | Type the 3B due date |
-| New claim | Time limit over | It's more than 2 years since the 3B due date |
-| New claim | Can't read the file | Upload an Excel file without a password |
-| New claim | Not a 2B or a register | Upload the 2B or the purchase register |
+| New claim | Other month | Change From or To, or remove this 2B |
+| New claim | Month gap | Remove this 2B, and claim April 2025 separately |
+| New claim | Date missing | Type the 3B due date |
+| New claim | Time barred | It's more than 2 years since the 3B due date |
+| New claim | Can't read | Upload an Excel file without a password |
+| New claim | Wrong file | Upload the 2B or the purchase register |
 | New claim | Sheet missing, Columns missing | Upload the full file. This one has no B2B sheet. For columns: The file needs GSTIN |
 | New claim | 2B missing | Upload the 2B of March 2025 |
-| New claim | Can't read the file, Not a GSTR-3B | Upload the GSTR-3B PDF as downloaded from the portal |
-| New claim | Not a monthly 3B | Upload the 3B of one month |
-| New claim | Not filed yet | File this 3B on the portal, then upload it again |
+| New claim | Can't read, Wrong file | Upload the GSTR-3B PDF as downloaded from the portal |
+| New claim | Not monthly | Upload the 3B of one month |
+| New claim | Not filed | File this 3B on the portal, then upload it again |
 | New claim | Uploaded twice (2B) | Remove one of the March 2025 files |
-| New claim | Can't tell the month | Upload the 2B as downloaded from the portal |
-| New claim | Can't tell the GSTIN | Upload the 2B as downloaded from the portal |
+| New claim | Month unclear | Upload the 2B as downloaded from the portal |
+| New claim | GSTIN unclear | Upload the 2B as downloaded from the portal |
 | New claim | Another GSTIN | Upload this client's 2B. This one is for 29AAAAA0002A1Z5 |
 | New claim | Wrong month | Upload the right 2B. This one has a bill of 05-04-2025 |
 | New claim | Final 2B not ticked | Tick it, or upload the final 2B |

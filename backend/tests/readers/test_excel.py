@@ -17,7 +17,7 @@ from tests.samples.workbooks import to_bytes
 def test_unreadable_file(content):
     with pytest.raises(FileError) as error:
         open_sheets(content)
-    assert error.value.finding.name == "Can't read the file"
+    assert error.value.finding.name == "Can't read"
     assert error.value.finding.line == "Upload an Excel file without a password"
 
 

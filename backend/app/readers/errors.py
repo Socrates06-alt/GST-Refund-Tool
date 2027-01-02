@@ -16,11 +16,11 @@ class FileError(Exception):
 
 
 def cannot_read() -> FileError:
-    return FileError("Can't read the file", "Upload an Excel file without a password")
+    return FileError("Can't read", "Upload an Excel file without a password")
 
 
 def unknown_file() -> FileError:
-    return FileError("Not a 2B or a register", "Upload the 2B or a register")
+    return FileError("Wrong file", "Upload the 2B or a register")
 
 
 def sheet_missing(sheet: str) -> FileError:
@@ -38,36 +38,36 @@ def no_rows(what: str) -> FileError:
 
 
 def month_unknown() -> FileError:
-    return FileError("Can't tell the month", FROM_PORTAL)
+    return FileError("Month unclear", FROM_PORTAL)
 
 
 def gstin_unknown() -> FileError:
-    return FileError("Can't tell the GSTIN", FROM_PORTAL)
+    return FileError("GSTIN unclear", FROM_PORTAL)
 
 
 def cannot_read_gstr_1() -> FileError:
-    return FileError("Can't read the file", GSTR_1_FROM_PORTAL)
+    return FileError("Can't read", GSTR_1_FROM_PORTAL)
 
 
 def not_a_gstr_1() -> FileError:
-    return FileError("Not a GSTR-1", GSTR_1_FROM_PORTAL)
+    return FileError("Wrong file", GSTR_1_FROM_PORTAL)
 
 
 def not_filed() -> FileError:
-    return FileError("Not filed yet", "File this GSTR-1 on the portal, then upload it again")
+    return FileError("Not filed", "File this GSTR-1 on the portal, then upload it again")
 
 
 def cannot_read_gstr_3b() -> FileError:
-    return FileError("Can't read the file", GSTR_3B_FROM_PORTAL)
+    return FileError("Can't read", GSTR_3B_FROM_PORTAL)
 
 
 def not_a_gstr_3b() -> FileError:
-    return FileError("Not a GSTR-3B", GSTR_3B_FROM_PORTAL)
+    return FileError("Wrong file", GSTR_3B_FROM_PORTAL)
 
 
 def not_a_monthly_3b() -> FileError:
-    return FileError("Not a monthly 3B", "Upload the 3B of one month")
+    return FileError("Not monthly", "Upload the 3B of one month")
 
 
 def gstr_3b_not_filed() -> FileError:
-    return FileError("Not filed yet", "File this 3B on the portal, then upload it again")
+    return FileError("Not filed", "File this 3B on the portal, then upload it again")

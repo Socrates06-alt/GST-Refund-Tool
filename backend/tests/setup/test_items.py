@@ -89,7 +89,7 @@ def test_an_item_with_two_hsns_is_not_used_until_one_is_left(session, client):
 @pytest.mark.parametrize(
     ("content", "error"),
     [
-        (b"not excel", "Can't read the file"),
+        (b"not excel", "Can't read"),
         (workbooks.to_bytes(workbooks.items([])), "No rows in this file"),
         (workbooks.to_bytes(workbooks.items([("A", "6402")], hsn="Code")), "Columns missing"),
     ],

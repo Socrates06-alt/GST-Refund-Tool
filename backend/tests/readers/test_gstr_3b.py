@@ -48,15 +48,15 @@ def test_the_older_wording_of_a_row():
 
 
 def test_files_that_cannot_be_used():
-    assert refused(b"%PDF-1.4 damaged") == "Can't read the file"
-    assert refused(to_pdf([])) == "Can't read the file"  # a scan has no text
-    assert refused(to_pdf(["Form GSTR-1"])) == "Not a GSTR-3B"
-    assert refused(gstr_3b(arn="")) == "Not filed yet"
+    assert refused(b"%PDF-1.4 damaged") == "Can't read"
+    assert refused(to_pdf([])) == "Can't read"  # a scan has no text
+    assert refused(to_pdf(["Form GSTR-1"])) == "Wrong file"
+    assert refused(gstr_3b(arn="")) == "Not filed"
     quarter = [line.replace("Period March", "Period Jan-Mar") for line in lines_of()]
-    assert refused(to_pdf(quarter)) == "Not a monthly 3B"
+    assert refused(to_pdf(quarter)) == "Not monthly"
 
 
 @pytest.mark.parametrize("row", ["(d) Inward", "(3) Inward", "(5) All", "(1) As per", "(2) Others"])
 def test_an_amount_is_never_guessed(row):
     lines = [line.rsplit(" ", 1)[0] if line.startswith(row) else line for line in lines_of()]
-    assert refused(to_pdf(lines)) == "Can't read the file"
+    assert refused(to_pdf(lines)) == "Can't read"

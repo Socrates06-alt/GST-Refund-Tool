@@ -220,7 +220,7 @@ You see the result after each stage, before the next one starts.
 - "GSTR-1/IFF/GSTR-5 Period" is the **supplier's** period. It must not be taken as the 2B month.
 
 **Do**
-1. Open the file. If it's damaged, locked or not Excel, give "Can't read the file".
+1. Open the file. If it's damaged, locked or not Excel, give "Can't read".
 2. Find the B2B and B2B-CDNR sheets by exact name, so "B2B (ITC Reversal)" or "B2B(Rejected)" isn't used by mistake.
 3. Join the heading rows, and find each needed column by its name.
 4. Take the month and GSTIN from "Read me". If it's missing, take them from the file name.

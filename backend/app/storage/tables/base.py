@@ -24,14 +24,17 @@ class MonthColumn(TypeDecorator[Month]):
         return Month.of(value) if value else None
 
 
-def choice(kind: type[StrEnum]) -> Enum:
-    """A column that takes only the values of a list, saved as the client reads them."""
+def choice(kind: type[StrEnum], name: str = "") -> Enum:
+    """A column that takes only the values of a list, saved as the client reads them.
+
+    The name is needed for a second column of the same list in a table.
+    """
     return Enum(
         kind,
         native_enum=False,
         create_constraint=True,
         length=40,
-        name=kind.__name__.lower(),
+        name=name or kind.__name__.lower(),
         values_callable=lambda options: [option.value for option in options],
     )
 

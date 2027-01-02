@@ -55,7 +55,7 @@ def test_the_2bs_give_the_months():
     assert months(two_b(month=MAR), two_b(2, month=FEB), two_b(3, month=FEB)) == [FEB, MAR]
     assert months(two_b(month=FEB), two_b(2, month=APR)) == [FEB, MAR, APR]
     assert months(two_b(month=FEB), two_b(2, month=APR, gstin=OTHER_CLIENT)) == [FEB]
-    broken = UploadedFile(1, None, Finding("Can't read the file", "Upload"))
+    broken = UploadedFile(1, None, Finding("Can't read", "Upload"))
     assert months(broken) == []
 
 
@@ -74,13 +74,13 @@ def test_a_month_that_cannot_be_claimed():
     assert months(february, april, closed=[MAR]) == [FEB]
     assert months(february, april, before=[APR], closed=[MAR]) == [APR]
     line = "Remove this 2B, and claim April 2025 separately"
-    assert check(february, april, months=(FEB,), closed=[MAR]) == [(3, "Months not together", line)]
+    assert check(february, april, months=(FEB,), closed=[MAR]) == [(3, "Month gap", line)]
 
 
 def test_a_2b_outside_the_picked_months():
     line = "Change From or To, or remove this 2B"
     found = check(two_b(), two_b(2, month=FEB, latest=None), picked=True)
-    assert found == [(2, "Not in these months", line)]
+    assert found == [(2, "Other month", line)]
 
 
 def test_without_a_2b_it_is_never_ready():
@@ -101,8 +101,8 @@ def test_each_month_has_its_own_time_limit():
     files = two_b(), two_b(2, month=APR)
     late = {MAR: date(2023, 5, 20), APR: None}
     assert check(*files, months=(MAR, APR), due_dates=late) == [
-        (MAR, "Time limit over", "It's more than 2 years since the 3B due date"),
-        (APR, "Due date missing", "Type the 3B due date"),
+        (MAR, "Time barred", "It's more than 2 years since the 3B due date"),
+        (APR, "Date missing", "Type the 3B due date"),
     ]
 
 
@@ -162,10 +162,10 @@ def test_register_tick():
 
 
 def test_one_bad_file_does_not_hide_another():
-    broken = UploadedFile(1, FileKind.REGISTER, Finding("Can't read the file", "Upload"))
+    broken = UploadedFile(1, FileKind.REGISTER, Finding("Can't read", "Upload"))
     found = check(broken, two_b(2, latest=date(2025, 4, 1)))
     assert [(where, name) for where, name, _ in found] == [
-        (1, "Can't read the file"),
+        (1, "Can't read"),
         (2, "Wrong month"),
     ]
 
@@ -200,9 +200,9 @@ def test_errors_of_a_gstr_1():
     line = "Remove one of the March 2025 files"
     assert only() == ["Uploaded twice", line]
     line = "Change From or To, or remove this GSTR-1"
-    assert only(file={"month": FEB}, picked=True) == ["Not in these months", line]
+    assert only(file={"month": FEB}, picked=True) == ["Other month", line]
     line = "Remove this GSTR-1, and claim February 2025 separately"
-    assert only(file={"month": FEB}) == ["Months not together", line]
+    assert only(file={"month": FEB}) == ["Month gap", line]
 
 
 def test_a_month_in_several_gstr_1_files():

@@ -36,7 +36,7 @@ def test_what_is_wrong_with_a_name_or_number():
 
 def test_names_that_change():
     assert "number" in explain("Taxable Value invalid")
-    assert explain("Can't read the file") == ""
+    assert explain("Can't read") == ""
 
 
 def test_the_lists_of_the_client_box():

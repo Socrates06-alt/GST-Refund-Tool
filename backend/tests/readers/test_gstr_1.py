@@ -140,17 +140,17 @@ GOOD = samples.to_json(samples.gstr_1(MARCH))
 
 
 @pytest.mark.parametrize("content, expected", [
-    (samples.to_json(TWO_B), "Not a GSTR-1"),
-    (samples.to_json(THREE_B), "Not a GSTR-1"),
-    (b"[]", "Not a GSTR-1"),
-    (samples.to_zip(), "Not a GSTR-1"),
-    (samples.to_zip(GOOD, name="{}.txt"), "Not a GSTR-1"),
-    (samples.to_zip(GOOD, samples.to_json(samples.gstr_1(month="022025"))), "Not a GSTR-1"),
-    (samples.to_json(samples.gstr_1(MARCH, filed=None)), "Not filed yet"),
-    (GOOD[:-9], "Can't read the file"),
-    (samples.to_zip(GOOD[:-9]), "Can't read the file"),
-    (samples.to_zip(GOOD)[:-30], "Can't read the file"),
-    (b'{"a":' * 100000, "Can't read the file"),
+    (samples.to_json(TWO_B), "Wrong file"),
+    (samples.to_json(THREE_B), "Wrong file"),
+    (b"[]", "Wrong file"),
+    (samples.to_zip(), "Wrong file"),
+    (samples.to_zip(GOOD, name="{}.txt"), "Wrong file"),
+    (samples.to_zip(GOOD, samples.to_json(samples.gstr_1(month="022025"))), "Wrong file"),
+    (samples.to_json(samples.gstr_1(MARCH, filed=None)), "Not filed"),
+    (GOOD[:-9], "Can't read"),
+    (samples.to_zip(GOOD[:-9]), "Can't read"),
+    (samples.to_zip(GOOD)[:-30], "Can't read"),
+    (b'{"a":' * 100000, "Can't read"),
 ])  # fmt: skip
 def test_a_file_that_cant_be_used(content, expected):
     with pytest.raises(FileError, match=expected):
@@ -159,7 +159,7 @@ def test_a_file_that_cant_be_used(content, expected):
 
 def test_a_zip_too_big_once_opened(monkeypatch):
     monkeypatch.setattr(gstr1, "MOST_OPENED", 100)
-    with pytest.raises(FileError, match="Can't read the file"):
+    with pytest.raises(FileError, match="Can't read"):
         read_gstr_1(samples.to_zip(GOOD))
 
 

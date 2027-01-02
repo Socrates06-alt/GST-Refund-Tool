@@ -49,7 +49,7 @@ No shadows and no colour blends.
 - Only the tour explains the buttons, in a small box beside one button at a time, with a black outline around that button. One or two short sentences each. It never covers a pop-up or a list, and it can be skipped.
 - A list that opens under a button is only as wide as what's in it, and at most 440px.
 - A filter's list never has to be closed first. It closes once the mouse rests on a status, or on a click elsewhere.
-- In a sheet, an error shows only its name, with a small info icon. Resting the mouse on it opens what the error means and what to do, and a click keeps that open. In the review, every status opens this way, Ready too. Outside a sheet, the line stays below the error.
+- In a sheet, an error shows only its name, with a small info icon. Resting the mouse on it opens what the error means and what to do, and a click keeps that open. In the review, every status opens this way, Ready too. So does every error in New claim. In a pop-up, the line stays below the error.
 - Every date and month is picked from the same calendar, and a date can be typed too. Its month and its year each open a list to pick from.
 - Every box to type or pick in looks the same, the search included: white, with a grey border that turns black while it's used. Nothing is blue.
 - Whatever opens under a button never stops the page: it moves along with its row, and closes on a click elsewhere or once the row is out of view.
@@ -57,7 +57,7 @@ No shadows and no colour blends.
 - What can be done about an error is a small button below it, in line with its text. If it's a value for a cell, the cell has the same values in a dropdown, and can still be typed in. What's for the whole row is at the bottom, below a line.
 - A suggestion for one cell opens right below it: an amber dot, a short question, the value now and the new one, then **Use** in black and **Keep** in white. It never takes the keys, so the client can go on typing.
 - New claim is one grey panel without a border, in four columns: a name, then its ovals, all of one length and 36px high. What's only to read, such as Claim by, has no oval.
-- A file is as small as a button: a tick and its name, with its error below. In New claim each month is one line, with its 2B, GSTR-1 and 3B. An empty place is dashed, and one that's missing is red and says so.
+- A file is as small as a button: a tick and its name. If something is wrong with it, the same oval turns red and has the error's name, two words, and the info icon. It stays where the file was uploaded, and never gets a line of its own. In New claim each month is one line, with its 2B, GSTR-1 and 3B. An empty place is dashed, and one that's missing is red and says so.
 - What can't be undone asks once, in a list under its bin, which says what goes, in a few words.
 - A button that fills many rows first shows what goes where, and the client can clear any of it. Its own button says how many rows it fills.
 - Every Add button opens the same pop-up, with a cross to close it. Nothing in it is wrong until Add is pressed, and then each error is below its own box.

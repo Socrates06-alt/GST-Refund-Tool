@@ -86,7 +86,7 @@ def test_time_limit():
     assert check_time_limit(month, due, date(2025, 6, 20)) is None
     late = check_time_limit(month, due, date(2025, 6, 21))
     assert (late.name, late.line) == (
-        "Time limit over",
+        "Time barred",
         "It's more than 2 years since the 3B due date",
     )
     assert late.field == "052023"
@@ -95,7 +95,7 @@ def test_time_limit():
 
 def test_a_cleared_due_date():
     found = check_time_limit(MAR, None, TODAY)
-    assert (found.name, found.line) == ("Due date missing", "Type the 3B due date")
+    assert (found.name, found.line) == ("Date missing", "Type the 3B due date")
 
 
 def test_due_dates_at_the_edges():

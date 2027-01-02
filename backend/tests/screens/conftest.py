@@ -194,6 +194,11 @@ class Screen:
         dropdown.click()
         self.page.get_by_role("option", name=option, exact=True).click()
 
+    def wrong(self, file: str, error: str, line: str):
+        """Opens what's wrong with a file, from its own place."""
+        self.button(f"{file}, {error}").last.click()
+        expect(self.page.locator(".pop")).to_contain_text(line)
+
     def pick_month(self, box, month: str):
         """`month` as March 2025, from the calendar of this box."""
         box.click()

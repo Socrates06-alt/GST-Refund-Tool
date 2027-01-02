@@ -99,8 +99,8 @@ def check_upload(
     def outside(file: UploadedFile) -> Finding:
         this = f"this {MONTHLY[file.kind]}"
         if months_picked:
-            return Finding("Not in these months", f"Change From or To, or remove {this}")
-        return Finding("Months not together", f"Remove {this}, and claim {file.month} separately")
+            return Finding("Other month", f"Change From or To, or remove {this}")
+        return Finding("Month gap", f"Remove {this}, and claim {file.month} separately")
 
     found: dict[int, Finding] = {file.id: file.error for file in files if file.error}
     for file in monthly:

@@ -8,6 +8,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.core.dates import Month
 from app.core.file_kind import FileKind
+from app.core.finding import Refused
 from app.setup.claims import (
     NotAllowed,
     mark_exported,
@@ -23,6 +24,7 @@ from app.setup.upload import (
     pick_months,
     remove_file,
     set_ticks,
+    where_shown,
 )
 from app.setup.uploaded_rows import list_register_items, list_sales
 from app.storage.records import NotFound
@@ -49,9 +51,10 @@ def claim(session, client):
 
 @pytest.fixture
 def add(session, store, client, claim):
-    def add(book, name=NAME):
+    def add(book, name=NAME, **place):
         content = book if isinstance(book, bytes) else samples.to_bytes(book)
-        return add_file(session, store, client, claim.id, name, content, today=TODAY)
+        args = (session, store, client, claim.id, name, content)
+        return add_file(*args, **place, today=TODAY)
 
     return add
 
@@ -93,9 +96,9 @@ def names(session, client, claim):
 
 
 def test_an_unreadable_file_is_kept_with_its_error(session, client, claim, add):
-    file = add(b"not excel")
+    file = add(b"not excel", place=FileKind.TWO_B)
     add(samples.register(MARCH.items))
-    assert check_claim_files(session, client, claim).files[file.id].name == "Can't read the file"
+    assert check_claim_files(session, client, claim).files[file.id].name == "Can't read"
 
 
 def month_2b(name, year="2024-25", **more):
@@ -139,7 +142,7 @@ def test_picked_months_stay(session, store, client, claim, add):
     file = add(two_b())
     add(month_2b("April", "2025-26"))
     assert claim.title == "February 2025 to March 2025"
-    assert names(session, client, claim) == ["Not in these months"]
+    assert names(session, client, claim) == ["Other month"]
     remove_file(session, store, client, claim.id, file.id, today=TODAY)
     assert claim.title == "February 2025 to March 2025"
     claim.months[1].due_date = date(2025, 5, 2)
@@ -158,8 +161,39 @@ def test_a_month_stays_in_its_claim(session, client, claim, add):
 
 
 def test_neither_a_2b_nor_a_register(session, client, claim, add):
-    assert add(samples.master(MARCH.master_rows)).kind is None
-    assert names(session, client, claim) == ["Not a 2B or a register"]
+    file = add(samples.master(MARCH.master_rows), place=FileKind.REGISTER)
+    assert file.kind is None
+    assert names(session, client, claim) == ["Wrong file"]
+
+
+def test_a_file_that_goes_nowhere_is_refused(claim, session, add):
+    """Neither the file nor the client says where it goes, so there's no place for its error."""
+    with pytest.raises(Refused, match="not added: Upload an Excel file"):
+        add(b"not excel", "scan.xlsx")
+    with pytest.raises(Refused, match="Upload the 2B as downloaded from the portal"):
+        add(samples.gstr_2b(period=None), "a.xlsx")  # a 2B, but of no month
+    assert list_files(session, claim) == []
+
+
+def test_an_error_is_shown_where_the_file_was_uploaded(session, client, claim, add):
+    march, april = Month(2025, 3), Month(2025, 4)
+    pick_months(session, client, claim.id, march, march, today=TODAY)
+
+    def shown(book, *place):
+        file = add(book, **dict(zip(("place", "place_month"), place, strict=False)))
+        wrong = file.id in check_claim_files(session, client, claim, today=TODAY).files
+        return wrong, where_shown(file, [march], wrong=wrong)
+
+    of_april = month_2b("April", "2025-26")
+    two_b_, sales = FileKind.TWO_B, FileKind.SALES
+    assert shown(b"not excel", two_b_, march) == (True, (two_b_, march))
+    assert shown(of_april, two_b_, march) == (True, (two_b_, march))
+    assert shown(of_april, FileKind.GSTR_1, march) == (True, (FileKind.GSTR_1, march))
+    assert shown(of_april) == (True, (two_b_, april))  # its own month, as no place was picked
+    assert shown(of_april, two_b_) == (True, (two_b_, None))
+    assert shown(b"not excel", sales) == (True, (sales, None))
+    # Once it's right, it goes where it belongs
+    assert shown(two_b(), FileKind.GSTR_1, april) == (False, (two_b_, march))
 
 
 def test_a_february_invoice_in_march_is_fine_but_april_is_not(session, client, claim, add):
@@ -257,10 +291,10 @@ def test_a_gstr_1_uploaded_twice(session, client, claim, add):
 
 
 def test_what_is_wrong_with_a_gstr_1(session, client, claim, add):
-    add(gstr_1(*SALES, filed=None))
+    add(gstr_1(*SALES, filed=None), place=FileKind.GSTR_1)
     add(gstr_1(*SALES, gstin=samples.OTHER_CLIENT))
     add(gstr_1(*SALES, month="022025"))
-    assert names(session, client, claim) == ["Not filed yet", "Another GSTIN", "Wrong month"]
+    assert names(session, client, claim) == ["Not filed", "Another GSTIN", "Wrong month"]
 
 
 def test_the_place_helps_only_if_the_file_doesnt_say(session, store, client, claim):
@@ -270,9 +304,9 @@ def test_the_place_helps_only_if_the_file_doesnt_say(session, store, client, cla
         return file.kind, file.error_name, file.error_line
 
     from_portal = "Upload the GSTR-1 as downloaded from the portal"
-    assert place(b"?", FileKind.GSTR_1) == (None, "Can't read the file", from_portal)
+    assert place(b"?", FileKind.GSTR_1) == (None, "Can't read", from_portal)
     other = samples.to_bytes(samples.master(MARCH.master_rows))
-    assert place(other, FileKind.GSTR_1) == (None, "Not a GSTR-1", from_portal)
+    assert place(other, FileKind.GSTR_1) == (None, "Wrong file", from_portal)
     assert place(samples.to_bytes(two_b()), FileKind.GSTR_1)[0] is FileKind.TWO_B
     book = samples_of_sales.sales_register(SALES)
     book.active["A1"], book.active.title = "Report", "Sheet1"

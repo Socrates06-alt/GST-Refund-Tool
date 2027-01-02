@@ -35,7 +35,7 @@ def test_one_with_something_missing_is_still_told():
 
 @pytest.mark.parametrize("book", [Workbook(), samples.master(MARCH.master_rows)])
 def test_any_other_file(book):
-    with pytest.raises(FileError, match="Not a 2B or a register"):
+    with pytest.raises(FileError, match="Wrong file"):
         kind(book)
 
 

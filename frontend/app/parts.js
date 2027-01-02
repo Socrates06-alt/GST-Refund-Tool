@@ -128,11 +128,12 @@ export const Pill = ({ colour = "", text }) => html`<span class=${`pill ${colour
 
 const STATUS_COLOURS = { Exported: "green", Filed: "green", Ready: "green" };
 /**
- * The first of a row's errors, or a status. Pointing at it, or a click, opens what each error means
+ * The first of a row's errors, or a status, or what's wrong with a `file`, as its oval. Pointing at it, or a click, opens what each error means
  * and what to do. After a click it stays open.
- * Each cell of the row says its column in data-field, to go to it from there.
+ * Each cell of the row says its column in data-field, to go to it from there. `picks` are
+ * buttons for the whole, each { text, go }.
  */
-export function Status({ errors = [], text }) {
+export function Status({ errors = [], text, file, picks = [] }) {
   const button = useRef();
   const [open, setOpen] = useState(""); // or "hover" or "click"
   const hover = useHover(() => setOpen("hover"), () => setOpen((now) => (now === "hover" ? "" : now)));
@@ -144,11 +145,12 @@ export function Status({ errors = [], text }) {
     (cell || button.current).focus();
   };
   return html`
-    <button type="button" ref=${button} class="pill red" aria-haspopup="true" onPointerMove=${hover.over} onPointerLeave=${hover.leave}
+    <button type="button" ref=${button} class=${file ? "file bad" : "pill red"} aria-label=${file && `${file}, ${errors[0].name}`} aria-haspopup="true" onPointerMove=${hover.over} onPointerLeave=${hover.leave}
       onClick=${() => { hover.clicked(button.current); setOpen(open === "click" ? "" : "click"); }}>
-      <span class="dot red" aria-hidden="true" />${errors[0].name}${more}<${Icon} name="info" size="14" /></button>
-    ${open && html`<${Pop} label=${errors[0].name} anchor=${button.current} beside hover=${open === "hover" ? hover : null} onClose=${() => setOpen("")}
-      items=${errors.map((error) => ({ ...explained(error), dot: "red", go: () => goTo(error.field) }))} />`}`;
+      ${file ? html`<span>${errors[0].name}</span>` : html`<span class="dot red" aria-hidden="true" />${errors[0].name}${more}`}<${Icon} name="info" size="14" /></button>
+    ${open && html`<${Pop} title=${file} label=${errors[0].name} anchor=${button.current} beside hover=${open === "hover" ? hover : null} onClose=${() => setOpen("")}
+      items=${[...errors.map((error) => ({ ...explained(error), dot: "red", go: () => goTo(error.field) })),
+        { picks: picks.map(({ text: name, go }) => ({ text: name, go: () => { setOpen(""); go(); } })) }]} />`}`;
 }
 
 /** An error or a note, as an item of a Pop: its name, what it means and what to do. */
@@ -176,20 +178,25 @@ const EXCEL = ".xlsx,.xls,.xlsm";
 const PORTAL = ".json,.zip"; // as the portal gives a GSTR-1
 const PDF = ".pdf"; // and a GSTR-3B
 const ACCEPTS = { excel: EXCEL, portal: PORTAL, pdf: PDF, all: `${EXCEL},${PORTAL},${PDF}` };
-/**
- * A button that opens the computer's own file picker. `label` is its full name, if `children` is short.
- * `takes` is "excel", "portal", "pdf" or "all". Without children it's only its `icon`.
- */
-export function FileButton({ label, tip, takes = "excel", many = false, kind = "b", icon = "upload", onFiles, disabled, children }) {
-  const input = useRef();
+/** The computer's own file picker: `input` is to be drawn, and `open` opens it. `takes` is "excel", "portal", "pdf" or "all". */
+export function useFilePicker({ takes = "excel", many = false, onFiles }) {
+  const box = useRef();
   const picked = () => {
-    const files = [...input.current.files];
-    input.current.value = ""; // so the same file can be picked again
+    const files = [...box.current.files];
+    box.current.value = ""; // so the same file can be picked again
     if (files.length) onFiles(files);
   };
+  return { input: html`<input ref=${box} type="file" accept=${ACCEPTS[takes]} multiple=${many} hidden onChange=${picked} />`, open: () => box.current.click() };
+}
+
+/**
+ * A button that opens the file picker. `label` is its full name, if `children` is short. Without children it's only its `icon`.
+ */
+export function FileButton({ label, tip, takes, many, kind = "b", icon = "upload", onFiles, disabled, children }) {
+  const { input, open } = useFilePicker({ takes, many, onFiles });
   return html`
-    <input ref=${input} type="file" accept=${ACCEPTS[takes]} multiple=${many} hidden onChange=${picked} />
-    <button type="button" class=${kind} data-tip=${tip} aria-label=${label} title=${children ? null : label} disabled=${disabled} onClick=${() => input.current.click()}><${Icon} name=${icon} />${children}</button>`;
+    ${input}
+    <button type="button" class=${kind} data-tip=${tip} aria-label=${label} title=${children ? null : label} disabled=${disabled} onClick=${open}><${Icon} name=${icon} />${children}</button>`;
 }
 
 /** Takes files dropped anywhere, as the browser would open them instead. Gives whether some are held over the page. */

@@ -53,9 +53,9 @@ def test_progress_is_seen_meanwhile(browser, claim, monkeypatch):
 
 
 def test_a_file_that_cant_be_read_is_shown_with_its_error(browser, claim):
-    assert browser.upload(claim, "2b.xlsx", b"nothing")["status"] == "Done"
+    assert browser.upload(claim, "2b.xlsx", b"nothing", place="GSTR-2B")["status"] == "Done"
     [file] = browser.ask("GET", f"{claim}/files")["files"]
-    assert file["error"]["name"] == "Can't read the file"
+    assert file["error"]["name"] == "Can't read"
     browser.upload(claim, "right.xlsx", TWO_B, instead_of=file["id"])
     [file] = browser.ask("GET", f"{claim}/files")["files"]
     assert (file["name"], file["error"]) == ("right.xlsx", None)

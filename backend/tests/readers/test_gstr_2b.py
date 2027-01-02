@@ -101,8 +101,8 @@ def test_month_and_gstin_from_the_file_name():
 def test_no_month_or_gstin_anywhere():
     book = samples.gstr_2b(period=None)
     portal = "Upload the 2B as downloaded from the portal"
-    assert finding(book, "march.xlsx") == ("Can't tell the month", portal)
-    assert finding(book, "032025.xlsx") == ("Can't tell the GSTIN", portal)
+    assert finding(book, "march.xlsx") == ("Month unclear", portal)
+    assert finding(book, "032025.xlsx") == ("GSTIN unclear", portal)
 
 
 def test_the_suppliers_period_is_never_the_month():

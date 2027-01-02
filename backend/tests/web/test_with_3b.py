@@ -167,7 +167,7 @@ def test_what_is_wrong_with_a_3b(browser, claim):
     fill(browser, claim)
 
     def error(content):
-        browser.upload(claim, "3b.pdf", content)
+        browser.upload(claim, "3b.pdf", content, place="GSTR-3B")
         file = files(browser, claim)["files"][-1]
         browser.ask("DELETE", f"{claim}/files/{file['id']}")
         return file["error"] and (file["error"]["name"], file["error"]["line"])
@@ -176,10 +176,10 @@ def test_what_is_wrong_with_a_3b(browser, claim):
     assert error(gstr_3b()) is None
     assert error(gstr_3b(gstin=other))[0] == "Another GSTIN"
     assert error(gstr_3b(month=Month(2024, 11))) == (
-        "Months not together", "Remove this 3B, and claim November 2024 separately",
+        "Month gap", "Remove this 3B, and claim November 2024 separately",
     )  # fmt: skip
     assert error(gstr_3b(arn="")) == (
-        "Not filed yet", "File this 3B on the portal, then upload it again",
+        "Not filed", "File this 3B on the portal, then upload it again",
     )  # fmt: skip
     browser.upload(claim, "first.pdf", gstr_3b())
     assert error(gstr_3b())[0] == "Uploaded twice"
@@ -195,7 +195,7 @@ def test_a_3b_uploaded_first(browser, claim):
     browser.upload(claim, "2b.xlsx", samples.to_bytes(two_b))
     screen = files(browser, claim)
     assert screen["claim"]["title"] == "February 2025"
-    assert screen["files"][0]["error"]["name"] == "Months not together"
+    assert screen["files"][0]["error"]["name"] == "Month gap"
 
 
 def test_the_reversals_come_from_3b_if_every_month_has_one(browser, claim):

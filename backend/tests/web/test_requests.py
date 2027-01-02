@@ -180,7 +180,7 @@ def test_the_master(browser):
     assert len(left) == 3
     wrong = {"file": ("m.xlsx", b"not Excel")}
     assert browser.errors("POST", f"{master}/file", files=wrong) == [
-        ("Can't read the file", "Upload an Excel file without a password")
+        ("Can't read", "Upload an Excel file without a password")
     ]
 
 
@@ -230,7 +230,7 @@ def test_the_last_day_to_claim(browser):
     book = samples.to_bytes(samples.gstr_2b(period=("April", "2023-24")))
     browser.upload(claim, "2b.xlsx", book)
     [month] = browser.ask("GET", f"{claim}/files")["months"]
-    assert (month["last_day"], month["error"]["name"]) == ("2025-05-20", "Time limit over")
+    assert (month["last_day"], month["error"]["name"]) == ("2025-05-20", "Time barred")
 
     def change(due_date):
         new = {"month": "042023", "due_date": due_date}
@@ -239,9 +239,9 @@ def test_the_last_day_to_claim(browser):
         return month["last_day"], month["error"] and month["error"]["name"]
 
     assert not month["due_changed"]
-    assert change("2023-05-20") == ("2025-05-20", "Time limit over")
+    assert change("2023-05-20") == ("2025-05-20", "Time barred")
     assert change("2023-07-20") == ("2025-07-20", None)
-    assert change(None) == (None, "Due date missing")
+    assert change(None) == (None, "Date missing")
     browser.ask("PUT", f"{claim}/due-date", 404, json={"month": "052023", "due_date": None})
 
 

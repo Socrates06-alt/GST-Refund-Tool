@@ -88,7 +88,7 @@ Columns: Item, HSN, First found in.
 | 3 | HSN invalid | Not 4, 6 or 8 digits | Corrects it |
 | 4 | Already in the list | The same item is there, while typing a row | Changes that row instead |
 | 5 | Two HSNs | After an upload, the same item has different HSNs | Keeps the right one, and removes the others |
-| 6 | Can't read the file | Damaged, locked with a password, or not an Excel file | Uploads the right file |
+| 6 | Can't read | Damaged, locked with a password, or not an Excel file | Uploads the right file |
 | 7 | Columns missing | Item or HSN/SAC isn't there | Uploads the right file |
 | 8 | No rows in this file | It has only its headings | Fills it in, and uploads it again |
 
@@ -122,15 +122,15 @@ Columns: Item, HSN, First found in.
 
 | # | File | Error | When | Client does |
 |---|---|---|---|---|
-| 1 | Any | Can't read the file | Damaged, or locked with a password | Uploads the right file |
-| 2 | JSON or ZIP | Not a GSTR-1 | It's another JSON, such as a 2B or 3B, or a ZIP without one | Uploads the GSTR-1 |
+| 1 | Any | Can't read | Damaged, or locked with a password | Uploads the right file |
+| 2 | JSON or ZIP | Wrong file | It's another JSON, such as a 2B or 3B, or a ZIP without one | Uploads the GSTR-1 |
 | 3 | GSTR-1 | GSTR-1 missing | A month from From to To has none | Uploads it |
-| 4 | GSTR-1, GSTR-1A | Not filed yet | It has no filing date | Files it on the portal, then uploads it again |
+| 4 | GSTR-1, GSTR-1A | Not filed | It has no filing date | Files it on the portal, then uploads it again |
 | 5 | GSTR-1, GSTR-1A | Uploaded twice | Two files of the same form have the same invoice for one month | Removes one |
 | 6 | GSTR-1, GSTR-1A | Another GSTIN | It isn't the client's | Uploads the right file |
 | 7 | GSTR-1, GSTR-1A | Before GST, Future month | Its month is before July 2017, or hasn't come yet | Removes it |
 | 8 | GSTR-1, GSTR-1A | Already claimed, Too early | Its month is in another claim, or a later month is filed | Removes it |
-| 9 | GSTR-1, GSTR-1A | Not in these months, Months not together | As for a [2B](tool_order.md#screen-3-new-claim) | Changes From or To, or removes it |
+| 9 | GSTR-1, GSTR-1A | Other month, Month gap | As for a [2B](tool_order.md#screen-3-new-claim) | Changes From or To, or removes it |
 | 10 | GSTR-1, GSTR-1A | Wrong month | It has a document dated after its month | Uploads the right file |
 | 11 | Register | Columns missing | A needed column isn't there | Uploads the full file |
 | 12 | Register | Uploaded twice | The same file again, even with a new name | Removes one |
@@ -584,10 +584,10 @@ Wording that's the same as on the inward side is in [tool_order.md](tool_order.m
 | Outward master | Item missing | Type the item's name |
 | Outward master | HSN missing, HSN invalid | Type 4, 6 or 8 digits |
 | Outward master | Already in the list | Change the HSN in that row instead |
-| New claim | Can't read the file | Upload the GSTR-1 as downloaded from the portal |
-| New claim | Not a GSTR-1 | Upload the GSTR-1 as downloaded from the portal |
+| New claim | Can't read | Upload the GSTR-1 as downloaded from the portal |
+| New claim | Wrong file | Upload the GSTR-1 as downloaded from the portal |
 | New claim | GSTR-1 missing | Upload the GSTR-1 of March 2025 |
-| New claim | Not filed yet | File this GSTR-1 on the portal, then upload it again |
+| New claim | Not filed | File this GSTR-1 on the portal, then upload it again |
 | New claim | Uploaded twice | Remove one of the March 2025 files |
 | New claim | Another GSTIN | Upload this client's GSTR-1. This one is for 29AAAAA0002A1Z5 |
 | New claim | Wrong month | Upload the right GSTR-1. This one has a bill of 05-04-2025 |

@@ -105,7 +105,7 @@ def test_the_master(screen):
     expect(screen.button("Inward 3")).to_be_visible()
     expect(screen.button("Master 3")).to_be_visible()
     screen.pick_file("Upload master", "m.xlsx", b"not Excel")
-    screen.message("Can't read the file. Upload an Excel file without a password")
+    screen.message("Can't read. Upload an Excel file without a password")
 
     screen.button("Add row").click()
     cell = screen.page.get_by_label
@@ -195,11 +195,13 @@ def test_earlier_claims_and_months(screen):
     expect(screen.page.get_by_label("From month")).to_have_text("February 2025")
     expect(screen.button("Continue to review")).to_be_disabled()
     screen.pick_file("Upload files", "jan.xlsx", month_2b("January"))
-    screen.sees("Remove this 2B, or check the December 2024 to January 2025 claim")
-    screen.pick_file("Replace jan.xlsx", "nov.xlsx", month_2b("November"))
-    screen.sees("A later month is filed, so this one can't be claimed")
+    line = "Remove this 2B, or check the December 2024 to January 2025 claim"
+    screen.wrong("jan.xlsx", "Already claimed", line)
+    screen.pick_file("Replace", "nov.xlsx", month_2b("November"))
+    line = "A later month is filed, so this one can't be claimed"
+    screen.wrong("nov.xlsx", "Too early", line)
     screen.title("New claim")
-    screen.pick_file("Replace nov.xlsx", "feb.xlsx", month_2b("February"))
+    screen.pick_file("Replace", "feb.xlsx", month_2b("February"))
     screen.title("February 2025")
     screen.pick_file("Upload files", "apr.xlsx", month_2b("April", "2025-26"))
     screen.title("February 2025 to April 2025")
@@ -225,11 +227,14 @@ def month_2b(month, year="2024-25"):
 def test_the_files(screen):
     screen.add_client()
     screen.start_claim()
-    screen.pick_file("Upload files", "wrong.xlsx", b"not Excel")
-    screen.sees("Upload an Excel file without a password")
-    screen.pick_file("Replace wrong.xlsx", "master.xlsx", MASTER)
-    screen.sees("Upload the 2B or a register")
-    screen.pick_file("Replace master.xlsx", "march.xlsx", TWO_B)
+    screen.pick_file("Upload files", "scan.xlsx", b"not Excel")  # it could be for any place
+    screen.message("scan.xlsx not added. Upload an Excel file without a password")
+    expect(screen.page.locator(".file.bad")).to_have_count(0)
+    screen.pick_file("Upload the 2B", "wrong.xlsx", b"not Excel")
+    screen.wrong("wrong.xlsx", "Can't read", "Upload an Excel file without a password")
+    screen.pick_file("Replace", "master.xlsx", MASTER)
+    screen.wrong("master.xlsx", "Wrong file", "Upload the 2B or a register")
+    screen.pick_file("Replace", "march.xlsx", TWO_B)
     screen.title("March 2025")
     expect(screen.page.locator(".file.good")).to_have_count(1)
     expect(screen.page.locator(".file.bad")).to_have_count(0)
@@ -237,15 +242,17 @@ def test_the_files(screen):
     screen.page.get_by_label("This is the final 2B").check()
     expect(screen.button("Continue to review")).to_be_disabled()
     screen.pick_file("Upload the GSTR-1 of March 2025", "r1.json", b"{}")
-    screen.sees("Upload the GSTR-1 as downloaded from the portal")
-    screen.pick_file("Replace r1.json", "r1.json", GSTR_1)
+    place = screen.page.locator(".slot[data-kind=GSTR-1] .file")
+    expect(place).to_have_text("Wrong file")  # where it was uploaded
+    screen.wrong("r1.json", "Wrong file", "Upload the GSTR-1 as downloaded from the portal")
+    screen.pick_file("Replace", "r1.json", GSTR_1)
     expect(screen.page.locator(".file.good")).to_have_count(2)
     expect(screen.button("Continue to review")).to_be_enabled()
     register = samples.to_bytes(samples.register(SAMPLE.items))
     for _ in range(2):
         screen.pick_file("Upload files", "r.xlsx", register)
-    screen.sees("Remove one, so its items don't double")
-    screen.button("Remove r.xlsx").last.click()
+    screen.wrong("r.xlsx", "Uploaded twice", "Remove one, so its items don't double")
+    screen.button("Remove").click()
     expect(screen.page.get_by_text("Uploaded twice")).to_have_count(0)
 
 
@@ -281,6 +288,7 @@ def test_picking_the_months(screen):
     first, last = screen.page.get_by_label("From month"), screen.page.get_by_label("To month")
     expect(first).to_have_text("February 2025")  # the next one to claim
     screen.pick_month(first, "January 2025")
+    screen.button("Already claimed").click()
     screen.sees("Pick other months, or check the January 2025 claim")
     screen.link("Sample Footwear Exports").click()
     expect(screen.link("Continue New claim")).to_have_count(0)  # refused, so nothing was made
@@ -299,7 +307,9 @@ def test_picking_the_months(screen):
     screen.pick_month(first, "April 2025")
     screen.title("April 2025")
     expect(last).to_have_text("April 2025")
-    screen.sees("Change From or To, or remove this 2B")
+    expect(screen.page.locator(".files")).to_contain_text("March 2025Other month")  # its own line
+    screen.wrong("mar.xlsx", "Other month", "Change From or To, or remove this 2B")
+    screen.page.keyboard.press("Escape")
     screen.pick_month(last, "March 2025")
     screen.title("March 2025")
     screen.page.get_by_label("This is the final 2B").check()
@@ -321,7 +331,8 @@ def test_a_place_for_the_suggested_month(screen):
     screen.start_claim()
     screen.pick_file("Upload the 2B of February 2025", "mar.xlsx", TWO_B)
     screen.title("February 2025")
-    screen.sees("Change From or To, or remove this 2B")
+    screen.wrong("mar.xlsx", "Other month", "Change From or To, or remove this 2B")
+    expect(screen.page.locator(".files")).not_to_contain_text("March 2025")
 
 
 def test_dropping_all_the_files_at_once(screen):
@@ -1081,11 +1092,13 @@ def test_an_extended_due_date(screen):
     old = samples.to_bytes(samples.gstr_2b(period=("April", "2023-24")))
     screen.pick_file("Upload files", "2b.xlsx", old)
     screen.title("April 2023")
-    over = "It's more than 2 years since the 3B due date"
-    screen.sees(over)
+    over = "Time barred"
+    screen.button(over).click()
+    screen.sees("It's more than 2 years since the 3B due date")
+    screen.page.keyboard.press("Escape")
     screen.sees("20-05-2025")
     due = screen.page.get_by_label("3B due date of April 2023", exact=True)
-    for typed, error in (("soon", "Type the 3B due date"), ("21-05-2023", over)):
+    for typed, error in (("soon", "Date missing"), ("21-05-2023", over)):
         due.fill(typed)
         due.press("Tab")
         screen.sees(error)
