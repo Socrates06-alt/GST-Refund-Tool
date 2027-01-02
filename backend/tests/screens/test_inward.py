@@ -218,3 +218,26 @@ def test_pointing_at_a_status_closes_the_filter(screen):
     screen.status("BP/2").click()
     expect(screen.page.locator(".pop")).to_contain_text("Unusual rate 15%")
     expect(options).to_have_count(0)
+
+
+def test_a_list_is_as_wide_as_what_is_in_it(screen):
+    screen.to_review()
+    pop = screen.page.locator(".pop")
+    screen.status("NS/2207").click()
+    assert pop.bounding_box()["width"] < 240  # a name and one button
+    screen.page.keyboard.press("Escape")
+    screen.status("BP/2").click()
+    assert pop.bounding_box()["width"] == 440  # with its errors explained
+
+
+def test_ticking_two_statuses_quickly(screen):
+    screen.to_review()
+    screen.page.route(
+        "**/rows?*", lambda route: (screen.page.wait_for_timeout(400), route.continue_())
+    )
+    screen.button("Filter by status").click()
+    options = screen.page.get_by_role("option")
+    options.filter(has_text="Unusual rate").click()
+    options.filter(has_text="Ready").click()
+    expect(options.and_(screen.page.locator("[aria-selected=true]"))).to_have_count(2)
+    expect(screen.page.locator("tbody tr:not(.gap)")).to_have_count(5)

@@ -47,6 +47,7 @@ No shadows and no colour blends.
 
 - No lines that explain. Names, buttons and errors must be clear by themselves.
 - Only the tour explains the buttons, in a small box beside one button at a time, with a black outline around that button. One or two short sentences each. It never covers a pop-up or a list, and it can be skipped.
+- A list that opens under a button is only as wide as what's in it, and at most 440px.
 - A filter's list never has to be closed first. It closes once the mouse rests on a status, or on a click elsewhere.
 - In a sheet, an error shows only its name, with a small info icon. Resting the mouse on it opens what the error means and what to do, and a click keeps that open. Outside a sheet, the line stays below the error.
 - Every date and month is picked from the same calendar, and a date can be typed too. Its month and its year each open a list to pick from.

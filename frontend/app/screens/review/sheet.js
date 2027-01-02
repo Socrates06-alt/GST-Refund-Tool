@@ -79,8 +79,9 @@ export class Sheet {
   }
 
   filter(change) {
-    Object.assign(this, change, { kept: [] });
+    Object.assign(this, change, { kept: [], toLeaveOut: 0 });
     this.view = [0, 1];
+    this.redraw(); // at once, so the next tick is added to this one
     return this.reload();
   }
 

@@ -20,7 +20,7 @@ export function AccountButton() {
   };
   return html`
     <button type="button" ref=${button} class="b" data-tip="account" aria-haspopup="true" aria-expanded=${Boolean(account)} onClick=${open}><${Icon} name="person" />Account</button>
-    ${account && html`<${Pop} small title=${account.email} anchor=${button.current} onClose=${() => setAccount(null)}
+    ${account && html`<${Pop} title=${account.email} anchor=${button.current} onClose=${() => setAccount(null)}
       items=${[{ text: "Change password", go: () => { setAccount(null); setChanging(true); } }, { text: "Sign out", go: signOut }]} />`}
     ${changing && html`<${ChangePassword} onClose=${() => setChanging(false)} />`}`;
 }

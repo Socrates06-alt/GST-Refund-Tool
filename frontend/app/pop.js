@@ -118,9 +118,8 @@ export function inView(anchor) {
 /**
  * A list. Each item: { text, sub, then, dot, count, picked, go, picks }. `picks` are small buttons below it,
  * each { text, sub, go }, and an item can have only those. With `choices` it's the list of a dropdown,
- * or with "several" one to tick many in, with a circle before each.
- * With `small` it's only as wide as its text. */
-export function Pop({ title, label = title, anchor, items, choices, small, beside, hover, yields, onClose }) {
+ * or with "several" one to tick many in, with a circle before each. */
+export function Pop({ title, label = title, anchor, items, choices, beside, hover, yields, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
   useLayoutEffect(() => {
@@ -151,7 +150,7 @@ export function Pop({ title, label = title, anchor, items, choices, small, besid
     return true;
   };
   return html`
-    <${Float} box=${list} kind=${`pop${choices ? " choices" : small ? " small" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
+    <${Float} box=${list} kind=${`pop${choices ? " choices" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
       minWidth=${choices ? `${anchor.offsetWidth}px` : null} several=${choices === "several" || null} beside=${beside} hover=${hover} yields=${yields} onKeys=${keys} onClose=${onClose}>
       ${title && html`<div class="title">${title}</div>`}
       ${items.map(({ text, sub, then, dot, count, picked, go, picks }) => html`

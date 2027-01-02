@@ -215,8 +215,8 @@ button.pill { height: 32px; }
 
 .float { position: fixed; z-index: 9; box-sizing: border-box; max-width: calc(100vw - 24px); overflow-y: auto; padding: 7px; border: 1px solid var(--line-strong); border-radius: 26px; background: var(--canvas); font: var(--small); color: var(--ink); text-align: left; text-decoration: none; white-space: normal; }
 .float:focus { outline: 0; }
-.pop { width: 440px; }
-.pop > .title { padding: 8px 16px 6px; font: var(--caption); color: var(--body); }
+.pop { width: max-content; max-width: min(440px, calc(100vw - 24px)); } /* only as wide as what's in it */
+.pop > .title { padding: 8px 16px 4px; font: var(--caption); color: var(--body); }
 .pop > button { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; min-height: 36px; padding: 8px 16px; border: 0; border-radius: 18px; background: transparent; text-align: left; }
 /* Grey only under the mouse, or while moving with the arrow keys */
 .pop > button:hover, .pop > button:focus-visible { background: var(--hover); outline: 0; }
@@ -227,15 +227,15 @@ button.pill { height: 32px; }
 .pop > button:has(small) { align-items: flex-start; }
 .pop > button:has(small) > .dot { margin-top: 6px; }
 .pop > button.red, .pop > button.red small { color: var(--red); }
-.pop.choices, .pop.small { width: max-content; }
+.pop.choices { max-width: calc(100vw - 24px); }
 .pop.choices button { white-space: nowrap; }
 .pop .circle { box-sizing: border-box; width: 18px; height: 18px; background-size: 10px; }
 .pop .grow { flex: 1; }
 /* Small buttons, in line with the error they're for. Those of the whole row are last */
-.picks { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 16px 10px 36px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 8px 36px; }
 .picks .b { height: 32px; padding: 0 14px; }
-.picks.of-row { padding: 10px 16px; }
-.pop > button ~ .picks.of-row { border-top: 1px solid var(--line); }
+.picks.of-row { padding: 4px 16px 8px; }
+.pop > button ~ .picks.of-row { padding-top: 8px; border-top: 1px solid var(--line); }
 
 /* A suggestion for the cell above it */
 .correction { display: flex; gap: 12px; padding: 16px; border-radius: var(--card); }
@@ -283,6 +283,7 @@ dialog form { display: grid; gap: 20px; margin-top: 16px; }
 .offers .b { height: 28px; padding: 0 12px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
 .t.amounts { border: 1px solid var(--line); border-radius: var(--card); }
+.t.amounts :is(th, td) { height: 40px; padding-block: 4px; }
 .fields + .soft:not(:empty) { margin-top: 12px; }
 
 /* --- Calendar --- */
