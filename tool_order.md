@@ -337,8 +337,9 @@ When a row's category is blank because its supplier + HSN isn't in the master, t
 **In the review**
 1. **Suggestions**, a button at the top of the inward sheet, lists them all, as in [outward](outward_tool_order.md#suggestions): the supplier, the HSN, the suggested category, and why. Those with the same category for the same reason are together.
 2. They all start **unticked**. The client ticks the ones that are right, and picks the category of the others in the review.
-3. One button fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
-4. **Undo** takes it back in one go.
+3. Each heading has a tick for its whole group. It ticks or clears every suggestion under it, and the client can still change any one of them.
+4. One button fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
+5. **Undo** takes it back in one go.
 
 ### 6. Make the rows
 Items of one invoice with the same HSN, rate and category become one row.
