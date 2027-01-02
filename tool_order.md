@@ -45,6 +45,7 @@ The tool asks for an email and a password before anything else. Both are kept on
 - **On one's own computer,** the client chooses them on the first start. Later, **Create account** on the same screen adds another, so it doesn't keep out someone who uses this computer. Online there's no such button: accounts are made on the server, so a stranger can't make one.
 - Everyone with an account sees every client.
 - It asks again after 7 days, or after **Sign out**. Then it opens where the client was.
+- The eye at the end of a password box shows what's typed. Another click hides it.
 - **Account**, on the Clients screen, shows the email, **Change password**, which signs out every other browser, and **Sign out**.
 
 | # | Error | When | Client does |

@@ -22,6 +22,8 @@ const ICONS = {
   close: "M4 4l8 8M12 4l-8 8",
   filter: "M2.5 3.2h11L9.6 8v4.8L6.4 11V8z",
   columns: "M2.5 3.5h11v9h-11zM6.2 3.5v9M9.8 3.5v9",
+  eye: "M1.8 8S4 3.8 8 3.8 14.2 8 14.2 8 12 12.2 8 12.2 1.8 8 1.8 8zM8 9.8a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z",
+  "eye-off": "M1.8 8S4 3.8 8 3.8 14.2 8 14.2 8 12 12.2 8 12.2 1.8 8 1.8 8zM8 9.8a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6zM3 13L13 3",
   search: "M7 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM10.4 10.4L13.5 13.5",
 };
 export const Icon = ({ name, size = 16 }) => html`<svg aria-hidden="true" width=${size} height=${size} viewBox="0 0 16 16" fill="none"

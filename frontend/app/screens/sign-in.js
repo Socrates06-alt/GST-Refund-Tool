@@ -1,13 +1,23 @@
 // Signing in. On one's own computer, accounts are created here too
 import { Problem, api } from "../api.js";
 import { html, useEffect, useRef, useState } from "../lib.js";
-import { ErrorLine, Field, sayProblem } from "../parts.js";
+import { ErrorLine, Field, Icon, sayProblem } from "../parts.js";
 
-/** A box for an email or a password. The browser can fill it from what it has saved, so it's read from the form itself. */
-export const Typed = ({ name, label, type = "password", autocomplete, problem }) => html`
+/**
+ * A box for an email or a password. The browser can fill it from what it has saved, so it's read from the form itself.
+ * A password has an eye at its end, which shows it.
+ */
+export function Typed({ name, label, type = "password", autocomplete, problem }) {
+  const [shown, setShown] = useState(false);
+  const isPassword = type === "password";
+  return html`
   <${Field} id=${`sign-${name}`} label=${label} error=${problem?.of(name)}>
-    <input id=${`sign-${name}`} name=${name} type=${type} autocomplete=${autocomplete} autocapitalize="off" spellcheck=${false}
-      class=${`f${problem?.of(name) ? " bad" : ""}`} aria-invalid=${Boolean(problem?.of(name))} /><//>`;
+    <div class=${isPassword ? "secret" : null}>
+      <input id=${`sign-${name}`} name=${name} type=${shown ? "text" : type} autocomplete=${autocomplete} autocapitalize="off" spellcheck=${false}
+        class=${`f${problem?.of(name) ? " bad" : ""}`} aria-invalid=${Boolean(problem?.of(name))} />
+      ${isPassword && html`<button type="button" aria-label=${shown ? "Hide it" : "Show it"} title=${shown ? "Hide it" : "Show it"} onClick=${() => setShown(!shown)}><${Icon} name=${shown ? "eye-off" : "eye"} /></button>`}
+    </div><//>`;
+}
 
 export function SignIn({ canAdd, isNew, onSignedIn }) {
   const [creating, setCreating] = useState(isNew);
