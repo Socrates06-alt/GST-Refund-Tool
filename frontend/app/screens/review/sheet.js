@@ -8,7 +8,7 @@ const KEPT = 500; // the most rows kept, so the address of a request isn't too l
 
 export class Sheet {
   constructor(path, redraw, only) {
-    Object.assign(this, { path, redraw, only, picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [], suggestions: 0 });
+    Object.assign(this, { path, redraw, only, picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [], toLeaveOut: 0, suggestions: 0 });
     this.view = [0, 1];
     this.kept = []; // ids of rows the client changed. They stay until the filter is changed
     this.loading = new Set(); // pages asked for
@@ -27,7 +27,7 @@ export class Sheet {
 
   #take(number, page) {
     page.rows.forEach((row, n) => this.rows.set(number * PAGE + n, row));
-    Object.assign(this, { found: page.found, counts: page.counts, statuses: page.statuses, lastChange: page.last_change, toCorrect: page.to_correct, suggestions: page.suggestions });
+    Object.assign(this, { found: page.found, counts: page.counts, statuses: page.statuses, lastChange: page.last_change, toCorrect: page.to_correct, toLeaveOut: page.to_leave_out, suggestions: page.suggestions });
   }
 
   #pagesInView() {

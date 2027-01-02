@@ -36,6 +36,8 @@ def check_row(invoice: SheetInvoice, row: SheetRow, context: Context) -> list[Ma
             rate = None
         else:
             amounts = []
+    amounts = [_under_reverse_charge(invoice, row) or mark if mark.name == "Tax missing" else mark
+               for mark in amounts]  # fmt: skip
     found = [
         hsn,
         rate,
@@ -46,6 +48,17 @@ def check_row(invoice: SheetInvoice, row: SheetRow, context: Context) -> list[Ma
         *([] if hsn else _eligibility(invoice, row, unclear)),
     ]
     return [mark for mark in found if mark]
+
+
+def _under_reverse_charge(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
+    """The bill has no tax to type, as the buyer pays it."""
+    two_b = invoice.two_b
+    if tax_of(row) or two_b.amounts.tax or not two_b.document.reverse_charge:
+        return None
+    why = (
+        "This invoice is under reverse charge, and 2B has no tax on it, so there's no ITC to claim."
+    )
+    return Mark("Tax missing", "Leave the invoice out", "igst", why)
 
 
 def _hsn(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:

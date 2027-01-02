@@ -25,6 +25,11 @@ class Choice(StrEnum):
     BRING_BACK_ROW = "Bring back this row"
 
 
+# Errors for which leaving the invoice out is a right answer, so many can be left out together
+LEAVE_OUT_TOGETHER = frozenset(
+    {"Tax missing", "CGST and SGST differ", "Date before GST", "Date after the claim"}
+)
+
 ROW = "{row}"  # in the wording: the Sr. No. of the other row, known only when it's shown
 
 

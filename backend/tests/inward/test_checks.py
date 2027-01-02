@@ -143,6 +143,8 @@ ERRORS = [
      with_row(sgst=None), None),
     ("Tax missing", "Type the tax from the bill, or leave the invoice out", "cgst",
      with_row(cgst=None), None),
+    ("Tax missing", "Leave the invoice out", "igst",
+     sheet(invoice(tax=0, reverse_charge=True)), sheet(invoice(reverse_charge=True))),
     ("IGST with CGST or SGST", "Remove the one that isn't on the bill", "igst",
      with_row(igst=D(1)), sheet(invoice(tax=0, igst=9000))),
     ("CGST and SGST differ", "Correct them from the bill, or leave the invoice out", "cgst",

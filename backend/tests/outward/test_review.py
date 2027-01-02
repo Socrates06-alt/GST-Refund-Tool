@@ -544,3 +544,14 @@ def test_no_rate_that_gstr1_does_not_have(opened):
     review = opened([one()])
     review.type("SF/1", "cgst", "25")
     assert review.type("SF/1", "sgst", "25").correction is None
+
+
+def test_leaving_out_all_of_them(opened):
+    review = opened([one(), one("SF/2"), one("SF/3")], totals=[samples.small(1000, 12)])
+    for number in ("SF/1", "SF/2", "B2COTH"):
+        review.type(number, "cgst", "")
+    page = review.page(statuses=["Tax missing"])
+    assert (page.found, page.to_leave_out) == (3, 2)  # B2C-Small has no invoice to leave out
+    args = review.session, review.client, review.claim.id, ["Tax missing"], "", 2
+    actions.leave_out_all(*args)
+    assert [row.left_out for row in review.page().rows] == [True, True, False, False]

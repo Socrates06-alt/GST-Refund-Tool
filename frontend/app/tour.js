@@ -39,6 +39,7 @@ const TIPS = {
   status: ["Status", "Red must be corrected, grey is only a note, and green is ready. Click it to see why and what to do."],
   "show-rows": ["All, Errors, Ready", "Shows every row, only those to correct, or only those that are ready."],
   filter: ["Filter", "Shows only the statuses you tick, such as HSN missing. You can tick several."],
+  "leave-out-all": ["Leave out all", "Leaves out every invoice with the errors you ticked. It asks first, and Undo brings them back."],
   "error-columns": ["Flagged", "Shows only the columns you need to correct, so there's less to scroll."],
   "add-row": ["Add row", "For an invoice that has more than one HSN or tax rate."],
   "use-suggestions": ["Suggestions", "Shows every HSN or category the tool suggests, and the invoices it goes on. You choose which to fill."],

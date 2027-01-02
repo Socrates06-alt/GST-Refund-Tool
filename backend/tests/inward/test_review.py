@@ -729,3 +729,41 @@ def test_several_rows_need_only_the_rate(review):
 def test_nothing_for_an_invoice_left_out(review):
     review.leave_out("NS/2207")
     assert suggested(review.type("NS/2207", "rate", 12)) is None
+
+
+# --- Leaving out many together ------------------------------------------------------------
+
+FREIGHT = [
+    samples.Invoice(HARBOUR, f"HF/{n}", "05/03/2025", 1000 * n, reverse_charge="Yes")
+    for n in range(1, 4)
+]
+
+
+def leave_out_all(review, count, statuses=("Tax missing",), search=""):
+    args = review.session, review.client, review.claim.id, statuses, search, count
+    return actions.leave_out_all(*args)
+
+
+def test_leaving_out_all_without_tax(session, store, client):
+    review = Review(session, store, client, invoices=[*INVOICES, *FREIGHT])
+    before = review.everything()
+
+    def found(*statuses, **more):
+        return review.page(statuses=statuses, **more).to_leave_out
+
+    assert found("Tax missing") == found("Tax missing", only=Filter.ERRORS) == 3
+    assert found("Tax missing", search="HF/2") == 1
+    # Not if any of them has to be corrected instead, or nothing is picked
+    assert found() == found("HSN missing") == found("Tax missing", "HSN missing") == 0
+    assert found("Ready") == found("Left out") == 0
+
+    with pytest.raises(Outdated):  # there's another one since it was asked
+        leave_out_all(review, 2)
+    with pytest.raises(NotAllowed):
+        leave_out_all(review, 6, ("HSN missing",))
+    leave_out_all(review, 3)
+    left_out = [row.invoice.number for row in review.page().rows if row.left_out]
+    assert left_out == ["HF/1", "HF/2", "HF/3"]
+    assert found("Tax missing") == 0
+    review.undo()
+    assert review.everything() == before

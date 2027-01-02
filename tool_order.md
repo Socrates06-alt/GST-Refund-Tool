@@ -410,6 +410,12 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 - Picking another tab clears it.
 - The icon is black while any is picked, and resting the mouse on it shows which.
 
+<a id="leave-out-all"></a>**Leave out all:** a button beside the filter, such as **Leave out all 16**. It leaves out every invoice with the errors ticked, in one click.
+- It's there only if each error ticked is one that leaving out can answer: "Tax missing", "CGST and SGST differ", "Date before GST" or "Date after the claim". Two invoices or more must have them.
+- With a search, it's only the invoices found.
+- It asks once, and **Undo** brings them all back.
+- Any other error has to be corrected, or its invoice left out by itself.
+
 <a id="changed-rows"></a>**A changed row stays:** whatever tab, status filter or search is on, a row the client changes stays where it is, through each of its errors and once it's Ready.
 - If the invoice has several rows, those on the screen stay with it, and so does a row just added.
 - The counts on the tabs change straight away.
@@ -616,7 +622,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | Inputs or Capital Goods? | The register has this item under Fixed Asset, which means Capital Goods. The master has it as Inputs. | Pick the right one |
 | Value missing | This row has no taxable value. Without it, the tax can't be checked. | Type it from the bill |
 | Tax is more than value | The tax is 100.02, which is more than the value, 100.00. | Correct them from the bill |
-| Tax missing | This row has no IGST, CGST or SGST, so there's no ITC to claim on it. Or: This row has CGST but no SGST. A sale within a state has both. Or: This row has SGST but no CGST. A sale within a state has both. | Type the tax from the bill, or leave the invoice out |
+| Tax missing | This row has no IGST, CGST or SGST, so there's no ITC to claim on it. Or: This row has CGST but no SGST. A sale within a state has both. Or: This row has SGST but no CGST. A sale within a state has both. Or: This invoice is under reverse charge, and 2B has no tax on it, so there's no ITC to claim. | Type the tax from the bill, or leave the invoice out. Or: Leave the invoice out |
 | IGST with CGST or SGST | This row has IGST along with CGST or SGST. A sale between states has only IGST, and a sale within a state has only CGST and SGST. | Remove the one that isn't on the bill |
 | CGST and SGST differ | CGST is 4,500.00 and SGST is 4,501.01. Each is half of the tax, so they must be the same. | Correct them from the bill, or leave the invoice out |
 | Tax doesn't match rate | At 12%, the tax on 50,000.00 should be 6,000.00. This row has 9,000.00. | Correct the rate, the value or the tax from the bill |

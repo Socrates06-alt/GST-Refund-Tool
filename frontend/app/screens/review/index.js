@@ -11,6 +11,7 @@ import { AddRow } from "./add-row.js";
 import { itemsOf, optionsFor } from "./choices.js";
 import { SIDES, fewer } from "./columns.js";
 import { Correction } from "./correction.js";
+import { LeaveOutAll } from "./leave-out-all.js";
 import { useSheet } from "./sheet.js";
 import { Suggestions } from "./suggestions.js";
 
@@ -117,6 +118,10 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
     goTo: (column) => goTo(id, column),
     close: () => setOpen(null),
   });
+  const leaveOutAll = async () => {
+    const { toLeaveOut: number, picked: statuses, search: text } = sheet;
+    tell(await sheet.change(null, () => api.post(`${sheet.path}/left-out`, { statuses, search: text, count: number })), `${number} invoices left out`);
+  };
   const undo = async () => {
     setOpen(null);
     tell(await sheet.change(null, () => api.post(`${sheet.path}/undo`, { change: sheet.lastChange })), "Undone");
@@ -173,6 +178,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
           <${Tabs} label="Show rows" tip="show-rows" picked=${sheet.only} onPick=${pick} tabs=${["All", "Errors", "Ready"].map((name) => ({ name, count: sheet.counts[name], dot: DOTS[name] }))} />
           <${Filter} label="Filter by status" tip="filter" every=${EVERY[sheet.only]} picked=${sheet.picked} onPick=${pickStatuses}
             options=${sheet.statuses[sheet.only].map(({ name, kind, count: rows }) => ({ name, dot: KIND_DOTS[kind], count: rows }))} />
+          ${sheet.toLeaveOut > 1 && html`<${LeaveOutAll} count=${sheet.toLeaveOut} onLeaveOut=${leaveOutAll} />`}
           ${sheet.only === "Errors" && html`<button type="button" data-tip="error-columns" class=${`b${onlyWrong ? " dark" : ""}`} aria-pressed=${onlyWrong} disabled=${!errors}
             onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Flagged</button>`}
         </div>

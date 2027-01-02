@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from playwright.sync_api import expect
 
-from tests.inward.review import BLUEFERN, INVOICES, SAMPLE
+from tests.inward.review import BLUEFERN, HARBOUR, INVOICES, SAMPLE
 from tests.inward.test_suggestions import AGAIN, BOUGHT, GLUE, MACHINE, OTHER
 from tests.samples import workbooks as samples
 
@@ -147,3 +147,31 @@ def test_the_sheet_moves_to_show_what_to_correct(screen):
     expect(screen.page.locator(".correction")).to_be_visible()
     cell = screen.cell("NS/2207", "Central Tax").bounding_box()
     assert cell["x"] + cell["width"] <= 800 - 32
+
+
+def test_leaving_out_all_with_an_error(screen):
+    freight = [
+        samples.Invoice(HARBOUR, f"HF/{n}", "05/03/2025", 1000 * n, reverse_charge="Yes")
+        for n in range(1, 4)
+    ]
+    screen.to_review(two_b=samples.to_bytes(samples.gstr_2b([*INVOICES, *freight], SAMPLE.notes)))
+    screen.errors(8)
+    button = screen.button("Leave out all 3")
+    screen.button("Filter by status").click()
+    screen.page.get_by_role("option", name="HSN missing").click()
+    expect(screen.row("HF/1")).to_be_visible()
+    expect(button).to_have_count(0)  # those only need their HSN
+    screen.page.get_by_role("option", name="HSN missing").click()
+    screen.page.get_by_role("option", name="Tax missing").click()
+    screen.page.keyboard.press("Escape")
+    expect(screen.page.locator("tbody tr:not(.gap)")).to_have_count(3)
+    button.click()
+    screen.sees("Leave out 3 invoices?")
+    screen.button("Yes, leave them out").click()
+    screen.message("3 invoices left out")
+    screen.errors(5)
+    expect(button).to_have_count(0)
+    # No row has it any more, so the whole tab is shown again
+    expect(screen.status("HF/1")).to_contain_text("Left out")
+    screen.button("Undo").click()
+    screen.errors(8)

@@ -105,7 +105,7 @@ def test_nothing_of_another_client(browser, claim):
         "undo": {"change": 1},
         "due-date": {"month": "032025"},
         "months": {"first": "032025", "last": "032025"},
-        "left-out": {"seen": 1, "out": True},
+        "left-out": {"seen": 1, "out": True, "statuses": ["Tax missing"], "count": 1},
         "choice": {"seen": 1, "choice": "Use 2B's amounts"},
         "{claim_id}": {"seen": 1, "first": "012025", "last": "012025"},
         "{row_id}": {"seen": 1, "column": "hsn", "typed": "4819"},
@@ -131,7 +131,7 @@ def test_nothing_of_another_client(browser, claim):
             )
             assert answer.status_code == 404, (method, path, answer.text)
             tried += 1
-    assert tried == 44
+    assert tried == 46
     assert rows(browser, claim)[0] == row
     assert len(list(browser.store.folder.iterdir())) == 4
 

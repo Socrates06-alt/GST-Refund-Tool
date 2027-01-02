@@ -3,7 +3,7 @@
 Seen is the version on the client's screen: the document's, or the row's for a row's own columns.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 
 from sqlalchemy import func, select
@@ -22,7 +22,7 @@ from app.outward.review.sheet import SheetInvoice, SheetRow
 from app.outward.review.side import OUTWARD
 from app.outward.review.suggestions import Offer, Suggestions, load_suggestions
 from app.readers.register_lines import item_key
-from app.review.actions import allow, is_offered, take_invoice, take_row
+from app.review.actions import allow, is_offered, leave_out_found, take_invoice, take_row
 from app.review.change import Changed
 from app.review.check_details import number_finding
 from app.review.correction import Part, part_to_correct
@@ -226,6 +226,18 @@ def leave_out(
     allow(not invoice.is_small and invoice.left_out is not out)
     invoice.left_out = out
     return work.finish()
+
+
+def leave_out_all(
+    session: Session,
+    client: Client,
+    claim_id: int,
+    statuses: Sequence[str],
+    search: str,
+    count: int,
+) -> Changed:
+    """Every invoice with any of these errors, as one change."""
+    return leave_out_found(Work(session, client, claim_id), statuses, search, count)
 
 
 def leave_out_row(

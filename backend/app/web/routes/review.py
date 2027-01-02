@@ -89,6 +89,7 @@ class PageShape(BaseModel):
     last_change: int | None  # to undo
     suggestions: int = 0  # rows with one to accept or to pick
     to_correct: list[str] = []  # the columns needed to correct these rows. Only under Errors
+    to_leave_out: int = 0  # invoices that can be left out together, with the statuses picked
 
 
 class CorrectionShape(BaseModel):
@@ -138,6 +139,14 @@ class TriedRow(BaseModel):
 
 class LeaveOut(Seen):
     out: bool
+
+
+class LeaveOutAll(BaseModel):
+    """What's picked and typed above the sheet, and how many invoices it finds."""
+
+    statuses: list[str]
+    search: str = ""
+    count: int
 
 
 class Picked(Seen):
@@ -228,6 +237,7 @@ def _page(side: Side, page: Page) -> dict:
         "last_change": page.last_change,
         "suggestions": page.suggestions,
         "to_correct": page.to_correct,
+        "to_leave_out": page.to_leave_out,
     }
 
 
@@ -373,6 +383,14 @@ def make_router(
     def remove_row(box: Box, claim_id: int, row_id: int, seen: int) -> ChangedShape:
         with box() as (session, client):
             changed = actions.remove_row(session, client, claim_id, row_id, seen)
+            return after(session, client, claim_id, changed)
+
+    @router.post("/left-out")
+    def leave_out_all(box: Box, claim_id: int, wanted: LeaveOutAll) -> ChangedShape:
+        with box() as (session, client):
+            changed = actions.leave_out_all(
+                session, client, claim_id, wanted.statuses, wanted.search, wanted.count
+            )
             return after(session, client, claim_id, changed)
 
     @router.post("/invoices/{invoice_id}/left-out")

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.text import clean_text
 from app.review.change import last_change
 from app.review.last_check import check_if_changed
-from app.review.marks import ROW, Choice
+from app.review.marks import LEAVE_OUT_TOGETHER, ROW, Choice
 from app.review.side import Side
 from app.review.to_correct import columns_to_correct
 from app.setup.claims import get_draft
@@ -71,6 +71,7 @@ class Page:
     last_change: int | None  # to undo
     suggestions: int  # rows with one to accept or to pick
     to_correct: list[str]  # the columns needed to correct these rows. Only under Errors
+    to_leave_out: int = 0  # invoices that can be left out together, with these statuses
 
 
 class _Conditions:
@@ -184,7 +185,24 @@ def list_rows(
         change and change.id,
         side.count_suggested(session, claim),
         columns_to_correct(session, side, claim, wanted) if only is Filter.ERRORS else [],
+        len(find_to_leave_out(session, side, claim, statuses, search)),
     )
+
+
+def find_to_leave_out(
+    session: Session, side: Side, claim: Claim, statuses: Sequence[str], search: str
+) -> set[int]:
+    """The invoices with any of these errors, if each is one that leaving out can answer."""
+    if not statuses or not LEAVE_OUT_TOGETHER.issuperset(statuses):
+        return set()
+    invoices, its_rows = side.tables.invoices, side.tables.rows
+    query = (
+        select(invoices.id)
+        .join(its_rows, its_rows.invoice_id == invoices.id)
+        .where(invoices.claim_id == claim.id, ~side.alone)
+        .where(*_Conditions(side).has_any(statuses), *_matches(side, search))
+    )
+    return set(session.scalars(query))
 
 
 def count_rows(session: Session, side: Side, claim: Claim) -> dict[Filter, int]:

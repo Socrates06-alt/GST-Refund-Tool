@@ -1,13 +1,16 @@
 """What every action in the review needs: taking up the right row, and only what's offered."""
 
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.review.change import Work
+from app.review.change import Changed, Work
+from app.review.listing import find_to_leave_out
 from app.review.marks import Choice
 from app.review.side import Side
 from app.setup.claims import NotAllowed
-from app.storage.records import NotFound, check_version
+from app.storage.records import NotFound, Outdated, check_version
 
 
 def take_row(
@@ -60,6 +63,17 @@ def is_offered(
             for mark in marks
         )
     return any(choice in mark.get("choices", ()) for mark in marks)
+
+
+def leave_out_found(work: Work, statuses: Sequence[str], search: str, count: int) -> Changed:
+    """Leaves out every invoice the filter finds. Count is how many the client was told."""
+    found = find_to_leave_out(work.session, work.side, work.claim, statuses, search)
+    allow(bool(found))
+    if len(found) != count:
+        raise Outdated
+    for invoice in work.take(found):
+        invoice.left_out = True
+    return work.finish()
 
 
 def allow(allowed: bool) -> None:
