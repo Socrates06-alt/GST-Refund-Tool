@@ -306,6 +306,40 @@ If CGST % and SGST % differ in the register, the rate is left blank, unless step
 
 If the tax agrees with a rate in the [GST list](GST_list.md) for that date within ₹1, that rate is used. Otherwise the calculated rate is filled and shown as an error, "Unusual rate". It's written as `18`, not `18%`.
 
+#### Category suggestions
+**Agreed, but not built yet.** Until it is, a blank category is picked in the review.
+
+When a row's category is blank because its supplier + HSN isn't in the master, the tool asks these three questions, in this order, and stops at the first yes:
+
+| # | Question | If yes |
+|---|---|---|
+| 1 | Is the item's Stock Group **Fixed Asset** in the register? | Suggests Capital Goods |
+| 2 | Do other suppliers in the master have the **same HSN**, all with one category? | Suggests that category |
+| 3 | Do the other items in the **same Stock Group** whose category is in the master all have one category? | Suggests that category |
+
+**Rules**
+1. If other suppliers have the HSN with different categories, it stops at question 2 and suggests nothing.
+2. If nothing is suggested, the client picks the category in the review, as now.
+3. A suggestion is never filled until the client confirms it.
+4. An invoice that isn't in the register, or a register without Stock Group, has only question 2. "Primary" isn't a stock group.
+5. SAC 99 needs no suggestion, as it's always Input Services. A row without an HSN gets none until it has one.
+6. If the register says Fixed Asset but the master says Inputs, it stays the error "Inputs or Capital Goods?", and nothing is suggested.
+
+**Example**
+
+| Supplier | HSN | Stock Group | Answer | Suggestion |
+|---|---|---|---|---|
+| D | 8452 | Fixed Asset | Question 1: yes | Capital Goods |
+| C | 640620 | SOLES | Question 2: suppliers A and B have it, both as Inputs | Inputs |
+| E | 3506 | GLUE | Question 3: the other GLUE items are all Inputs | Inputs |
+| F | 4819 | PACKING | Question 3: some PACKING items are Inputs, some Capital Goods | None |
+
+**In the review**
+1. **Suggestions**, a button at the top of the inward sheet, lists them all, as in [outward](outward_tool_order.md#suggestions): the supplier, the HSN, the suggested category, and why. Those with the same category for the same reason are together.
+2. They're ticked, and the client can clear any that are wrong.
+3. One button fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
+4. **Undo** takes it back in one go.
+
 ### 6. Make the rows
 Items of one invoice with the same HSN, rate and category become one row.
 
