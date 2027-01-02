@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, func
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.storage.tables.base import Base
@@ -25,13 +25,3 @@ class SignIn(Base):
     )
     key: Mapped[str] = mapped_column(unique=True)  # the hash of what the browser keeps
     ends_at: Mapped[datetime]
-
-
-class SignInTry(Base):
-    """A wrong password, kept a few minutes so passwords can't be guessed."""
-
-    __tablename__ = "sign_in_tries"
-
-    email: Mapped[str]
-    place: Mapped[str]  # the internet address it came from
-    at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)

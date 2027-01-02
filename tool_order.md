@@ -45,6 +45,7 @@ The tool asks for an email and a password before anything else. Both are kept on
 - **On one's own computer,** the client chooses them on the first start. Later, **Create account** on the same screen adds another, so it doesn't keep out someone who uses this computer. Online there's no such button: accounts are made on the server, so a stranger can't make one.
 - Everyone with an account sees every client.
 - It asks again after 7 days, or after **Sign out**. Then it opens where the client was.
+- There's no limit on wrong tries, so online the password should be long and used nowhere else.
 - The eye at the end of a password box shows what's typed. Another click hides it.
 - **Account**, on the Clients screen, shows the email, **Change password**, which signs out every other browser, and **Sign out**.
 
@@ -54,9 +55,8 @@ The tool asks for an email and a password before anything else. Both are kept on
 | 2 | Password too short | Under 8 characters | Types a longer one |
 | 3 | Password too long | Over 200 characters | Types a shorter one |
 | 4 | Wrong email or password | Either is wrong. It doesn't say which | Checks both |
-| 5 | Too many tries | 5 wrong tries | Waits 15 minutes |
-| 6 | Already added | The new account's email has one | Signs in with it, or opens `new-password.bat` |
-| 7 | Wrong password | In Change password, the one used now is wrong | Types it again |
+| 5 | Already added | The new account's email has one | Signs in with it, or opens `new-password.bat` |
+| 6 | Wrong password | In Change password, the one used now is wrong | Types it again |
 
 ---
 

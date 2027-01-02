@@ -24,10 +24,9 @@ from sqlalchemy.orm import Session
 from app import config
 from app.core.finding import Finding, Refused, refuse_if
 from app.storage.database import action, open_database
-from app.storage.tables import Account, SignIn, SignInTry
+from app.storage.tables import Account, SignIn
 
 STAYS = timedelta(days=7)  # then the password is asked again
-MOST_TRIES, WAIT = 5, timedelta(minutes=15)
 SHORTEST, LONGEST = 8, 200
 
 EMAIL_INVALID = Finding("Email invalid", "Type it in full, such as name@gmail.com", "email")
@@ -40,7 +39,6 @@ PASSWORD_LONG = Finding("Password too long", f"Use at most {LONGEST} characters"
 # It doesn't say which of the two, so no one can find out whose email is here
 WRONG = Finding("Wrong email or password", "Check both, then try again")
 WRONG_OLD = Finding("Wrong password", "Type the one you use now", "old")
-TOO_MANY = Finding("Too many tries", "Wait 15 minutes, then try again")
 
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
@@ -147,25 +145,13 @@ def remove_accounts(session: Session) -> None:
 # --- Signing in ---------------------------------------------------------------------------
 
 
-def check_sign_in(engine: Engine, email: str, password: str, place: str) -> int:
-    """The account with this email and password. Each try is counted before it's checked, so
-    many at once don't help.
-    """
-    email = _clean(email)[:LONGEST]
-    mine = SignInTry.email == email, SignInTry.place == place
+def check_sign_in(engine: Engine, email: str, password: str) -> int:
+    """The account with this email and password. There's no limit on wrong tries."""
     with action(engine) as session:
-        session.execute(delete(SignInTry).where(SignInTry.at < _now() - WAIT))
-        session.add(SignInTry(email=email, place=place))
-        session.flush()
-        if session.scalar(select(func.count()).where(*mine)) > MOST_TRIES:
-            raise Refused(TOO_MANY)
-    with action(engine) as session:
-        account = _find(session, email)
+        account = _find(session, email[:LONGEST])
     right = _is_right(password[: LONGEST + 1], account.password if account else _NO_ONES)
     if not (account and right):
         raise Refused(WRONG)
-    with action(engine) as session:
-        session.execute(delete(SignInTry).where(*mine))
     return account.id
 
 

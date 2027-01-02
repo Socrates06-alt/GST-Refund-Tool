@@ -51,10 +51,7 @@ def show(request: Request, act: Act) -> SignInShape:
 
 @open_to_all.post("")
 def sign_in(request: Request, response: Response, act: Act, typed: EmailAndPassword) -> SignInShape:
-    place = request.client.host if request.client else ""
-    account_id = accounts.check_sign_in(
-        request.app.state.engine, typed.email, typed.password, place
-    )
+    account_id = accounts.check_sign_in(request.app.state.engine, typed.email, typed.password)
     with act() as session:
         _keep(request, response, accounts.start(session, account_id))
     return SignInShape(email=typed.email.strip().lower())
