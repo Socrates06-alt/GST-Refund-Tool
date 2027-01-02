@@ -3,7 +3,7 @@
 Everything here works on the sheet in memory. Nothing is read or saved.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 
@@ -16,6 +16,7 @@ from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, fill_details
 from app.inward.review.check_invoice import alike_key
 from app.inward.review.columns import COLUMNS, DETAILS, TAXES, read_cell
 from app.inward.review.sheet import SheetInvoice, SheetRow
+from app.inward.review.split import split_amounts
 from app.inward.rows import Master, find_category, make_rows
 from app.lists.blocked_credit import BlockedAnswer
 from app.readers.register_lines import how_many_times
@@ -147,6 +148,26 @@ def fill_row(
     for name in COLUMNS:  # in this order, as a cell can depend on those before it
         if name not in DETAILS and typed.get(name):
             _type(invoice, row, name, typed[name], lookups)
+    follow(invoice)
+
+
+def split_row(
+    invoice: SheetInvoice, items: Sequence[Mapping[str, object]], lookups: Lookups
+) -> None:
+    """Its only row becomes two, one for each item, the lower rate first.
+
+    The amounts come once both rates are picked. They count as typed, so they stay.
+    """
+    [row] = invoice.rows
+    invoice.rows = [SheetRow(id=row.id, added=row.added), SheetRow(added=True)]
+    for each, item in zip(invoice.rows, items, strict=True):
+        fill_row(invoice, each, item, lookups)
+    first, second = invoice.rows
+    if first.rate is not None and second.rate is not None:
+        parts = split_amounts(invoice.two_b.amounts, first.rate, second.rate)
+        for each, part in zip(invoice.rows, parts, strict=True):
+            for name, amount in asdict(part).items():
+                put(each, name, amount or None, Source.TYPED if amount else None)
     follow(invoice)
 
 

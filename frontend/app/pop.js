@@ -9,7 +9,8 @@ const CLOSES = 150; // and how long after it leaves. Enough to move from the but
 /**
  * Opens a list while the mouse is on its button. `show(button)` opens it and `hide()` closes it.
  * Give `over` to the button's onPointerMove, `leave` to its onPointerLeave, call `clicked` when it's
- * clicked, and give the whole to the Pop as `hover`. A list opened by a click is never replaced.
+ * clicked, and give the whole to the Pop as `hover`. A list opened by a click is never replaced,
+ * unless it `yields`. That one closes.
  */
 export function useHover(show, hide) {
   const timer = useRef();
@@ -22,8 +23,10 @@ export function useHover(show, hide) {
     if (pointerType !== "mouse" || buttons || !(movementX || movementY) || on.current === button) return;
     clicked(button);
     timer.current = setTimeout(() => {
-      if (button.matches(":hover") && !document.querySelector(".float:not(.hovered)")) show(button);
-      else on.current = null;
+      if (button.matches(":hover") && !document.querySelector(".float:not(.hovered, .yields)")) {
+        dispatchEvent(new Event("list-hovered"));
+        show(button);
+      } else on.current = null;
     }, OPENS);
   };
   const leave = () => {
@@ -39,9 +42,10 @@ export function useHover(show, hide) {
  * sheet is scrolled. Escape, a click elsewhere, or the anchor leaving the view closes it.
  * With `beside` it opens to the right if there's room, so the buttons below stay in reach.
  * With `hover`, from useHover, it also closes once the mouse leaves it.
+ * With `yields` it closes once the mouse rests on a button that opens its list by itself.
  * With `quiet` the client goes on typing elsewhere, and Escape still closes it.
  */
-export function Float({ box, kind, role, label, anchor, minWidth, beside, several, hover, quiet, onKeys, onClose, children }) {
+export function Float({ box, kind, role, label, anchor, minWidth, beside, several, hover, quiet, yields, onKeys, onClose, children }) {
   const place = () => {
     const { top, right, bottom, left } = anchor.getBoundingClientRect();
     const { style, scrollHeight, offsetWidth } = box.current;
@@ -71,11 +75,13 @@ export function Float({ box, kind, role, label, anchor, minWidth, beside, severa
     // The keys are elsewhere while it's only hovered, or quiet
     const pressed = ({ key }) => { if ((hover || quiet) && key === "Escape") onClose(); };
     addEventListener("keydown", pressed);
+    if (yields) addEventListener("list-hovered", onClose);
     addEventListener("scroll", moved, true);
     addEventListener("resize", place);
     addEventListener("click", clicked, true);
     return () => {
       removeEventListener("keydown", pressed);
+      removeEventListener("list-hovered", onClose);
       removeEventListener("scroll", moved, true);
       removeEventListener("resize", place);
       removeEventListener("click", clicked, true);
@@ -95,7 +101,7 @@ export function Float({ box, kind, role, label, anchor, minWidth, beside, severa
     event.preventDefault();
     event.stopPropagation();
   };
-  return html`<div class=${`float ${kind}${hover ? " hovered" : ""}`} role=${role} aria-label=${label} aria-multiselectable=${several} ref=${box} tabindex="-1" style=${{ minWidth }} onKeyDown=${keys} onWheel=${wheel}
+  return html`<div class=${`float ${kind}${hover ? " hovered" : ""}${yields ? " yields" : ""}`} role=${role} aria-label=${label} aria-multiselectable=${several} ref=${box} tabindex="-1" style=${{ minWidth }} onKeyDown=${keys} onWheel=${wheel}
     onPointerEnter=${hover?.stay} onPointerLeave=${hover?.leave}>${children}</div>`;
 }
 
@@ -114,7 +120,7 @@ export function inView(anchor) {
  * each { text, sub, go }, and an item can have only those. With `choices` it's the list of a dropdown,
  * or with "several" one to tick many in, with a circle before each.
  * With `small` it's only as wide as its text. */
-export function Pop({ title, label = title, anchor, items, choices, small, beside, hover, onClose }) {
+export function Pop({ title, label = title, anchor, items, choices, small, beside, hover, yields, onClose }) {
   const list = useRef();
   const letters = useRef({ typed: "", at: 0 });
   useLayoutEffect(() => {
@@ -146,7 +152,7 @@ export function Pop({ title, label = title, anchor, items, choices, small, besid
   };
   return html`
     <${Float} box=${list} kind=${`pop${choices ? " choices" : small ? " small" : ""}`} role=${choices ? "listbox" : "group"} label=${label} anchor=${anchor}
-      minWidth=${choices ? `${anchor.offsetWidth}px` : null} several=${choices === "several" || null} beside=${beside} hover=${hover} onKeys=${keys} onClose=${onClose}>
+      minWidth=${choices ? `${anchor.offsetWidth}px` : null} several=${choices === "several" || null} beside=${beside} hover=${hover} yields=${yields} onKeys=${keys} onClose=${onClose}>
       ${title && html`<div class="title">${title}</div>`}
       ${items.map(({ text, sub, then, dot, count, picked, go, picks }) => html`
         ${text && html`<button type="button" class=${dot === "red" ? "red" : null} role=${choices ? "option" : null} aria-selected=${choices ? Boolean(picked) : null} onClick=${go}>

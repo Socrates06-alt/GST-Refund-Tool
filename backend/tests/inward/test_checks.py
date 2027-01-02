@@ -77,8 +77,8 @@ def split_again():
 SECTION = "### What the client reads"
 SUPPLY = "Pick Registered Persons if the bill has GST on it, or Reverse Charge if it doesn't"
 MIXED = (
-    "Check the bill. If it has items at different rates, click Add row and enter each one. "
-    "If it has only one rate, type it"
+    "Check the bill. If it has two rates and the same total as 2B, click Split by rates. "
+    "If it has more, click Add row and enter each one. If it has only one rate, type it"
 )
 GOODS = "Pick Inputs, or Capital Goods if it's a machine or other asset"
 SEVERAL_ROWS = (
@@ -449,7 +449,7 @@ def test_not_in_2b_hides_the_rest():
 
 def test_a_typed_rate_is_accepted_if_it_gives_the_tax():
     made = sheet(invoice(tax=7375))
-    assert marks(made)[0].errors[0].choices == (Choice.ADD_ROW,)
+    assert marks(made)[0].errors[0].choices == (Choice.SPLIT, Choice.ADD_ROW)
     made.rows[0].sources["rate"] = Source.TYPED
     assert errors(made) == []
 

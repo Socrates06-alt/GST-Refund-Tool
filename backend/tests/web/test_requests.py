@@ -111,7 +111,8 @@ def test_nothing_of_another_client(browser, claim):
         "{row_id}": {"seen": 1, "column": "hsn", "typed": "4819"},
         "files": {"seen": 1, "reversals": dict.fromkeys(FIELDS, "0")},
         "rows": {"cells": {}},
-        "try": {"cells": {}},
+        "try": {"cells": {}, "seen": 1, "items": [{}, {}]},
+        "split": {"seen": 1, "items": [{}, {}]},
         "suggestions": {"picked": {}},
         "correction": {"seen": 1, "part": "tax"},
     }
@@ -131,7 +132,7 @@ def test_nothing_of_another_client(browser, claim):
             )
             assert answer.status_code == 404, (method, path, answer.text)
             tried += 1
-    assert tried == 46
+    assert tried == 48
     assert rows(browser, claim)[0] == row
     assert len(list(browser.store.folder.iterdir())) == 4
 

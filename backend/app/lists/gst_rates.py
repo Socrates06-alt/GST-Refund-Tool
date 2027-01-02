@@ -72,6 +72,11 @@ def judge_rate(rate: Decimal, on: date, hsn: str, *, is_note: bool = False) -> R
     return RateAnswer.SPECIAL if any(r.fits(hsn) for r in found) else RateAnswer.WRONG_HSN
 
 
+def rates_on(on: date) -> tuple[Decimal, ...]:
+    """Every rate there was on this date, the lowest first."""
+    return tuple(sorted({r.rate for r in all_rates() if r.applies(on, is_note=False)}))
+
+
 def rate_from_tax(
     value: Decimal, tax: Decimal, on: date, *, is_note: bool = False
 ) -> Decimal | None:

@@ -408,6 +408,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 - Each has a tick circle before it. Several can be ticked, and rows with any of them are shown. The list stays open meanwhile, and its first line clears them all.
 - Once the last row with a status is corrected, and no [changed row](#changed-rows) is being kept, it's no longer ticked. With none left, the whole tab is shown again.
 - Picking another tab clears it.
+- The list closes once the mouse rests on a row's status, which then opens as usual, or on a click anywhere else.
 - The icon is black while any is picked, and resting the mouse on it shows which.
 
 <a id="leave-out-all"></a>**Leave out all:** a button beside the filter, such as **Leave out all 16**. It leaves out every invoice with the errors ticked, in one click.
@@ -449,7 +450,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 If a row has an error too, the error comes first, and the note is in its list.
 
-**Other choices:** clicking the status of any row also offers **Leave out invoice**, which takes out all its rows. A row added by hand has **Remove this row** instead, which takes out only that row. If an invoice with several rows doesn't add up to 2B, any of its rows can be removed, as the register may have an item that isn't on the bill. There's no separate column for these. Only a mixed invoice, shown as "Unusual rate, whole invoice", also has **Add row** here. For any other invoice, it's only at the top.
+**Other choices:** clicking the status of any row also offers **Leave out invoice**, which takes out all its rows. A row added by hand has **Remove this row** instead, which takes out only that row. If an invoice with several rows doesn't add up to 2B, any of its rows can be removed, as the register may have an item that isn't on the bill. There's no separate column for these. Only a mixed invoice, shown as "Unusual rate, whole invoice", also has **Add row** here, and [**Split by rates**](#split-by-rates) if it isn't in the register. For any other invoice, it's only at the top.
 
 ### Editing and adding rows
 **Editing:** every cell of all 1A columns can be edited, whether it has an error or not. Only two aren't typed: Sr. No., which the tool numbers again after each change, and Status, which comes from the rules.
@@ -524,6 +525,27 @@ If GSTR-3B already has 2B's higher amount, the [3B check](#3b-check) shows the d
 - The master and 17(5) list have the same **Add row** pop-up in the [client box](#screen-2-client-box), checked by the same rules. **Add earlier claim** and **Add client** work the same way.
 - After adding a row, the invoice must still equal 2B, within ₹1, unless the client [confirms that 2B is wrong](#when-2b-is-wrong).
 - "In 2B" means the B2B and B2B-CDNR sheets of the 2Bs uploaded for this claim.
+
+#### Split by rates
+For a bill with two rates that isn't in the register. 2B has only its totals, so the row has a rate such as 8.06%. **Split by rates**, in the Status list of "Unusual rate", makes it two rows. The client enters no amounts.
+
+1. They pick the two rates on the bill. One is from those below 8.06%, and the other from those above it, as on that date.
+2. The tool works out the value and tax at each rate. Only one split gives 2B's tax:
+
+| | Taxable Value | CGST | SGST |
+|---|---|---|---|
+| 5% | 13,622.00 | 340.55 | 340.55 |
+| 18% | 4,200.00 | 378.00 | 378.00 |
+| Total in 2B | 17,822.00 | 718.55 | 718.55 |
+
+3. They compare these with the bill, and enter the HSN and category of each item. The HSNs the master has for the supplier are in a dropdown, and the category comes from the master.
+4. **Split** checks the rates, HSNs and categories, as **Add** does. Both rows then come in place of the one. **Undo** takes it back in one go.
+
+- The value is worked out from the tax, which is rounded on the bill. So it's in whole rupees if that gives the same tax. Otherwise it can be a little off, and is corrected in the sheet.
+- It's only for a bill with the same totals as 2B. If 2B has more, the client uses **Add row**, and [confirms that 2B is wrong](#when-2b-is-wrong).
+- With three rates or more, or with cess, 2B's totals aren't enough, so it's **Add row**.
+- Two rates can also come to a real one, such as 5% and 18% to exactly 12%. The tool can't tell that from 2B, so there's no error. The client corrects the row and uses **Add row**.
+- It isn't in the outward sheet, as GSTR-1 has the value at each rate.
 
 ### Errors in each column
 
@@ -616,7 +638,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | HSN invalid | An HSN has 4, 6 or 8 digits, and nothing else. | Type 4, 6 or 8 digits |
 | Rate missing | The tool couldn't get a rate for this item from the register, or work it out from the tax. | Type it from the bill |
 | CGST % and SGST % differ | In the register, this item's CGST % and SGST % are different. They must be the same, such as 9% and 9%. | Type the total of both from the bill, such as 18 |
-| Unusual rate 14.75% | The tax on this invoice is 14.75% of its value. There was no such GST rate on the invoice's date. The bill may have items at different rates, or an amount in it may be wrong. Or, if it isn't in the register: This invoice isn't in the purchase register, so the tool has only 2B's total. The tax is 14.75% of its value. There was no such GST rate on the invoice's date. The bill may have items at different rates, or an amount in it may be wrong. Or: This item is at 13%. There was no such GST rate on the invoice's date. | Check the bill. If it has items at different rates, click Add row and enter each one. If it has only one rate, type it. Or: Check the bill, and type the rate on it |
+| Unusual rate 14.75% | The tax on this invoice is 14.75% of its value. There was no such GST rate on the invoice's date. The bill may have items at different rates, or an amount in it may be wrong. Or, if it isn't in the register: This invoice isn't in the purchase register, so the tool has only 2B's total. The tax is 14.75% of its value. There was no such GST rate on the invoice's date. The bill may have items at different rates, or an amount in it may be wrong. Or: This item is at 13%. There was no such GST rate on the invoice's date. | Check the bill. If it has items at different rates, click Add row and enter each one. If it has only one rate, type it. Or, if it can be [split by rates](#split-by-rates): Check the bill. If it has two rates and the same total as 2B, click Split by rates. If it has more, click Add row and enter each one. If it has only one rate, type it. Or: Check the bill, and type the rate on it |
 | Category missing | The master has no category for this supplier and HSN yet, so the tool can't fill it. | Pick Inputs, or Capital Goods if it's a machine or other asset. Or: Pick Input Services, as an HSN that starts with 99 is a service |
 | Wrong category | The category here is Input Services, but this HSN is for goods, not a service. Or: The category here is Inputs, but this HSN starts with 99, so it's a service. | Pick Inputs, or Capital Goods if it's a machine or other asset. Or: Pick Input Services |
 | Inputs or Capital Goods? | The register has this item under Fixed Asset, which means Capital Goods. The master has it as Inputs. | Pick the right one |

@@ -4,7 +4,7 @@ Seen is the version on the client's screen: the invoice's, or the row's for a ro
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -20,6 +20,7 @@ from app.inward.review.correction import correct, find_correction
 from app.inward.review.recheck import make_context
 from app.inward.review.sheet import ADDED, SheetInvoice, SheetRow
 from app.inward.review.side import INWARD
+from app.inward.review.split import RatesToPick, rates_to_split
 from app.inward.review.suggestions import Offer, load_offers
 from app.readers.master import MasterRow
 from app.review.actions import allow, is_offered, leave_out_found, take_invoice, take_row
@@ -27,13 +28,24 @@ from app.review.change import Changed
 from app.review.check_details import number_finding
 from app.review.correction import Part, part_to_correct
 from app.review.last_check import check_all
-from app.review.marks import Choice
+from app.review.marks import Choice, Option
 from app.setup.wording import gstin_finding, hsn_finding
 from app.storage.records import Outdated
 from app.storage.tables import Claim, Client, InwardInvoice
 
 # A new answer in one of these may be saved for next time
 ANSWERS = ("gstin", "name", "hsn", "category", "blocked")
+# What the client enters for each item of a bill with two rates
+OF_ITEM = ("rate", "hsn", "category")
+
+
+@dataclass(frozen=True)
+class TriedSplit:
+    """The two rows as they would be, and what there is to pick from."""
+
+    invoice: SheetInvoice
+    rates: RatesToPick
+    hsns: tuple[Option, ...]  # those the master has for this supplier
 
 
 def change_cell(
@@ -140,6 +152,66 @@ def add_row(
     changed.row = next(each.id for each in invoice.rows if alike_key(each) == key)
     changed.joined = not any(each is row for each in invoice.rows)
     return changed
+
+
+def try_split(
+    session: Session,
+    client: Client,
+    claim_id: int,
+    invoice_id: int,
+    seen: int,
+    items: Sequence[Mapping[str, str]],
+) -> TriedSplit:
+    """Nothing is saved."""
+    return _split(Work(session, client, claim_id), invoice_id, seen, items)
+
+
+def split(
+    session: Session,
+    client: Client,
+    claim_id: int,
+    invoice_id: int,
+    seen: int,
+    items: Sequence[Mapping[str, str]],
+) -> Changed:
+    """Makes two rows of an invoice with an unusual rate, one for each rate on the bill.
+
+    It's refused until the rate, HSN and category of both are right. An error's column ends with
+    the item's number, such as hsn_2.
+    """
+    work = Work(session, client, claim_id)
+    invoice = _split(work, invoice_id, seen, items).invoice
+    context = make_context(session, client, work.claim, [invoice.gstin])
+    wrong = []
+    for number, row in enumerate(invoice.rows, start=1):
+        found = check_row(invoice, row, context)
+        if not row.hsn:
+            found = [hsn_finding(""), *(mark for mark in found if mark.field != "hsn")]
+        wrong += [
+            replace(mark, field=f"{mark.field}_{number}") for mark in found if mark.field in OF_ITEM
+        ]
+    refuse_if(wrong)
+    for row in invoice.rows:
+        work.save_answers(invoice, row)
+    changed = work.finish()
+    changed.row = invoice.rows[1].id
+    return changed
+
+
+def _split(
+    work: Work, invoice_id: int, seen: int, items: Sequence[Mapping[str, str]]
+) -> TriedSplit:
+    invoice = take_invoice(work, invoice_id, seen)
+    rates = rates_to_split(invoice)
+    allow(rates is not None and is_offered(work.session, INWARD, invoice.id, Choice.SPLIT))
+    for item, known in zip(items, (rates.lower, rates.higher), strict=True):
+        rate, unreadable = read_cell("rate", item.get("rate", ""))
+        allow(not unreadable and (rate is None or rate in known))
+    lookups = work.lookups(invoice)
+    edit.split_row(invoice, items, lookups)
+    master = lookups.master
+    hsns = tuple(Option(h, master.category(invoice.gstin, h)) for h in master.hsns(invoice.gstin))
+    return TriedSplit(invoice, rates, hsns)
 
 
 def _new_row(

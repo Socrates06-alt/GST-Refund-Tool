@@ -175,3 +175,46 @@ def test_leaving_out_all_with_an_error(screen):
     expect(screen.status("HF/1")).to_contain_text("Left out")
     screen.button("Undo").click()
     screen.errors(8)
+
+
+def test_splitting_by_rates(screen):
+    screen.to_review()
+    screen.choose("BP/2", "Split by rates")
+    box = screen.box
+    lower, higher = (box.get_by_role("group", name=name) for name in ("Lower rate", "Higher rate"))
+    table = box.get_by_role("table")
+    expect(table).to_contain_text("Total in 2B10,000.00750.00750.00")
+    screen.pick(lower.get_by_label("Lower rate"), "12%")
+    screen.pick(higher.get_by_label("Higher rate"), "18%")
+    expect(table).to_contain_text("12%5,000.00300.00300.0018%5,000.00450.00450.00")
+    box.get_by_role("button", name="Split", exact=True).click()
+    expect(box.get_by_text("HSN missing")).to_have_count(2)
+    for item, hsn in ((lower, "4819"), (higher, "3919")):
+        item.get_by_label("HSN/SAC").fill(hsn)
+        item.get_by_label("HSN/SAC").blur()
+        screen.pick(item.get_by_label("Category"), "Inputs")
+    box.get_by_role("button", name="Split", exact=True).click()
+    screen.message("BP/2 split into 2 rows. Saved to the master")
+    expect(box).to_have_count(0)
+    expect(screen.cell("BP/2", "Taxable Value")).to_have_value("5,000.00")
+    expect(screen.cell("BP/2", "Tax Rate", 1)).to_have_value("18")
+    screen.button("Undo").click()
+    expect(screen.status("BP/2")).to_contain_text("HSN missing")
+
+
+def test_pointing_at_a_status_closes_the_filter(screen):
+    screen.to_review()
+    options = screen.page.get_by_role("option")
+    screen.button("Filter by status").click()
+    options.filter(has_text="Unusual rate").click()
+    expect(screen.page.locator("tbody tr:not(.gap)")).to_have_count(1)
+    expect(options.first).to_be_visible()  # it stays, to tick more
+    screen.status("BP/2").hover()
+    expect(screen.page.locator(".pop")).to_contain_text("Unusual rate 15%")
+    expect(options).to_have_count(0)
+    # One click is enough too
+    screen.page.mouse.move(1200, 60)
+    screen.button("Filter by status").click()
+    screen.status("BP/2").click()
+    expect(screen.page.locator(".pop")).to_contain_text("Unusual rate 15%")
+    expect(options).to_have_count(0)

@@ -81,7 +81,8 @@ class Work:
         to_check = touched | clashed
         to_check |= side.with_answers(self.session, self.claim, self._answers)
         to_check |= side.recheck(self.session, self.client, self.claim, to_check)
-        return Changed(to_check, [answer["in"] for answer in answers], self._also_filled)
+        saved_in = list(dict.fromkeys(answer["in"] for answer in answers))  # each list once
+        return Changed(to_check, saved_in, self._also_filled)
 
     def _place(self, answer: Base) -> str:
         return next(name for name, table in self.side.saved_in.items() if isinstance(answer, table))

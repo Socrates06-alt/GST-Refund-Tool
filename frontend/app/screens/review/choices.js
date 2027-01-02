@@ -13,6 +13,7 @@ const CHOICES = {
   "Remove the match": (row, act, choice) => act.choose(choice, "Match removed"),
   "Put 2B's details back": (row, act, choice) => act.choose(choice, "2B's details are back"),
   "Put GSTR-1's details back": (row, act, choice) => act.choose(choice, "GSTR-1's details are back"),
+  "Split by rates": (row, act) => act.split(),
   "Add row": (row, act) => act.addRow(),
   "Remove this row": (row, act) => act.remove(),
   "Leave out invoice": (row, act) => act.leaveOut(true, `${called(row)} left out`),

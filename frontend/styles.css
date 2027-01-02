@@ -282,6 +282,7 @@ dialog form { display: grid; gap: 20px; margin-top: 16px; }
 .offers td > .pick { margin: -6px 0; }
 .offers .b { height: 28px; padding: 0 12px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
+.t.amounts { border: 1px solid var(--line); border-radius: var(--card); }
 .fields + .soft:not(:empty) { margin-top: 12px; }
 
 /* --- Calendar --- */

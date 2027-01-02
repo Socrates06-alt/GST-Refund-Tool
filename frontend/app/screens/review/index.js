@@ -13,6 +13,7 @@ import { SIDES, fewer } from "./columns.js";
 import { Correction } from "./correction.js";
 import { LeaveOutAll } from "./leave-out-all.js";
 import { useSheet } from "./sheet.js";
+import { Split } from "./split.js";
 import { Suggestions } from "./suggestions.js";
 
 const DOTS = { Errors: "red", Ready: "green" };
@@ -41,6 +42,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const [current, setCurrent] = useState(null); // the row clicked last, for Add row
   const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [adding, setAdding] = useState(null); // the row whose invoice gets a new one, while that pop-up is open
+  const [splitting, setSplitting] = useState(null); // the row to split, while that pop-up is open
   const [offers, setOffers] = useState(null); // the suggestions, while their pop-up is open
   const [correction, setCorrection] = useState(null); // what to change too, while its pop-up is open
   const [checking, setChecking] = useState(false);
@@ -108,12 +110,19 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
     tell(answer, answer.joined ? `Added to row ${serial}, which has the same ${side.joins}` : `Row added to ${cells.number}`, true);
     for (const [place, one] of sheet.rows) if (one.id === answer.row) bringIntoView.current(place);
   };
+  const split = async (wanted) => {
+    const { id, invoice_id: invoice, cells } = splitting;
+    const answer = await sheet.change(id, () => api.post(`${sheet.path}/invoices/${invoice}/split`, wanted), { tell: true });
+    setSplitting(null);
+    tell(answer, `${cells.number} split into 2 rows`, true);
+  };
   const about1 = (id) => ({
     choose: (choice, done, option = "") => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/choice`, { seen: row.invoice_version, choice, option, row_id: id })).then((answer) => tell(answer, done)),
     leaveOut: (out, done) => sheet.change(id, (row) => api.post(`${sheet.path}/invoices/${row.invoice_id}/left-out`, { seen: row.invoice_version, out })).then((answer) => tell(answer, done)),
     leaveOutRow: (out, done) => sheet.change(id, (row) => api.post(`${sheet.path}/rows/${id}/left-out`, { seen: row.version, out })).then((answer) => tell(answer, done)),
     remove: () => sheet.change(id, (row) => api.remove(`${sheet.path}/rows/${id}`, row.version)).then((answer) => tell(answer, "Row removed")),
     addRow: () => startAdding(id),
+    split: () => setSplitting(sheet.row(id)),
     type: (column, typed) => type(id, column, typed),
     goTo: (column) => goTo(id, column),
     close: () => setOpen(null),
@@ -198,6 +207,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
       ${correction && html`<${Correction} key=${`${correction.row_id}-${correction.part}`} correction=${correction} cell=${(column) => document.getElementById(cellId(correction.row_id, column))}
         onUse=${() => correct(correction)} onClose=${() => setCorrection(null)} />`}
       ${adding && html`<${AddRow} path=${sheet.path} side=${side} columns=${columns} to=${adding} onAdd=${add} onClose=${() => setAdding(null)} />`}
+      ${splitting && html`<${Split} path=${sheet.path} to=${splitting} categories=${columns.find((one) => one.column === "category").options} onSplit=${split} onClose=${() => setSplitting(null)} />`}
       ${offers && html`<${Suggestions} side=${side.name} offers=${offers} onUse=${useSuggestions} onClose=${() => setOffers(null)} />`}
     </div>`;
 }

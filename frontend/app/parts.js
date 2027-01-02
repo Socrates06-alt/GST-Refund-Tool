@@ -242,7 +242,7 @@ export function Filter({ label, tip, every, options, picked, onPick }) {
   return html`
     <button type="button" ref=${button} data-tip=${tip} class=${`b only-icon${picked.length ? " dark" : ""}`} aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} title=${text}
       disabled=${!options.length} onClick=${() => setOpen(!open)}><${Icon} name="filter" /><span class="hidden">${text}</span></button>
-    ${open && html`<${Pop} anchor=${button.current} choices="several" onClose=${() => setOpen(false)}
+    ${open && html`<${Pop} anchor=${button.current} choices="several" yields onClose=${() => setOpen(false)}
       items=${[{ text: every, picked: !picked.length, go: () => onPick([]) },
         ...options.map(({ name, dot, count }) => ({ text: name, dot, count, picked: picked.includes(name), go: () => tick(name) }))]} />`}`;
 }

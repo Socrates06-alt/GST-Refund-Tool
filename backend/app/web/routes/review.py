@@ -149,6 +149,27 @@ class LeaveOutAll(BaseModel):
     count: int
 
 
+class SplitItem(BaseModel):
+    """What the client enters for one of the two items."""
+
+    rate: str = ""
+    hsn: str = ""
+    category: str = ""
+
+
+class Split(Seen):
+    items: tuple[SplitItem, SplitItem]  # the lower rate first
+
+
+class TriedSplitShape(BaseModel):
+    """What the two rows would have. Their amounts are blank until both rates are picked."""
+
+    rates: tuple[list[str], list[str]]  # to pick from, for each item
+    hsns: list[OptionShape]
+    rows: list[dict[str, str]]
+    total: dict[str, str]  # 2B's
+
+
 class Picked(Seen):
     choice: Choice
     option: str = ""  # the one picked, if the choice has several
@@ -239,6 +260,22 @@ def _page(side: Side, page: Page) -> dict:
         "to_correct": page.to_correct,
         "to_leave_out": page.to_leave_out,
     }
+
+
+def _tried_split(made: inward_actions.TriedSplit) -> TriedSplitShape:
+    whole = made.invoice.two_b.amounts
+    shown = [name for name in ("value", "igst", "cgst", "sgst") if getattr(whole, name)]
+    return TriedSplitShape(
+        rates=tuple(
+            [write_rate(rate) for rate in each] for each in (made.rates.lower, made.rates.higher)
+        ),
+        hsns=[OptionShape(value=one.value, category=one.category) for one in made.hsns],
+        rows=[
+            {name: _text(row, name) for name in ("rate", "hsn", "category", *shown)}
+            for row in made.invoice.rows
+        ],
+        total={name: write_cell(name, getattr(whole, name)) for name in shown},
+    )
 
 
 def _correction(found: Correction | None) -> CorrectionShape | None:
@@ -433,6 +470,24 @@ def make_router(
         with box() as (session, client):
             changed = actions.use_suggestions(session, client, claim_id, accepted.picked)
             return after(session, client, claim_id, changed)
+
+    if side is INWARD:
+
+        @router.post("/invoices/{invoice_id}/split/try")
+        def try_split(box: Box, claim_id: int, invoice_id: int, new: Split) -> TriedSplitShape:
+            """Fills what it can from what's picked so far. Nothing is saved."""
+            items = [item.model_dump() for item in new.items]
+            with box() as (session, client):
+                made = actions.try_split(session, client, claim_id, invoice_id, new.seen, items)
+                return _tried_split(made)
+
+        @router.post("/invoices/{invoice_id}/split")
+        def split(box: Box, claim_id: int, invoice_id: int, new: Split) -> ChangedShape:
+            """Only in the inward sheet, as GSTR-1 has the value of each rate."""
+            items = [item.model_dump() for item in new.items]
+            with box() as (session, client):
+                changed = actions.split(session, client, claim_id, invoice_id, new.seen, items)
+                return after(session, client, claim_id, changed)
 
     if side.alone is not NO_ROW:
 

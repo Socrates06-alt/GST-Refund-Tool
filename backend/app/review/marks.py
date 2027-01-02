@@ -13,6 +13,7 @@ class Choice(StrEnum):
     YES_USE_2B = "Yes, use 2B's amounts"
     USE_BILL = "2B is wrong, use the bill's"
     KEEP_HSN = "Keep this HSN"
+    SPLIT = "Split by rates"
     ADD_ROW = "Add row"
     REMOVE_ROW = "Remove this row"
     REMOVE_MATCH = "Remove the match"

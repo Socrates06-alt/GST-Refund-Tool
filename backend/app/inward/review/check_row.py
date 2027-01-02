@@ -10,6 +10,7 @@ from app.inward.eligibility import NO, PARTIALLY, expected_eligible
 from app.inward.review.columns import AMOUNTS, COLUMNS
 from app.inward.review.context import Context
 from app.inward.review.sheet import SheetInvoice, SheetRow
+from app.inward.review.split import is_not_in_register, rates_to_split
 from app.lists.blocked_credit import BlockedAnswer
 from app.lists.gst_rates import RateAnswer, judge_rate
 from app.review.check_amounts import (
@@ -100,7 +101,7 @@ def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
     calculated = row.sources.get("rate") == Source.CALCULATED
     if calculated:
         why = f"The tax on this {'invoice' if only_row else 'row'} is {rate}% of its value."
-        if only_row and _is_not_in_register(invoice):
+        if only_row and is_not_in_register(invoice):
             why = (
                 "This invoice isn't in the purchase register, so the tool has only 2B's total. "
                 f"The tax is {rate}% of its value."
@@ -119,13 +120,15 @@ def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
             "If it has only one rate, type it"
         )
         choices = (Choice.ADD_ROW,)
+        if rates_to_split(invoice):
+            line = (
+                "Check the bill. If it has two rates and the same total as 2B, click Split by "
+                "rates. If it has more, click Add row and enter each one. If it has only one "
+                "rate, type it"
+            )
+            choices = (Choice.SPLIT, Choice.ADD_ROW)
     name = f"Unusual rate {rate}%"
     return Mark(name, line, "rate", why, choices=choices, group="Unusual rate")
-
-
-def _is_not_in_register(invoice: SheetInvoice) -> bool:
-    """Only if it's sure. A note can be there with other amounts, and a match can be removed."""
-    return not (invoice.match or invoice.match_removed or invoice.two_b.is_note)
 
 
 def _category(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:
