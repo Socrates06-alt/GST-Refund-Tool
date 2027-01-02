@@ -123,6 +123,7 @@ h2 { margin: 0; font: var(--heading); }
 .field > label { display: block; margin-bottom: 8px; font: var(--small-strong); }
 .tick { display: flex; width: fit-content; align-items: center; gap: 12px; min-height: 40px; margin-top: 8px; cursor: pointer; }
 .tick input, .circle { appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border: 1px solid var(--mute); border-radius: var(--full); background: center / 12px no-repeat; cursor: inherit; }
+.tick input:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6h6'/%3E%3C/svg%3E"); }
 .tick input:checked, [aria-selected="true"] > .circle { border-color: var(--ink); background-color: var(--ink); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l2.7 2.7L10 3.5'/%3E%3C/svg%3E"); }
 .error { margin-top: 8px; font: var(--small); color: var(--red); }
 .error b { font-weight: 500; }
@@ -244,7 +245,9 @@ dialog form { display: grid; gap: 20px; margin-top: 16px; }
 .offers thead th { position: sticky; top: 0; z-index: 1; background: var(--canvas); }
 .offers th, .offers td { vertical-align: top; }
 .offers .tick { min-height: 0; margin: 0; }
+.offers .why > td { height: auto; padding: 21px 16px 4px; border: 0; }
 .offers .why > th { height: auto; padding: 16px 16px 4px; border: 0; }
+.offers .why > td + th { padding-left: 12px; }
 .offers .offer > td:first-child { padding-left: 16px; }
 .offers .offer > th { overflow-wrap: anywhere; }
 .offers thead th:first-child { padding-left: 16px; }

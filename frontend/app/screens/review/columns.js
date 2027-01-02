@@ -30,17 +30,17 @@ const OUTWARD = { ...INWARD, supply_type: text(140, { headingWidth: "100px" }) }
 
 /**
  * `bill` is always shown, to find the bill. `finds` is what Add row asks for, to find its invoice.
- * `file` is the portal's file, `joins` what rows that are joined have in common, and `fills` where
- * Recheck fills blank cells from.
+ * `file` is the portal's file, `joins` what rows that are joined have in common, `suggests` what
+ * Suggestions fill, and `fills` where Recheck fills blank cells from.
  */
 export const SIDES = {
   inward: {
     name: "Inward", looks: INWARD, bill: ["name", "number", "value"], finds: ["gstin", "number"],
-    file: "2B", search: "Search supplier, invoice or HSN", joins: "HSN, rate and category", fills: "the master and 17(5) list",
+    file: "2B", search: "Search supplier, invoice or HSN", joins: "HSN, rate and category", suggests: "Category", fills: "the master and 17(5) list",
   },
   outward: {
     name: "Outward", looks: OUTWARD, bill: ["number", "hsn", "value"], finds: ["document_type", "number"],
-    file: "GSTR-1", search: "Search buyer, invoice or HSN", joins: "HSN and rate", fills: "the master",
+    file: "GSTR-1", search: "Search buyer, invoice or HSN", joins: "HSN and rate", suggests: "HSN", fills: "the master",
   },
 };
 

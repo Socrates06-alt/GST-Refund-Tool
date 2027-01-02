@@ -3,8 +3,7 @@
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 
-from sqlalchemy import ColumnElement, cast, false, func
-from sqlalchemy.dialects.postgresql import JSONPATH
+from sqlalchemy import ColumnElement, false
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.side_name import SideName
@@ -45,13 +44,8 @@ class Side:
     # Invoices to check again, as these answers were added or taken back
     with_answers: Callable[[Session, Claim, Collection[Base]], set[int]] = lambda *_: set()
     alone: ColumnElement[bool] = NO_ROW  # its rows are left out one by one
-    has_suggestions: bool = False
+    # How many rows have a suggestion to accept or to pick
+    count_suggested: Callable[[Session, Claim], int] = lambda *_: 0
     # An error is on one column, but some can't be corrected without seeing others
     with_field: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     with_name: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
-
-    @property
-    def suggested(self) -> ColumnElement[bool]:
-        """Rows with an HSN to accept or to pick."""
-        path = '$[*] ? (@.field == "hsn" && exists(@.options[0]))'
-        return func.jsonb_path_exists(self.tables.rows.errors, cast(path, JSONPATH))

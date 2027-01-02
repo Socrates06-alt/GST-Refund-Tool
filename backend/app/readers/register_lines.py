@@ -11,6 +11,8 @@ from app.core.money import ZERO
 from app.core.text import clean_text
 from app.readers.register import Entry, Item
 
+NOT_A_GROUP = "primary"  # what Tally shows for an item without a stock group
+
 
 def usable_hsn(item: Item) -> str:
     """Something like BOX is no HSN."""
@@ -20,6 +22,11 @@ def usable_hsn(item: Item) -> str:
 def item_key(name: str) -> str:
     """The same for the same item, whatever its capitals and spaces."""
     return clean_text(name).casefold()
+
+
+def stock_group(item: Item) -> str:
+    """Blank if it has none, so it's never used for a suggestion."""
+    return "" if item_key(item.group) == NOT_A_GROUP else item.group
 
 
 def register_rate(item: Item) -> tuple[bool, Decimal | None]:

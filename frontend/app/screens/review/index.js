@@ -134,7 +134,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const useSuggestions = async (picked, rows) => {
     const answer = await sheet.change(null, () => api.post(`${sheet.path}/suggestions`, { picked }));
     setOffers(null);
-    if (answer) say(`HSN filled on ${count(rows, "row")}${answer.saved_in.length ? ". Saved to the master" : ""}`);
+    if (answer) say(`${side.suggests} filled on ${count(rows, "row")}${answer.saved_in.length ? ". Saved to the master" : ""}`);
   };
 
   const openList = (next) => {
@@ -191,7 +191,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
       ${opened && html`<${Pop} key=${open.id} title=${titleOf(opened)} anchor=${open.pill} beside hover=${open.hovered ? hover : null}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}
       ${adding && html`<${AddRow} path=${sheet.path} side=${side} columns=${columns} to=${adding} onAdd=${add} onClose=${() => setAdding(null)} />`}
-      ${offers && html`<${Suggestions} offers=${offers} onUse=${useSuggestions} onClose=${() => setOffers(null)} />`}
+      ${offers && html`<${Suggestions} side=${side.name} offers=${offers} onUse=${useSuggestions} onClose=${() => setOffers(null)} />`}
     </div>`;
 }
 

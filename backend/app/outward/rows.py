@@ -8,10 +8,10 @@ from app.core.amounts import Amounts, made_equal
 from app.core.money import add_up, to_paisa
 from app.core.source import Source
 from app.outward.from_gstr1 import Part, Sale
-from app.outward.hsn import FoundHsn, Hsns, stock_group
+from app.outward.hsn import FoundHsn, Hsns
 from app.outward.totals import Comparison, Line, part_at, taxes_at
 from app.readers.register import Item
-from app.readers.register_lines import item_key
+from app.readers.register_lines import item_key, stock_group
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,9 @@
 """One change by the client in the inward sheet, and the answers it saves."""
 
+from collections.abc import Collection
 from uuid import uuid4
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, select, tuple_
 
 from app.inward.review.check_details import check_details
 from app.inward.review.check_row import check_row
@@ -41,6 +42,11 @@ class Work(SharedWork):
         answers = {a.hsn: a.answer for a in list_answers(self.session, self.client)}
         return Lookups(Master(usable_master(self.session, self.client, [invoice.gstin])), answers)
 
+    def all_lookups(self) -> Lookups:
+        """For every supplier, when many invoices need them."""
+        answers = {a.hsn: a.answer for a in list_answers(self.session, self.client)}
+        return Lookups(Master(usable_master(self.session, self.client)), answers)
+
     # --- Saving the client's answers ------------------------------------------------------
 
     def save_answers(self, invoice: SheetInvoice, row: SheetRow) -> None:
@@ -65,6 +71,20 @@ class Work(SharedWork):
         self.keep(add_to_master(self.session, self.client, new))
         self._fill_others(InwardInvoice.gstin == invoice.gstin, InwardRow.hsn == row.hsn)
 
+    def save_categories(self, rows: Collection[MasterRow]) -> None:
+        """Saves categories the client confirmed, and fills every blank row they're for."""
+        for row in rows:
+            self.keep(add_to_master(self.session, self.client, row))
+        lookups = self.all_lookups()
+        query = (
+            select(InwardInvoice.id)
+            .join(InwardRow, InwardRow.invoice_id == InwardInvoice.id)
+            .where(InwardInvoice.claim_id == self.claim.id, InwardRow.category == "")
+            .where(tuple_(InwardInvoice.gstin, InwardRow.hsn).in_([(r.gstin, r.hsn) for r in rows]))
+        )
+        for invoice in self.take(set(self.session.scalars(query))):
+            self._also_filled += fill_blanks(invoice, lookups)
+
     def _save_blocked(self, invoice: SheetInvoice, row: SheetRow) -> None:
         saved = {answer.hsn for answer in list_answers(self.session, self.client)}
         asked = items_to_ask(row.hsn, invoice.rate_date)
@@ -79,8 +99,8 @@ class Work(SharedWork):
 
         Gives how many rows. A blank HSN stays, as the item may be another one of that supplier.
         """
-        master = Master(usable_master(self.session, self.client))
-        answers = {a.hsn: a.answer for a in list_answers(self.session, self.client)}
+        lookups = self.all_lookups()
+        master, answers = lookups.master, lookups.answers
         query = (
             select(InwardInvoice.id, InwardInvoice.gstin, InwardRow)
             .join(InwardRow, InwardRow.invoice_id == InwardInvoice.id)
@@ -93,7 +113,6 @@ class Work(SharedWork):
             if (not row.category and master.category(gstin, row.hsn))
             or (not row.blocked and row.hsn in answers)
         }
-        lookups = Lookups(master, answers)
         return sum(fill_blanks(invoice, lookups) for invoice in self.take(known))
 
     def _fill_others(self, *same: ColumnElement[bool]) -> None:

@@ -7,8 +7,6 @@ from app.core.source import Source
 from app.readers.register import Item
 from app.readers.register_lines import item_key, usable_hsn
 
-NOT_A_GROUP = "primary"  # what Tally shows for an item without a stock group
-
 
 @dataclass(frozen=True)
 class FoundHsn:
@@ -41,8 +39,3 @@ class Hsns:
         if len(found) == 1:
             return FoundHsn(found[0], Source.REGISTER)
         return FoundHsn(options=tuple(found))
-
-
-def stock_group(item: Item) -> str:
-    """Blank if it has none, so it's never used for a suggestion."""
-    return "" if item_key(item.group) == NOT_A_GROUP else item.group

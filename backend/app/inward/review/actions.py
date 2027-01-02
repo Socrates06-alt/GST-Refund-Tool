@@ -17,11 +17,14 @@ from app.inward.review.columns import DETAILS, read_cell
 from app.inward.review.recheck import make_context, recheck
 from app.inward.review.sheet import ADDED, SheetInvoice, SheetRow
 from app.inward.review.side import INWARD
+from app.inward.review.suggestions import Offer, load_offers
+from app.readers.master import MasterRow
 from app.review.actions import allow, is_offered, take_invoice, take_row
 from app.review.change import Changed
 from app.review.check_details import number_finding
 from app.review.marks import Choice
 from app.setup.wording import gstin_finding, hsn_finding
+from app.storage.records import Outdated
 from app.storage.tables import Claim, Client, InwardInvoice
 
 # A new answer in one of these may be saved for next time
@@ -48,6 +51,25 @@ def change_cell(
     elif name in ANSWERS:
         for each in rows:
             work.save_answers(invoice, each)
+    return work.finish()
+
+
+def list_offers(session: Session, client: Client, claim_id: int) -> list[Offer]:
+    """The categories that can be filled with a suggestion, and where. Nothing is changed."""
+    return load_offers(session, Work(session, client, claim_id).claim)
+
+
+def use_suggestions(
+    session: Session, client: Client, claim_id: int, picked: Mapping[str, str]
+) -> Changed:
+    """Fills the category of each offer picked, by the offer's key."""
+    work = Work(session, client, claim_id)
+    allow(bool(picked))
+    offers = {offer.key: offer for offer in load_offers(session, work.claim)}
+    if any(key not in offers or value != offers[key].category for key, value in picked.items()):
+        raise Outdated  # the rows or the master have changed since they were shown
+    chosen = [offers[key] for key in picked]
+    work.save_categories([MasterRow(o.gstin, o.supplier, o.hsn, o.category) for o in chosen])
     return work.finish()
 
 

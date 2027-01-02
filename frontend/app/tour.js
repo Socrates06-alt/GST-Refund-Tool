@@ -40,7 +40,7 @@ const TIPS = {
   filter: ["Filter", "Shows only the statuses you tick, such as HSN missing. You can tick several."],
   "error-columns": ["Flagged", "Shows only the columns you need to correct, so there's less to scroll."],
   "add-row": ["Add row", "For an invoice that has more than one HSN or tax rate."],
-  "use-suggestions": ["Suggestions", "Shows every HSN the tool suggests, and the invoices it goes on. You choose which to fill."],
+  "use-suggestions": ["Suggestions", "Shows every HSN or category the tool suggests, and the invoices it goes on. You choose which to fill."],
   recheck: ["Recheck", "Checks every row again, after you change one of the client's lists."],
   undo: ["Undo", "Takes back your last change, then the one before it."],
   export: ["Export", "Shows the totals. You can open it before every error is corrected."],

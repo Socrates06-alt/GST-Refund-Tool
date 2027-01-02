@@ -68,7 +68,7 @@ class Page:
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusCount]]  # those that can be picked under each filter
     last_change: int | None  # to undo
-    suggestions: int  # rows with an HSN to accept or to pick
+    suggestions: int  # rows with one to accept or to pick
     to_correct: list[str]  # the columns needed to correct these rows. Only under Errors
 
 
@@ -175,17 +175,9 @@ def list_rows(
         count_rows(session, side, claim),
         count_statuses(session, side, claim),
         change and change.id,
-        _count_suggestions(session, side, claim),
+        side.count_suggested(session, claim),
         columns_to_correct(session, side, claim, wanted) if only is Filter.ERRORS else [],
     )
-
-
-def _count_suggestions(session: Session, side: Side, claim: Claim) -> int:
-    if not side.has_suggestions:
-        return 0
-    invoices, rows = side.tables.invoices, side.tables.rows
-    query = select(func.count()).select_from(rows).join(invoices, invoices.id == rows.invoice_id)
-    return session.scalar(query.where(invoices.claim_id == claim.id, side.suggested))
 
 
 def count_rows(session: Session, side: Side, claim: Claim) -> dict[Filter, int]:

@@ -5,6 +5,7 @@ from app.outward.from_gstr1 import SupplyType
 from app.outward.review.columns import AMOUNTS, COLUMNS, DETAILS
 from app.outward.review.recheck import clashing, recheck
 from app.outward.review.store import TABLES
+from app.outward.review.suggestions import count_suggested
 from app.review.side import Side
 from app.storage.tables import ItemHsn, OutwardInvoice, OutwardRow
 
@@ -26,7 +27,7 @@ OUTWARD = Side(
     ),
     left_out=OutwardInvoice.left_out | OutwardRow.left_out,
     alone=OutwardInvoice.supply_type == SupplyType.B2C_SMALL,
-    has_suggestions=True,
+    count_suggested=count_suggested,
     with_field={
         "value": _AMOUNTS,
         "igst": _AMOUNTS,

@@ -307,8 +307,6 @@ If CGST % and SGST % differ in the register, the rate is left blank, unless step
 If the tax agrees with a rate in the [GST list](GST_list.md) for that date within ₹1, that rate is used. Otherwise the calculated rate is filled and shown as an error, "Unusual rate". It's written as `18`, not `18%`.
 
 #### Category suggestions
-**Agreed, but not built yet.** Until it is, a blank category is picked in the review.
-
 When a row's category is blank because its supplier + HSN isn't in the master, the tool asks these three questions, in this order, and stops at the first yes:
 
 | # | Question | If yes |
@@ -323,7 +321,8 @@ When a row's category is blank because its supplier + HSN isn't in the master, t
 3. A suggestion is never filled until the client confirms it.
 4. An invoice that isn't in the register, or a register without Stock Group, has only question 2. "Primary" isn't a stock group.
 5. SAC 99 needs no suggestion, as it's always Input Services. A row without an HSN gets none until it has one.
-6. If the register says Fixed Asset but the master says Inputs, it stays the error "Inputs or Capital Goods?", and nothing is suggested.
+6. If only some rows of a supplier + HSN are under Fixed Asset, nothing is suggested, as one category can't be right for all of them.
+7. If the register says Fixed Asset but the master says Inputs, it stays the error "Inputs or Capital Goods?", and nothing is suggested.
 
 **Example**
 
@@ -337,8 +336,8 @@ When a row's category is blank because its supplier + HSN isn't in the master, t
 **In the review**
 1. **Suggestions**, a button at the top of the inward sheet, lists them all, as in [outward](outward_tool_order.md#suggestions): the supplier, the HSN, the suggested category, and why. Those with the same category for the same reason are together.
 2. They all start **unticked**. The client ticks the ones that are right, and picks the category of the others in the review.
-3. Each heading has a tick for its whole group. It ticks or clears every suggestion under it, and the client can still change any one of them.
-4. One button fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
+3. Resting the mouse on a heading, or clicking it, says why it's suggested and what to do. Each heading has a tick for its whole group. It ticks or clears every suggestion under it, and the client can still change any one of them.
+4. A button, such as **Fill the category on 12 rows**, fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
 5. **Undo** takes it back in one go.
 
 ### 6. Make the rows

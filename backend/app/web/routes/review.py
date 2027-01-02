@@ -20,7 +20,7 @@ from app.review.cells import NotAnOption, write_cell
 from app.review.change import Changed, undo
 from app.review.listing import PAGE, Filter, Kind, Page, Shown, list_rows, open_review
 from app.review.marks import Choice
-from app.review.side import Side
+from app.review.side import NO_ROW, Side
 from app.storage.tables import Client
 from app.web.needs import Box
 from app.web.shapes import Seen
@@ -85,7 +85,7 @@ class PageShape(BaseModel):
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusShape]]
     last_change: int | None  # to undo
-    suggestions: int = 0  # rows with an HSN to accept or to pick. Only on the outward side
+    suggestions: int = 0  # rows with one to accept or to pick
     to_correct: list[str] = []  # the columns needed to correct these rows. Only under Errors
 
 
@@ -132,8 +132,8 @@ class Picked(Seen):
     row_id: int | None = None  # the row it was picked on
 
 
-class OfferShape(BaseModel):
-    """A suggestion, and every document it fills."""
+class HsnOffer(BaseModel):
+    """A suggestion on the outward side, and every document it fills."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -146,8 +146,21 @@ class OfferShape(BaseModel):
     numbers: list[str]
 
 
+class CategoryOffer(BaseModel):
+    """One on the inward side, for a supplier and HSN."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    key: str
+    supplier: str
+    hsn: str
+    category: str
+    why: str
+    numbers: list[str]
+
+
 class Accepted(BaseModel):
-    picked: dict[str, str]  # the HSN for each offer, by its key
+    picked: dict[str, str]  # the HSN or the category for each offer, by its key
 
 
 class Undo(BaseModel):
@@ -221,7 +234,10 @@ def _check_columns(side: Side, names: Iterable[str]) -> None:
 
 
 def make_router(
-    side: Side, actions: ModuleType, options: Mapping[str, tuple[str, ...]]
+    side: Side,
+    actions: ModuleType,
+    options: Mapping[str, tuple[str, ...]],
+    offer_shape: type[BaseModel],
 ) -> APIRouter:
     """The actions are what the client can do on this side, with the same names on both."""
     router = APIRouter()
@@ -341,19 +357,19 @@ def make_router(
             changed = undo(session, side, client, claim_id, last.change)
             return after(session, client, claim_id, changed)
 
-    if side.has_suggestions:
+    @router.get("/suggestions")
+    def suggestions(box: Box, claim_id: int) -> list[offer_shape]:
+        with box() as (session, client):
+            return actions.list_offers(session, client, claim_id)
 
-        @router.get("/suggestions")
-        def suggestions(box: Box, claim_id: int) -> list[OfferShape]:
-            with box() as (session, client):
-                return actions.list_offers(session, client, claim_id)
+    @router.post("/suggestions")
+    def use_suggestions(box: Box, claim_id: int, accepted: Accepted) -> ChangedShape:
+        """Accepts those picked, as one change."""
+        with box() as (session, client):
+            changed = actions.use_suggestions(session, client, claim_id, accepted.picked)
+            return after(session, client, claim_id, changed)
 
-        @router.post("/suggestions")
-        def use_suggestions(box: Box, claim_id: int, accepted: Accepted) -> ChangedShape:
-            """Accepts those picked, as one change."""
-            with box() as (session, client):
-                changed = actions.use_suggestions(session, client, claim_id, accepted.picked)
-                return after(session, client, claim_id, changed)
+    if side.alone is not NO_ROW:
 
         @router.post("/rows/{row_id}/left-out")
         def leave_out_row(box: Box, claim_id: int, row_id: int, row: LeaveOut) -> ChangedShape:
@@ -367,5 +383,5 @@ def make_router(
     return router
 
 
-inward = make_router(INWARD, inward_actions, INWARD_OPTIONS)
-outward = make_router(OUTWARD, outward_actions, OUTWARD_OPTIONS)
+inward = make_router(INWARD, inward_actions, INWARD_OPTIONS, CategoryOffer)
+outward = make_router(OUTWARD, outward_actions, OUTWARD_OPTIONS, HsnOffer)

@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol
 
-from sqlalchemy import ColumnElement, Row, Select, select
+from sqlalchemy import ColumnElement, Row, Select, cast, func, select
+from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.orm import Session
 
 from app.core.document_type import DocumentType
@@ -165,6 +166,19 @@ def load_suggestions(session: Session, claim: Claim) -> Suggestions:
         *(document.gstin, document.document_type, row.rate, row.groups, row.hsn),
     )
     return Suggestions(session.execute(known.distinct()).all(), blanks)
+
+
+def count_suggested(session: Session, claim: Claim) -> int:
+    """How many rows have an HSN to accept or to pick, as last checked."""
+    path = '$[*] ? (@.field == "hsn" && exists(@.options[0]))'
+    offered = func.jsonb_path_exists(OutwardRow.errors, cast(path, JSONPATH))
+    query = (
+        select(func.count())
+        .select_from(OutwardRow)
+        .join(OutwardInvoice, OutwardInvoice.id == OutwardRow.invoice_id)
+        .where(OutwardInvoice.claim_id == claim.id, offered)
+    )
+    return session.scalar(query)
 
 
 def _rows(claim: Claim, which: ColumnElement[bool], *columns: ColumnElement) -> Select:
