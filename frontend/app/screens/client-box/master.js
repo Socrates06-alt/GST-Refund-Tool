@@ -1,9 +1,9 @@
 // The inward master: which category each supplier's HSN has
 import { AddBox, Fields, useTyped } from "../../add.js";
 import { api } from "../../api.js";
-import { html, useMemo, useRef, useState } from "../../lib.js";
-import { Cell, FileButton, Icon, LongTable, Remove, Status, say, sayProblem } from "../../parts.js";
-import { count } from "../../write.js";
+import { html, useRef, useState } from "../../lib.js";
+import { Cell, Icon, LongTable, Remove, Status, say, sayProblem } from "../../parts.js";
+import { UploadMaster, useOrder } from "./upload.js";
 
 const COLUMNS = [
   { name: "gstin", label: "Supplier GSTIN", placeholder: "GSTIN", width: "190px" },
@@ -13,26 +13,13 @@ const COLUMNS = [
 ];
 const HEAD = html`<tr><th scope="col">Status</th>${COLUMNS.map(({ label }) => html`<th scope="col">${label}</th>`)}<th scope="col"><span class="hidden">Remove</span></th></tr>`;
 
-/** Rows with an error come first, so they're found at once. */
-const errorsFirst = (rows) => [...rows].sort((a, b) => Boolean(b.errors.length) - Boolean(a.errors.length)).map((row) => row.id);
-
 export function Master({ path, list, tabs }) {
   const rows = list.value;
-  // The order is kept while the client corrects, so no row jumps away
-  const [order, setOrder] = useState(() => errorsFirst(rows));
+  const [all, sort] = useOrder(rows);
   const [adding, setAdding] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const queue = useRef(Promise.resolve());
   const latest = useRef(rows);
   latest.current = rows;
-
-  const all = useMemo(() => {
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    const known = order.filter((id) => byId.has(id));
-    const old = new Set(known);
-    const added = rows.filter((row) => !old.has(row.id)).reverse();
-    return [...added, ...known.map((id) => byId.get(id))];
-  }, [rows, order]);
 
   /** One request at a time, each with the row as it is by then. */
   const send = (work) => {
@@ -61,20 +48,7 @@ export function Master({ path, list, tabs }) {
     return next;
   });
   const added = (next) => { setAdding(false); list.set(next); say("Row added to the master"); };
-  const upload = async ([file]) => {
-    setUploading(true);
-    try {
-      const { rows: next, counted_as_blank: unread } = await api.sendFile(`${path}/master/file`, file);
-      list.set(next);
-      setOrder(errorsFirst(next));
-      const wrong = next.filter((row) => row.errors.length).length;
-      say(`Master uploaded. ${wrong ? `${count(wrong, "row has an error", "rows have errors")}, shown first` : "Every row is ready"}${unread.length ? `. ${count(unread.length, "cell")} couldn't be read and left blank` : ""}`);
-    } catch (problem) {
-      sayProblem(problem);
-    }
-    setUploading(false);
-  };
-
+  const uploaded = (next) => { list.set(next); sort(next); };
   const draw = (n) => {
     const row = all[n];
     const { errors } = row;
@@ -88,7 +62,7 @@ export function Master({ path, list, tabs }) {
   };
   return html`
     <div class="bar">${tabs}<div class="group">
-      <${FileButton} tip="upload-master" onFiles=${upload} disabled=${uploading}>${uploading ? "Reading the file" : "Upload master"}<//>
+      <${UploadMaster} path=${`${path}/master/file`} tip="upload-master" onRows=${uploaded} />
       <button type="button" class="b" data-tip="add-master" onClick=${() => setAdding(true)}><${Icon} name="plus" />Add row</button>
     </div></div>
     <main class="card long">

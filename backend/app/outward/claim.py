@@ -33,7 +33,7 @@ from app.review.fill import (
     save_filled,
 )
 from app.setup.claims import NotAllowed, get_draft
-from app.setup.items import list_items
+from app.setup.items import usable_items
 from app.setup.upload import check_claim_files
 from app.setup.uploaded_rows import list_register_items, list_sales, list_small
 from app.storage.tables import Claim, ClaimFile, ClaimMonth, Client, RegisterItem
@@ -93,7 +93,7 @@ def find_hsns(session: Session, client: Client, claim: Claim) -> Hsns:
         .distinct()
     )
     lines = [(line.item, line.hsn) for line in session.execute(query) if usable_hsn(line)]
-    return Hsns({entry.key: entry.hsn for entry in list_items(session, client)}, lines)
+    return Hsns(usable_items(session, client), lines)
 
 
 def _to_save(identity: Identity, one: FilledSale) -> FilledInvoice:

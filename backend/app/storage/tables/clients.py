@@ -50,14 +50,17 @@ class BlockedCreditAnswer(Editable, Base):
 
 
 class ItemHsn(Editable, Base):
-    """The HSN of an item the client sells, once they were asked about it."""
+    """The HSN of an item the client sells, from their file or once they were asked about it.
+
+    An item can have several rows with different HSNs, for the client to keep the right one.
+    """
 
     __tablename__ = "item_hsns"
-    __table_args__ = (UniqueConstraint("client_id", "key"),)
+    __table_args__ = (UniqueConstraint("client_id", "key", "hsn"),)
 
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"))
     item: Mapped[str]
-    key: Mapped[str]  # its name without capitals, so it's there only once
+    key: Mapped[str]  # its name without capitals, to find it by
     hsn: Mapped[str]
     first_found_in: Mapped[int | None] = mapped_column(
         ForeignKey("claims.id", ondelete="SET NULL"), index=True

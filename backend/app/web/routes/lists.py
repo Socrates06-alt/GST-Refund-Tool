@@ -13,7 +13,7 @@ from app.core.text import clean_name
 from app.lists.blocked_credit import BlockedAnswer
 from app.readers.master import MasterRow
 from app.setup.blocked_credit import list_answers, remove_answer, save_answer
-from app.setup.items import list_items, remove_item, save_item
+from app.setup.items import check_items, list_items, remove_item, save_item, upload_items
 from app.setup.master import (
     add_typed,
     change_master,
@@ -205,6 +205,22 @@ class ItemShape(BaseModel):
     item: str
     hsn: str
     first_found_in: str  # the claim's months
+    errors: list[Error] = Field([])
+
+
+class UploadedItems(BaseModel):
+    rows: list[ItemShape]
+    counted_as_blank: list[Unread]
+
+
+def _items(session: Session, client: Client) -> list[ItemShape]:
+    entries = list_items(session, client)
+    return [
+        _item(session, entry).model_copy(
+            update={"errors": [as_error(f, getattr(entry, f.field)) for f in found]}
+        )
+        for entry, found in zip(entries, check_items(entries), strict=True)
+    ]
 
 
 def _item(session: Session, entry: ItemHsn) -> ItemShape:
@@ -220,7 +236,17 @@ def _item(session: Session, entry: ItemHsn) -> ItemShape:
 @router.get("/items")
 def show_items(box: Box) -> list[ItemShape]:
     with box() as (session, client):
-        return [_item(session, entry) for entry in list_items(session, client)]
+        return _items(session, client)
+
+
+@router.post("/items/file")
+def upload_items_file(box: Box, file: UploadFile) -> UploadedItems:
+    content = read_upload(file)
+    with box() as (session, client):
+        unread = upload_items(session, client, content)
+        return UploadedItems(
+            rows=_items(session, client), counted_as_blank=[Unread(**asdict(u)) for u in unread]
+        )
 
 
 @router.post("/items", status_code=201)

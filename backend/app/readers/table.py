@@ -23,6 +23,7 @@ class Heading:
     text: str
     under: str = ""  # the bigger heading above it, needed only if the name comes twice
     optional: bool = False
+    or_text: str = ""  # another name it can have
 
 
 @dataclass(frozen=True)
@@ -42,7 +43,8 @@ class Column:
     path: tuple[str, ...]
 
     def is_for(self, heading: Heading) -> bool:
-        return self.path[-1] == _key(heading.text) and (
+        names = [_key(text) for text in (heading.text, heading.or_text) if text]
+        return self.path[-1] in names and (
             not heading.under or _key(heading.under) in self.path[:-1]
         )
 
@@ -166,3 +168,13 @@ def find_table(sheets: Sheets, headings: Mapping[str, Heading], *, heading_rows:
         raise columns_missing(missing)
     first = found.start + heading_rows
     return Table(found.sheet, sheets[found.sheet], first, found.places, headings)
+
+
+def find_filled_table(sheets: Sheets, headings: Mapping[str, Heading]) -> Table:
+    """From the first sheet that has rows, as a blank form can come before the filled one."""
+    filled = {}
+    for name, rows in sheets.items():
+        found = find_places({name: rows}, headings)
+        if len(found.places) == len(headings) and not all(map(is_empty, rows[found.start + 1 :])):
+            filled[name] = rows
+    return find_table(filled or sheets, headings)

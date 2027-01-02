@@ -33,8 +33,8 @@ def columns_missing(columns: Sequence[str]) -> FileError:
     return FileError("Columns missing", f"The file needs {names}")
 
 
-def master_empty() -> FileError:
-    return FileError("No rows in this file", "Fill in its suppliers, then upload it again")
+def no_rows(what: str) -> FileError:
+    return FileError("No rows in this file", f"Fill in its {what}, then upload it again")
 
 
 def month_unknown() -> FileError:

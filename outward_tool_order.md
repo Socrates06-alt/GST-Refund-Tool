@@ -68,11 +68,15 @@ Each row of the outward side has 12 cells. Only the HSN isn't in GSTR-1.
 
 ## Client box: Outward master
 
-A new part of the [client box](tool_order.md#screen-2-client-box), under **Master**, which has two lists: **Inward**, the category of each supplier's HSN, and **Outward**, this one. It keeps the HSN of each item the client was asked about, so it's asked only once.
+A new part of the [client box](tool_order.md#screen-2-client-box), under **Master**, which has two lists: **Inward**, the category of each supplier's HSN, and **Outward**, this one. It keeps the HSN of each item, so it's asked only once.
 
 Columns: Item, HSN, First found in.
 
-- It starts empty. An HSN typed, picked or confirmed in the review is added once it passes the recheck.
+- Upload it with **Upload master**, or use **Add row** and type. It can also start empty.
+- The file needs two columns, **Item** and **HSN/SAC** (or HSN). Its other columns are ignored.
+- Uploading adds to the list. An item already there with the same HSN is kept once.
+- Rows of the file with an error are kept, and come first. They aren't used until they're corrected.
+- An HSN typed, picked or confirmed in the review is added once it passes the recheck.
 - Every cell can be edited, and rows can be added or removed, by hand.
 - An item is the same if its name is the same, whatever the capitals and spaces.
 - Changing it never affects claims already exported or filed.
@@ -82,7 +86,11 @@ Columns: Item, HSN, First found in.
 | 1 | Item missing | Blank | Types it |
 | 2 | HSN missing | Blank | Types it |
 | 3 | HSN invalid | Not 4, 6 or 8 digits | Corrects it |
-| 4 | Already in the list | The same item is there | Changes that row instead |
+| 4 | Already in the list | The same item is there, while typing a row | Changes that row instead |
+| 5 | Two HSNs | After an upload, the same item has different HSNs | Keeps the right one, and removes the others |
+| 6 | Can't read the file | Damaged, locked with a password, or not an Excel file | Uploads the right file |
+| 7 | Columns missing | Item or HSN/SAC isn't there | Uploads the right file |
+| 8 | No rows in this file | It has only its headings | Fills it in, and uploads it again |
 
 ---
 

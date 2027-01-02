@@ -21,6 +21,7 @@ const TIPS = {
   "upload-master": ["Upload master", "An Excel file with the supplier's GSTIN and name, the HSN and the category."],
   "add-master": ["Add row", "Types in one more supplier and HSN."],
   "add-answer": ["Add row", "Types in one more HSN and its answer."],
+  "upload-items": ["Upload master", "An Excel file with each item and its HSN."],
   "add-item": ["Add row", "Types in one more item and its HSN."],
   "correct-claim": ["Correct it", "Opens an exported claim again, as a draft."],
   "file-claim": ["Mark as filed", "Click it once the claim is filed on the GST portal. The claim is then locked."],

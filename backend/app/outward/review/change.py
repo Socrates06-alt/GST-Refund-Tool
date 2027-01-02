@@ -11,7 +11,7 @@ from app.outward.review.sheet import SheetRow
 from app.outward.review.side import OUTWARD
 from app.readers.register_lines import item_key
 from app.review.change import Work as SharedWork
-from app.setup.items import list_items, save_item
+from app.setup.items import list_items, save_item, usable_items
 from app.storage.tables import OutwardInvoice, OutwardRow
 
 
@@ -27,7 +27,7 @@ class Work(SharedWork):
 
     def save_answers(self, answers: dict[str, tuple[str, str]]) -> None:
         """By the item's key: its name and its HSN."""
-        saved = {entry.key for entry in list_items(self.session, self.client)}
+        saved = {e.key for e in list_items(self.session, self.client) if not check_hsn(e.hsn)}
         for key, (item, hsn) in answers.items():
             if key not in saved:
                 self.keep(save_item(self.session, self.client, item, hsn, found_in=self.claim))
@@ -35,7 +35,7 @@ class Work(SharedWork):
 
     def fill_from_lists(self) -> int:
         """Fills the HSNs that Items has by now. Gives how many rows."""
-        return self.fill_items({e.key: e.hsn for e in list_items(self.session, self.client)})
+        return self.fill_items(usable_items(self.session, self.client))
 
     def fill_items(self, hsns: dict[str, str]) -> int:
         count = 0

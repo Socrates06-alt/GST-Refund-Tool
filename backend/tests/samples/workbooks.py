@@ -277,6 +277,15 @@ def master(rows: Iterable[tuple[tuple[str, str], object, str]]) -> Workbook:
     return book
 
 
+def items(rows: Iterable[tuple[str, object]], hsn: str = "HSN/SAC") -> Workbook:
+    """Rows are (item, HSN). The file also has what the screen shows after them."""
+    book = Workbook()
+    book.active.append(["Item", hsn, "First found in"])
+    for row in rows:
+        book.active.append([*row, "March 2025"])
+    return book
+
+
 # --- One small month ----------------------------------------------------------------------
 
 

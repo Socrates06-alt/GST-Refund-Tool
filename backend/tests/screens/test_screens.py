@@ -156,7 +156,7 @@ def test_the_17_5_list(screen):
     cell("HSN/SAC", exact=True).fill("8703")
     cell("HSN/SAC", exact=True).press("Enter")  # the same as Add
     screen.message("Answer added")
-    screen.sees("Added by hand")
+    screen.sees("Added by you")
     cell("HSN/SAC, 8703").fill("87")
     cell("HSN/SAC, 8703").press("Enter")
     screen.button("HSN invalid").click()
@@ -993,6 +993,34 @@ def test_when_the_tool_is_closed(screen):
 
 
 # --- The tour for a new user --------------------------------------------------------------
+
+
+def test_the_outward_master(screen):
+    """A file goes into it as in the inward one, and its errors are corrected there."""
+    screen.add_client()
+    screen.button("Master 0").click()
+    screen.button("Outward 0").click()
+    screen.pick_file("Upload master", "m.xlsx", samples.to_bytes(samples.items([])))
+    screen.message("No rows in this file. Fill in its items, then upload it again")
+    rows = [("BAG", 4202), ("GLUE", 3506), ("SANDAL C", 640299), ("SANDAL C", 640110), ("SOCK", "")]
+    screen.pick_file("Upload master", "m.xlsx", samples.to_bytes(samples.items(rows)))
+    screen.message("Master uploaded. 3 rows have errors, shown first")
+    expect(screen.button("Master 5")).to_be_visible()
+    lines, cells = screen.page.locator("tbody tr"), screen.page.locator("td[data-field=item] input")
+    assert [cell.input_value() for cell in cells.all()] == ["SANDAL C"] * 2 + [
+        "SOCK",
+        "BAG",
+        "GLUE",
+    ]
+    expect(lines.nth(0)).to_contain_text("Two HSNs")
+    expect(lines.nth(2)).to_contain_text("HSN missing")
+    screen.page.get_by_label("HSN/SAC, SOCK").fill("6115")
+    screen.page.keyboard.press("Tab")
+    expect(lines.nth(2)).to_contain_text("Ready")
+    expect(cells.nth(2)).to_have_value("SOCK")  # it stays in its place
+    lines.nth(1).get_by_role("button", name="Remove SANDAL C").click()
+    expect(screen.button("Master 4")).to_be_visible()
+    expect(lines.filter(has_text="Ready")).to_have_count(4)
 
 
 @pytest.mark.parametrize("new_user", [True])

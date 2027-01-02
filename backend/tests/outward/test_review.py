@@ -12,10 +12,11 @@ from app.review.cells import NotAnOption
 from app.review.listing import Filter
 from app.review.marks import Choice
 from app.setup.claims import NotAllowed
-from app.setup.items import list_items, save_item
+from app.setup.items import list_items, save_item, upload_items, usable_items
 from app.storage.records import Outdated
 from tests.outward.review import Review, random_change
 from tests.samples import sales as samples
+from tests.samples import workbooks
 from tests.samples.sales import (
     ASTER,
     BIRCH,
@@ -178,6 +179,17 @@ def test_recheck_fills_what_is_in_items_by_now(opened, session, client):
     assert actions.recheck_all(session, client, review.claim.id) == 1
     assert names(review) == []
     assert len(list_items(session, client)) == 1
+
+
+def test_an_uploaded_item_is_used_only_when_right(opened, session, client):
+    from app.outward.review import actions
+
+    review = opened([one("SF/2", (NAMELESS,))])
+    wrong = workbooks.to_bytes(workbooks.items([("SANDAL C", "BOX")]))
+    upload_items(session, client, wrong)
+    assert actions.recheck_all(session, client, review.claim.id) == 0
+    review.type("SF/2", "hsn", "640299")  # saved beside the wrong one
+    assert usable_items(session, client) == {"sandal c": "640299"}
 
 
 def test_two_hsns_for_an_item(opened):
