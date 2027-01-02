@@ -96,6 +96,7 @@ def test_time_limit():
 def test_a_cleared_due_date():
     found = check_time_limit(MAR, None, TODAY)
     assert (found.name, found.line) == ("Date missing", "Type the 3B due date")
+    assert "invoice" not in found.why  # an invoice's error has the same name
 
 
 def test_due_dates_at_the_edges():

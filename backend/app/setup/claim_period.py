@@ -106,7 +106,8 @@ def _outside_gst(month: Month, today: date) -> Finding | None:
 def check_time_limit(month: Month, due_date: date | None, today: date) -> Finding | None:
     """The finding's field is the month, as each month has its own due date."""
     if due_date is None:
-        return Finding("Date missing", "Type the 3B due date", month.as_claim)
+        why = "The last date to claim is counted from this date."
+        return Finding("Date missing", "Type the 3B due date", month.as_claim, why)
     if today > last_day_to_claim(due_date):
         line = "It's more than 2 years since the 3B due date"
         return Finding("Time barred", line, month.as_claim)
