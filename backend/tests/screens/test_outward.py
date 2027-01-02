@@ -44,7 +44,7 @@ def outward(screen):
 
 
 def test_suggestions_with_several_hsns(screen):
-    """Nothing is ticked for the client until an HSN is picked. Every invoice can be seen."""
+    """Where there are several, it's ticked once an HSN is picked. Every invoice can be seen."""
     bag = replace(SANDAL_A, name="BAG", hsn="4202")
     blank = [Sale(ASTER, f"SF/{n}", "05-03-2025", (NAMELESS,)) for n in range(2, 12)]
     sold = [Sale(ASTER, "SF/1", "04-03-2025", (SANDAL_A,)), *blank,
@@ -61,6 +61,11 @@ def test_suggestions_with_several_hsns(screen):
     expect(item).not_to_contain_text("SF/11")
     screen.button("Show all 10").click()
     expect(item).to_contain_text("SF/11")
+    # Only the group with one HSN has a tick for all of it
+    groups = screen.page.locator("dialog .why")
+    expect(groups.get_by_role("checkbox")).to_have_count(1)
+    groups.get_by_role("checkbox").check()
+    expect(item.get_by_role("checkbox")).to_be_checked()
     expect(several.get_by_role("checkbox")).to_be_disabled()
     expect(screen.button("Fill the HSN on 10 rows")).to_be_enabled()
     several.get_by_role("combobox").click()
@@ -114,19 +119,17 @@ def test_from_the_files_to_the_json(outward):
     first.hover()
     expect(why).to_contain_text("The register has no HSN for SANDAL C.")
     expect(why).to_contain_text("Every other GENTS item at 12% has it.")
-    expect(why).to_contain_text("Check it with the bill.")
+    expect(why).to_contain_text("Check it with the bill, and tick what's right.")
     second.click()
     expect(why).to_contain_text("GSTR-1 doesn't give the HSN of a note")
     expect(why).to_contain_text("It's the only HSN this buyer bought at 12%.")
     screen.page.keyboard.press("Escape")
     expect(why).to_have_count(0)
     expect(screen.page.locator("dialog h2")).to_be_visible()  # only the explanation closes
-    use = screen.page.get_by_role("checkbox")
-    use.nth(1).uncheck()
-    expect(screen.button("Fill the HSN on 1 row")).to_be_enabled()
-    use.nth(0).uncheck()
-    expect(screen.button("Fill the HSN")).to_be_disabled()
+    use = screen.page.locator("dialog .offer").get_by_role("checkbox")
+    expect(screen.button("Fill the HSN")).to_be_disabled()  # nothing is ticked at first
     use.nth(0).check()
+    expect(screen.button("Fill the HSN on 1 row")).to_be_enabled()
     use.nth(1).check()
     screen.button("Fill the HSN on 2 rows").click()
     screen.sees("this item gets its HSN from the master every month")
@@ -314,6 +317,10 @@ def test_the_3b_check(outward):
     screen.title("Review March 2025")
     screen.side("Outward").click()
     screen.button("Suggestions").click()
+    groups = screen.page.locator("dialog .why").get_by_role("checkbox")
+    expect(groups).to_have_count(2)
+    for group in groups.all():
+        group.check()
     screen.button("Fill the HSN on 2 rows").click()
     screen.page.get_by_text("Fill and save to the master").click()
     screen.errors(2)

@@ -30,7 +30,7 @@ function explainHsn({ title, why, offers }) {
   return {
     text: title,
     sub: [missing, `${why}.`].filter(Boolean).join(" "),
-    then: hsns.length > 1 ? `Pick the one on the ${paper}. Nothing is filled until you do. ${filled}` : `Check it with the ${paper}. If it's wrong, clear the tick, and type the right HSN in the review. ${filled}`,
+    then: hsns.length > 1 ? `Pick the one on the ${paper}. Nothing is filled until you do. ${filled}` : `Check ${it} with the ${paper}, and tick what's right. For the others, type the HSN in the review. ${filled}`,
   };
 }
 
@@ -45,19 +45,18 @@ function explainCategory({ title, why, offers }) {
 }
 
 /**
- * What differs between the sides. `valuesOf` are those to fill, one or several to pick from. With
- * `ticked`, those with one are ticked at first. Otherwise the client ticks each, or a whole group.
+ * What differs between the sides. `valuesOf` are those to fill, one or several to pick from, and
  * `saves` tells if it goes to the master.
  */
 const KINDS = {
   inward: {
-    title: "Suggestions for missing categories", fills: "category", heads: ["Supplier", "HSN", "Suggested category"], ticked: false,
+    title: "Suggestions for missing categories", fills: "category", heads: ["Supplier", "HSN", "Suggested category"],
     valuesOf: (one) => [one.category], saves: () => true, explain: explainCategory,
     labelOf: (one) => `${one.supplier}, ${one.hsn}`, namesOf: (one) => [one.supplier, one.hsn],
     reminder: (n) => `From now on, ${n === 1 ? "this supplier's HSN gets its" : `these ${n} suppliers' HSNs get their`} category from the master every month, without asking again.`,
   },
   outward: {
-    title: "Suggestions for missing HSNs", fills: "HSN", heads: ["HSN missing on", "Suggested HSN"], ticked: true,
+    title: "Suggestions for missing HSNs", fills: "HSN", heads: ["HSN missing on", "Suggested HSN"],
     valuesOf: (one) => one.hsns, saves: (one) => Boolean(one.item), explain: explainHsn,
     labelOf: nameOf, namesOf: (one) => [nameOf(one)],
     reminder: (n) => `From now on, ${n === 1 ? "this item gets its" : `these ${n} items get their`} HSN from the master every month, without asking again.`,
@@ -71,7 +70,7 @@ function groupsOf(offers, kind) {
     const values = kind.valuesOf(one);
     const title = values.length > 1 ? `Choose the ${kind.fills}` : `Use ${values[0]}`;
     const key = `${title} ${one.why}`;
-    if (!groups.has(key)) groups.set(key, { key, title, why: one.why, colour: values.length > 1 ? "red" : "", offers: [] }); // red, as in the review, if the client has to pick
+    if (!groups.has(key)) groups.set(key, { key, title, why: one.why, several: values.length > 1, offers: [] });
     groups.get(key).offers.push(one);
   }
   return [...groups.values()];
@@ -81,7 +80,7 @@ function groupsOf(offers, kind) {
 export function Suggestions({ side, offers, onUse, onClose }) {
   const kind = KINDS[side.toLowerCase()];
   const { fills, valuesOf } = kind;
-  const [picked, setPicked] = useState(() => Object.fromEntries(offers.filter((one) => kind.ticked && valuesOf(one).length === 1).map((one) => [one.key, valuesOf(one)[0]])));
+  const [picked, setPicked] = useState({}); // nothing at first, so the client decides on each, or on a whole group
   const pick = (key, value) => {
     const { [key]: _, ...others } = picked;
     setPicked(value ? { ...others, [key]: value } : others);
@@ -129,18 +128,19 @@ export function Suggestions({ side, offers, onUse, onClose }) {
       ${() => html`
         <div class="scroll"><table class="t offers">
           <thead><tr><th scope="col">Fill</th>${kind.heads.map((head) => html`<th scope="col">${head}</th>`)}<th scope="col" class="n">Rows</th><th scope="col">Invoices</th></tr></thead>
-          ${groups.map(({ key, title, colour, offers: its }) => {
+          ${groups.map(({ key, title, several, offers: its }) => {
+            const colour = several ? "red" : ""; // as in the review, if the client has to pick
             const ticked = its.filter((one) => picked[one.key]).length;
             return html`
             <tbody key=${key}>
-              <tr class="why">${!kind.ticked && html`<td><label class="tick"><input type="checkbox" aria-label=${`Tick all ${its.length} under ${title}`} checked=${ticked === its.length}
-                indeterminate=${ticked > 0 && ticked < its.length} onChange=${() => tickAll(its, ticked < its.length)} /></label></td>`}
-              <th scope="rowgroup" colspan=${kind.heads.length + (kind.ticked ? 3 : 2)}><button type="button" class=${`pill ${colour}`} data-group=${key} aria-haspopup="true" aria-expanded=${open?.group === key}
+              <tr class="why"><td>${!several && html`<label class="tick"><input type="checkbox" aria-label=${`Tick all ${its.length} under ${title}`} checked=${ticked === its.length}
+                indeterminate=${ticked > 0 && ticked < its.length} onChange=${() => tickAll(its, ticked < its.length)} /></label>`}</td>
+              <th scope="rowgroup" colspan=${kind.heads.length + 2}><button type="button" class=${`pill ${colour}`} data-group=${key} aria-haspopup="true" aria-expanded=${open?.group === key}
                 onPointerMove=${hover.over} onPointerLeave=${hover.leave} onClick=${explainOn}><span class=${`dot ${colour}`} aria-hidden="true" />${title}<${Icon} name="info" size="14" /></button></th></tr>
               ${its.map(line)}
             </tbody>`;
           })}</table></div>
         ${opened && html`<${Pop} key=${open.group} label=${`Why ${opened.title}`} anchor=${open.pill} beside hover=${open.hovered ? hover : null} onClose=${() => setOpen(null)}
-          items=${[{ ...kind.explain(opened), dot: opened.colour || "grey", go: () => setOpen(null) }]} />`}
+          items=${[{ ...kind.explain(opened), dot: opened.several ? "red" : "grey", go: () => setOpen(null) }]} />`}
         ${fillButton && html`<${Pop} label="Before it's filled" anchor=${fillButton} onClose=${() => setFillButton(null)} items=${[reminder]} />`}`}<//>`;
 }
