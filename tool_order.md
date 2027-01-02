@@ -336,15 +336,7 @@ When a row's category is blank because its supplier + HSN isn't in the master, t
 
 **In the review**
 1. **Suggestions**, a button at the top of the inward sheet, lists them all, as in [outward](outward_tool_order.md#suggestions): the supplier, the HSN, the suggested category, and why. Those with the same category for the same reason are together.
-2. One rule decides the ticks, whatever the category: a suggestion starts **ticked** only if this client's master has HSNs with the same first 2 digits, and **all** of them have the suggested category. Otherwise it starts **unticked**, and the client ticks it after checking the bill, or picks another category in the review.
-
-   | HSNs with the same first 2 digits in the client's master | Starts |
-   |---|---|
-   | All have the suggested category | Ticked |
-   | Some or all have another category | Unticked |
-   | There are none | Unticked |
-
-   So there's no fixed list of HSNs: it follows each client's own master. The client can always tick or clear any.
+2. They all start **unticked**. The client ticks the ones that are right, and picks the category of the others in the review.
 3. One button fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
 4. **Undo** takes it back in one go.
 
