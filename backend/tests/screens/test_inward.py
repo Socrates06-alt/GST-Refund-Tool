@@ -52,7 +52,6 @@ def test_suggested_categories(screen):
     ticks.nth(1).check()
     expect(ticks.nth(0)).to_be_checked()  # as it's the only one under it
     ticks.nth(5).check()
-    screen.page.screenshot(path="/tmp/claude-0/s/303528809965/scratchpad/shots/cat.png")  # SHOT
     screen.button("Fill the category on 3 rows").click()
     screen.sees("these 2 suppliers' HSNs get their category from the master every month")
     screen.page.get_by_text("Fill and save to the master").click()

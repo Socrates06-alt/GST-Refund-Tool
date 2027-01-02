@@ -76,6 +76,9 @@ function groupsOf(offers, kind) {
   return [...groups.values()];
 }
 
+/** Red, as in the review, if the client has to pick. Otherwise amber, as it's only to check. */
+const colourOf = (several) => (several ? "red" : "amber");
+
 /** `side` is "Inward" or "Outward", and `offers` are its suggestions. Nothing is filled until the client says so. */
 export function Suggestions({ side, offers, onUse, onClose }) {
   const kind = KINDS[side.toLowerCase()];
@@ -129,7 +132,7 @@ export function Suggestions({ side, offers, onUse, onClose }) {
         <div class="scroll"><table class="t offers">
           <thead><tr><th scope="col">Fill</th>${kind.heads.map((head) => html`<th scope="col">${head}</th>`)}<th scope="col" class="n">Rows</th><th scope="col">Invoices</th></tr></thead>
           ${groups.map(({ key, title, several, offers: its }) => {
-            const colour = several ? "red" : ""; // as in the review, if the client has to pick
+            const colour = colourOf(several);
             const ticked = its.filter((one) => picked[one.key]).length;
             return html`
             <tbody key=${key}>
@@ -141,6 +144,6 @@ export function Suggestions({ side, offers, onUse, onClose }) {
             </tbody>`;
           })}</table></div>
         ${opened && html`<${Pop} key=${open.group} label=${`Why ${opened.title}`} anchor=${open.pill} beside hover=${open.hovered ? hover : null} onClose=${() => setOpen(null)}
-          items=${[{ ...kind.explain(opened), dot: opened.several ? "red" : "grey", go: () => setOpen(null) }]} />`}
+          items=${[{ ...kind.explain(opened), dot: colourOf(opened.several), go: () => setOpen(null) }]} />`}
         ${fillButton && html`<${Pop} label="Before it's filled" anchor=${fillButton} onClose=${() => setFillButton(null)} items=${[reminder]} />`}`}<//>`;
 }

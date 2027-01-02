@@ -19,6 +19,10 @@
   --red-dot: #ff5f56;
   --red-back: #fff1f0;
   --red-line: #ffc9c5;
+  --amber: #8a5300;
+  --amber-dot: #ffbd2e;
+  --amber-back: #fff8e6;
+  --amber-line: #f5dfa6;
   --green: #15703a;
   --green-dot: #27c93f;
   --green-back: #effaf1;
@@ -130,9 +134,11 @@ h2 { margin: 0; font: var(--heading); }
 
 .dot { flex: none; width: 8px; height: 8px; border-radius: var(--full); background: var(--mute); }
 .dot.red { background: var(--red-dot); }
+.dot.amber { background: var(--amber-dot); }
 .dot.green { background: var(--green-dot); }
 .pill { display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--full); background: var(--soft); color: var(--charcoal); font: var(--button); white-space: nowrap; }
 .pill.red { border-color: var(--red-line); background: var(--red-back); color: var(--red); }
+.pill.amber { border-color: var(--amber-line); background: var(--amber-back); color: var(--amber); }
 .pill.green { border-color: transparent; background: var(--green-back); color: var(--green); }
 button.pill { height: 32px; }
 

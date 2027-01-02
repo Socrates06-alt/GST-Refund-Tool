@@ -38,6 +38,7 @@ The browser's own dropdowns, calendars and tick boxes have square parts, so they
 | White with a grey line | Every other button |
 | Greys | Lines, and text that's less important |
 | Red | Only errors |
+| Amber | Only a suggestion to check |
 | Green | Only what's ready or right |
 
 No shadows and no colour blends.
