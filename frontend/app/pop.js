@@ -39,8 +39,9 @@ export function useHover(show, hide) {
  * sheet is scrolled. Escape, a click elsewhere, or the anchor leaving the view closes it.
  * With `beside` it opens to the right if there's room, so the buttons below stay in reach.
  * With `hover`, from useHover, it also closes once the mouse leaves it.
+ * With `quiet` the client goes on typing elsewhere, and Escape still closes it.
  */
-export function Float({ box, kind, role, label, anchor, minWidth, beside, several, hover, onKeys, onClose, children }) {
+export function Float({ box, kind, role, label, anchor, minWidth, beside, several, hover, quiet, onKeys, onClose, children }) {
   const place = () => {
     const { top, right, bottom, left } = anchor.getBoundingClientRect();
     const { style, scrollHeight, offsetWidth } = box.current;
@@ -67,8 +68,8 @@ export function Float({ box, kind, role, label, anchor, minWidth, beside, severa
     };
     // A click, and not a press, so dragging a scrollbar or a finger only scrolls
     const clicked = ({ target }) => { if (!box.current.contains(target) && !anchor.contains(target)) onClose(); };
-    // The keys are elsewhere while it's only hovered
-    const pressed = ({ key }) => { if (hover && key === "Escape") onClose(); };
+    // The keys are elsewhere while it's only hovered, or quiet
+    const pressed = ({ key }) => { if ((hover || quiet) && key === "Escape") onClose(); };
     addEventListener("keydown", pressed);
     addEventListener("scroll", moved, true);
     addEventListener("resize", place);

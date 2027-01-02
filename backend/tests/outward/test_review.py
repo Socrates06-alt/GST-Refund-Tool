@@ -8,7 +8,9 @@ import pytest
 
 from app.core.dates import Month
 from app.core.finding import Refused
+from app.outward.review import actions
 from app.review.cells import NotAnOption
+from app.review.correction import Part
 from app.review.listing import Filter
 from app.review.marks import Choice
 from app.setup.claims import NotAllowed
@@ -522,3 +524,23 @@ def test_undo_takes_back_any_change(opened, seed):
 def test_totals_are_exact(opened):
     review = opened([one(lines=(replace(SANDAL_A, amount=1000.55),))])
     assert review.amounts("SF/1")[0][2] == D("1000.55")
+
+
+def test_the_rate_to_correct_after_the_tax(opened):
+    """A new rate changes the tax by itself. Typing GSTR-1's tax again gives back its rate."""
+    review = opened([one()])
+    assert review.type("SF/1", "rate", "18").correction is None
+    assert review.type("SF/1", "cgst", "60").correction is None
+    found = review.type("SF/1", "sgst", "60").correction
+    assert (found.part, found.now, found.new) == ("rate", 18, 12)
+    row = review.row("SF/1").row
+    args = review.session, review.client, review.claim.id, row.id, row.version, Part.RATE
+    actions.accept_correction(*args)
+    assert review.amounts("SF/1") == [("640299", 12, 1000, None, 60, 60, None)]
+    assert names(review) == []
+
+
+def test_no_rate_that_gstr1_does_not_have(opened):
+    review = opened([one()])
+    review.type("SF/1", "cgst", "25")
+    assert review.type("SF/1", "sgst", "25").correction is None

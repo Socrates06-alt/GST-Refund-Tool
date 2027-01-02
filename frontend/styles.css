@@ -237,6 +237,18 @@ button.pill { height: 32px; }
 .picks.of-row { padding: 10px 16px; }
 .pop > button ~ .picks.of-row { border-top: 1px solid var(--line); }
 
+/* A suggestion for the cell above it */
+.correction { display: flex; gap: 12px; padding: 16px; border-radius: var(--card); }
+.correction .dot { margin-top: 6px; }
+.correction strong { font: var(--small-strong); }
+.correction dl { margin: 8px 0 16px; }
+.correction dl > div { display: flex; justify-content: space-between; gap: 24px; }
+.correction dl > div + div { margin-top: 4px; }
+.correction dt { color: var(--charcoal); }
+.correction dd { margin: 0; }
+.correction .both { display: flex; gap: 8px; }
+.correction .b { padding: 8px 16px; }
+
 /* --- Tour for a new user --- */
 
 .top .title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }

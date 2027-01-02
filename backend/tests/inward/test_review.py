@@ -14,6 +14,7 @@ from app.inward.review.side import INWARD
 from app.lists.blocked_credit import BlockedAnswer
 from app.readers.master import MasterRow
 from app.review.change import undo
+from app.review.correction import Part
 from app.review.listing import Filter, open_review
 from app.review.marks import Choice
 from app.setup.blocked_credit import list_answers, save_answer
@@ -638,3 +639,93 @@ def test_undo_clears_the_error_on_the_other(review):
     review.type("BP/1", "number", "BP/3")
     review.undo()
     assert "Same invoice twice" not in review.errors("BP/3")
+
+
+# --- Value, rate and tax together ---------------------------------------------------------
+
+
+def suggested(changed):
+    found = changed.correction
+    return found and (found.part, found.new)
+
+
+def use(review, number, part, place=0):
+    row = review.row(number, place).row
+    args = review.session, review.client, review.claim.id, row.id, row.version, Part(part)
+    return actions.accept_correction(*args)
+
+
+@pytest.mark.parametrize(
+    ("typed", "expected"),
+    [
+        ([("rate", 12)], [("tax", 5784)]),
+        ([("value", 40000)], [("tax", 7200)]),
+        ([("cgst", 1205), ("sgst", 1205)], [None, ("rate", 5)]),
+        ([("value", 40000), ("cgst", 2400), ("sgst", 2400)], [("tax", 7200), None, ("rate", 12)]),
+        ([("value", 40000), ("rate", 12)], [("tax", 7200), ("tax", 4800)]),
+        ([("rate", 12), ("value", 40000)], [("tax", 5784), ("tax", 4800)]),
+        ([("rate", 28)], [None]),  # more than 2B
+        ([("rate", 15)], [None]),  # not a GST rate
+        ([("cgst", 2000), ("sgst", 2000)], [None, None]),  # 8.3%
+        # The rate and the tax were both typed, so the value may be wrong
+        ([("rate", 12), ("cgst", 1205), ("sgst", 1205)], [("tax", 5784), None, None]),
+        ([("cgst", 1205), ("sgst", 1205), ("rate", 12)], [None, ("rate", 5), None]),
+        ([("hsn", "4819"), ("value", "x"), ("rate", 12)], [None] * 3),
+    ],
+)
+def test_what_to_correct_too(review, typed, expected):
+    assert [suggested(review.type("NS/2207", *one)) for one in typed] == expected
+
+
+def test_accepting_it(review):
+    before = review.everything()
+    review.type("NS/2207", "rate", 12)
+    use(review, "NS/2207", "tax")
+    row = review.row("NS/2207").row
+    assert (row.cgst, row.sgst, row.igst, row.total_tax) == (2892, 2892, None, 5784)
+    assert review.errors("NS/2207") == ["Doesn't add up to 2B"]  # until the client confirms it
+    assert suggested(review.type("NS/2207", "rate", 5)) == ("tax", 2410)  # it can be changed again
+    for _ in range(3):
+        review.undo()
+    assert review.everything() == before
+
+    for head in ("cgst", "sgst"):
+        review.type("NS/2207", head, 1205)
+    use(review, "NS/2207", "rate")
+    row = review.row("NS/2207").row
+    assert (row.rate, row.cgst, row.sgst) == (5, 1205, 1205)
+    with pytest.raises(NotAllowed):
+        use(review, "NS/2207", "rate")  # they agree by now
+
+
+def test_igst_stays_igst(review):
+    assert suggested(review.type("KA/5481", "rate", 12)) == ("tax", 3000)
+    use(review, "KA/5481", "tax")
+    row = review.row("KA/5481").row
+    assert (row.igst, row.cgst, row.sgst) == (3000, None, None)
+
+
+def test_a_credit_note_never_has_less_tax_than_2b(review):
+    assert suggested(review.type("BP/CN/4", "rate", 5)) is None
+    assert suggested(review.type("BP/CN/4", "rate", 18)) == ("tax", 270)
+
+
+def test_an_unusual_rate(review):
+    """The rate was calculated from 2B's tax, so the right one doesn't agree with that tax."""
+    assert review.row("BP/2").row.rate == 15
+    assert suggested(review.type("BP/2", "rate", 12)) == ("tax", 1200)
+
+
+def test_several_rows_need_only_the_rate(review):
+    """With a new value or rate their tax is calculated."""
+    assert suggested(review.type("NS/2215", "value", 4000)) is None
+    assert suggested(review.type("NS/2215", "cgst", 100)) is None
+    assert suggested(review.type("NS/2215", "sgst", 100)) == ("rate", 5)
+    use(review, "NS/2215", "rate")
+    row = review.row("NS/2215").row
+    assert (row.rate, row.cgst, row.sgst) == (5, 100, 100)
+
+
+def test_nothing_for_an_invoice_left_out(review):
+    review.leave_out("NS/2207")
+    assert suggested(review.type("NS/2207", "rate", 12)) is None

@@ -113,6 +113,7 @@ def test_nothing_of_another_client(browser, claim):
         "rows": {"cells": {}},
         "try": {"cells": {}},
         "suggestions": {"picked": {}},
+        "correction": {"seen": 1, "part": "tax"},
     }
     tried = 0
     for path, methods in browser.http.get("/openapi.json").json()["paths"].items():
@@ -130,7 +131,7 @@ def test_nothing_of_another_client(browser, claim):
             )
             assert answer.status_code == 404, (method, path, answer.text)
             tried += 1
-    assert tried == 42
+    assert tried == 44
     assert rows(browser, claim)[0] == row
     assert len(list(browser.store.folder.iterdir())) == 4
 

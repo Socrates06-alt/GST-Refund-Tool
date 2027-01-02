@@ -10,6 +10,7 @@ import { Opened, pathOf } from "../claim.js";
 import { AddRow } from "./add-row.js";
 import { itemsOf, optionsFor } from "./choices.js";
 import { SIDES, fewer } from "./columns.js";
+import { Correction } from "./correction.js";
 import { useSheet } from "./sheet.js";
 import { Suggestions } from "./suggestions.js";
 
@@ -40,6 +41,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const [open, setOpen] = useState(null); // whose Status list is open: { id, pill, hovered }
   const [adding, setAdding] = useState(null); // the row whose invoice gets a new one, while that pop-up is open
   const [offers, setOffers] = useState(null); // the suggestions, while their pop-up is open
+  const [correction, setCorrection] = useState(null); // what to change too, while its pop-up is open
   const [checking, setChecking] = useState(false);
   const [onlyWrong, setOnlyWrong, keepOnlyWrong] = useKept("error-columns");
   const [search, setSearch] = useState(sheet.search);
@@ -77,6 +79,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   // --- Changes ---
   const tell = (answer, done, always = false) => {
     if (!answer) return;
+    setCorrection(answer.correction);
     const { saved_in: savedIn, also_filled: also } = answer;
     const saved = savedIn.length && `Saved to ${savedIn.map((list) => `the ${list === "Items" ? "master" : list}`).join(" and ")}`;
     const filled = also > 0 && `${saved ? "and filled" : "Filled"} on ${count(also, "more row")}`;
@@ -87,6 +90,12 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
   const type = async (id, column, typed) => {
     const versionOf = columns.find((one) => one.column === column).of_invoice ? "invoice_version" : "version";
     tell(await sheet.change(id, (row) => api.patch(`${sheet.path}/rows/${id}`, { seen: row[versionOf], column, typed })));
+  };
+  const correct = async ({ row_id: id, part }) => {
+    const { version } = sheet.row(id) ?? {};
+    await sheet.after(() => {}); // a cell the client was typing in is saved by this click
+    if (sheet.row(id)?.version !== version) return; // and then there's a new suggestion, or none
+    tell(await sheet.change(id, (row) => api.post(`${sheet.path}/rows/${id}/correction`, { seen: row.version, part })));
   };
   const startAdding = (id) => { setOpen(null); setAdding(sheet.row(id) ?? {}); };
   /** Refused until it's right, and then the pop-up shows why. */
@@ -180,6 +189,8 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
       </main>
       ${opened && html`<${Pop} key=${open.id} title=${titleOf(opened)} anchor=${open.pill} beside hover=${open.hovered ? hover : null}
         items=${itemsOf(opened, about1(opened.id))} onClose=${() => setOpen(null)} />`}
+      ${correction && html`<${Correction} key=${`${correction.row_id}-${correction.part}`} correction=${correction} cell=${(column) => document.getElementById(cellId(correction.row_id, column))}
+        onUse=${() => correct(correction)} onClose=${() => setCorrection(null)} />`}
       ${adding && html`<${AddRow} path=${sheet.path} side=${side} columns=${columns} to=${adding} onAdd=${add} onClose=${() => setAdding(null)} />`}
       ${offers && html`<${Suggestions} side=${side.name} offers=${offers} onUse=${useSuggestions} onClose=${() => setOffers(null)} />`}
     </div>`;

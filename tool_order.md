@@ -457,6 +457,32 @@ If a row has an error too, the error comes first, and the note is in its list.
 
 If 2B's own amounts have an error, such as Central Tax and State/UT Tax being different, the corrected amounts are accepted even though they differ from 2B.
 
+#### Value, rate and tax together
+The tax is value × rate. If the client changes one of them and they no longer agree, a small pop-up opens below the cell to correct, and suggests its new amount. Nothing changes until they click **Use**.
+
+For a value of 48,200 at 18%, with tax of 8,676:
+
+| The client changes | The pop-up asks | Example |
+|---|---|---|
+| The rate | Change the tax too? | Rate 12%: **Use 5,784.00** |
+| The value | Change the tax too? | Value 40,000: **Use 7,200.00** |
+| The tax | Change the rate too? | Tax 2,410: **Use 5%** |
+| Two of them | Only about the third | Value 40,000 and tax 4,800: **Use 12%** |
+
+- **Use** fills it. A tax goes under the heads 2B has: Central Tax and State/UT Tax, half each, or Integrated Tax. Undo takes it back.
+- **Keep** leaves it as it is, and so does Escape or a click elsewhere. "Tax doesn't match rate" then stays in Status.
+- The client can go on typing. The suggestion is worked out again after each change, and the pop-up closes once the three agree.
+- The taxable value is never suggested.
+
+**It doesn't open if:**
+- The tax would be more than 2B's. For a credit note, if it would be less.
+- The rate isn't a GST rate on that date and for that HSN, such as 8.06% or 15%.
+- The rate and the tax were both typed, and they don't fit the value. The value may be the wrong one.
+- Only one of Central Tax and State/UT Tax is typed. It waits for the other.
+- The invoice has several rows, and its value or rate is changed. The tax is then calculated without asking.
+
+With a tax less than 2B's, the client still has to [confirm that 2B is wrong](#when-2b-is-wrong).
+
 #### When 2B is wrong
 The supplier may have typed a wrong amount in their GSTR-1, so 2B can differ from the bill. 1A has the one that claims less, and never more than 2B:
 

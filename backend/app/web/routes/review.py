@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from app.core.explain import explain
+from app.core.money import write_amount, write_rate
 from app.inward.review import actions as inward_actions
 from app.inward.review.columns import OPTIONS as INWARD_OPTIONS
 from app.inward.review.side import INWARD
@@ -18,6 +19,7 @@ from app.outward.review.columns import OPTIONS as OUTWARD_OPTIONS
 from app.outward.review.side import OUTWARD
 from app.review.cells import NotAnOption, write_cell
 from app.review.change import Changed, undo
+from app.review.correction import Correction, Part
 from app.review.listing import PAGE, Filter, Kind, Page, Shown, list_rows, open_review
 from app.review.marks import Choice
 from app.review.side import NO_ROW, Side
@@ -89,6 +91,17 @@ class PageShape(BaseModel):
     to_correct: list[str] = []  # the columns needed to correct these rows. Only under Errors
 
 
+class CorrectionShape(BaseModel):
+    """What to change too, so that the value, rate and tax agree."""
+
+    row_id: int
+    part: Part
+    now: str
+    new: str
+    rate: str  # the one the tax is worked out at, or the new one
+    cells: list[str]  # those it fills
+
+
 class ChangedShape(PageShape):
     """The rows to show again. Rows that are gone, or have moved, need the page again."""
 
@@ -97,6 +110,7 @@ class ChangedShape(PageShape):
     also_filled: int
     row: int | None  # the one just added
     joined: bool  # with a row that has the same HSN, rate and category
+    correction: CorrectionShape | None  # only a suggestion, after a cell is changed
 
 
 class Rechecked(BaseModel):
@@ -163,6 +177,10 @@ class Accepted(BaseModel):
     picked: dict[str, str]  # the HSN or the category for each offer, by its key
 
 
+class AcceptCorrection(Seen):
+    part: Part
+
+
 class Undo(BaseModel):
     change: int
 
@@ -213,6 +231,20 @@ def _page(side: Side, page: Page) -> dict:
     }
 
 
+def _correction(found: Correction | None) -> CorrectionShape | None:
+    if found is None:
+        return None
+    write = write_rate if found.part is Part.RATE else write_amount
+    return CorrectionShape(
+        row_id=found.row_id,
+        part=found.part,
+        now=write(found.now),
+        new=write(found.new),
+        rate=write_rate(found.rate),
+        cells=[name for name, value in found.cells.items() if value is not None],
+    )
+
+
 def _changed(
     side: Side, session: Session, client: Client, claim_id: int, changed: Changed | None
 ) -> ChangedShape:
@@ -225,6 +257,7 @@ def _changed(
         also_filled=changed.also_filled,
         row=changed.row,
         joined=changed.joined,
+        correction=_correction(changed.correction),
     )
 
 
@@ -301,6 +334,16 @@ def make_router(
         with box() as (session, client):
             changed = actions.change_cell(
                 session, client, claim_id, row_id, cell.seen, cell.column, cell.typed
+            )
+            return after(session, client, claim_id, changed)
+
+    @router.post("/rows/{row_id}/correction")
+    def accept_correction(
+        box: Box, claim_id: int, row_id: int, accepted: AcceptCorrection
+    ) -> ChangedShape:
+        with box() as (session, client):
+            changed = actions.accept_correction(
+                session, client, claim_id, row_id, accepted.seen, accepted.part
             )
             return after(session, client, claim_id, changed)
 

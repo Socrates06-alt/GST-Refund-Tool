@@ -88,3 +88,62 @@ def test_a_supplier_is_written_in_whole_words(screen):
     }"""
     name = screen.page.locator("dialog .offer th", has_text=word).first
     assert name.evaluate(lines, word) == 1
+
+
+def test_correcting_the_rate_or_the_tax_too(screen):
+    """After one is changed, a small pop-up below the other offers what agrees with it."""
+    screen.to_review()
+    pop = screen.page.locator(".correction")
+    tax, rate = screen.cell("NS/2207", "Central Tax"), screen.cell("NS/2207", "Tax Rate")
+
+    def is_below(cell):
+        above, box = cell.bounding_box(), pop.bounding_box()
+        assert above["y"] + above["height"] + 4 == box["y"]
+        assert box["x"] <= above["x"] and above["x"] + above["width"] <= box["x"] + box["width"]
+
+    screen.type("NS/2207", "Tax Rate", "12")
+    expect(pop).to_contain_text("Change the tax too?")
+    expect(pop).to_contain_text("Tax now8,676.00Tax at 12%5,784.00")
+    is_below(tax)
+    screen.button("Keep 8,676.00").click()
+    expect(pop).to_have_count(0)
+    expect(tax).to_have_value("4,338.00")
+    expect(screen.status("NS/2207")).to_contain_text("Tax doesn't match rate")
+
+    # What's being typed when Use is clicked comes first, and gives a new suggestion
+    screen.type("NS/2207", "Tax Rate", "5")
+    expect(pop).to_contain_text("2,410.00")
+    screen.cell("NS/2207", "Taxable Value").fill("40000")
+    screen.button("Use 2,410.00").click()
+    screen.button("Use 2,000.00").click()
+    expect(tax).to_have_value("1,000.00")
+    expect(screen.cell("NS/2207", "State/UT Tax")).to_have_value("1,000.00")
+    expect(pop).to_have_count(0)
+    for _ in range(4):
+        screen.button("Undo").click()
+    expect(rate).to_have_value("18")
+    expect(tax).to_have_value("4,338.00")
+
+    screen.type("NS/2207", "Central Tax", "1205")
+    expect(screen.status("NS/2207")).to_contain_text("CGST and SGST differ")
+    expect(pop).to_have_count(0)  # until both are typed
+    screen.type("NS/2207", "State/UT Tax", "1205")
+    expect(pop).to_contain_text("Change the rate too?")
+    expect(pop).to_contain_text("Rate now18%Rate for this tax5%")
+    is_below(rate)
+    screen.page.keyboard.press("Escape")
+    expect(pop).to_have_count(0)
+    screen.button("Undo").click()
+    screen.type("NS/2207", "State/UT Tax", "1205")
+    screen.button("Use 5%").click()
+    expect(rate).to_have_value("5")
+    expect(pop).to_have_count(0)
+
+
+def test_the_sheet_moves_to_show_what_to_correct(screen):
+    screen.to_review()
+    screen.page.set_viewport_size({"width": 800, "height": 700})
+    screen.type("NS/2207", "Tax Rate", "12")
+    expect(screen.page.locator(".correction")).to_be_visible()
+    cell = screen.cell("NS/2207", "Central Tax").bounding_box()
+    assert cell["x"] + cell["width"] <= 800 - 32

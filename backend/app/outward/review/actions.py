@@ -4,6 +4,7 @@ Seen is the version on the client's screen: the document's, or the row's for a r
 """
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -16,6 +17,7 @@ from app.outward.review.change import Work
 from app.outward.review.check_invoice import alike_key
 from app.outward.review.check_row import Context, check_row
 from app.outward.review.columns import DETAILS, read_cell
+from app.outward.review.correction import correct, find_correction
 from app.outward.review.sheet import SheetInvoice, SheetRow
 from app.outward.review.side import OUTWARD
 from app.outward.review.suggestions import Offer, Suggestions, load_suggestions
@@ -23,6 +25,7 @@ from app.readers.register_lines import item_key
 from app.review.actions import allow, is_offered, take_invoice, take_row
 from app.review.change import Changed
 from app.review.check_details import number_finding
+from app.review.correction import Part, part_to_correct
 from app.review.last_check import check_all
 from app.review.marks import Choice
 from app.setup.wording import hsn_finding
@@ -43,6 +46,7 @@ def change_cell(
     work = Work(session, client, claim_id)
     invoice, row = take_row(work, row_id, seen, of_invoice=name in DETAILS)
     allow(not (invoice.is_small and name in DETAILS))  # the utility wants them as they are
+    before = replace(row)
     was_blank = not row.hsn
     answer = SheetRow(items=row.items)
     if not edit.change_cell(invoice, row, name, typed):
@@ -50,7 +54,30 @@ def change_cell(
     if name == "hsn" and was_blank:
         answer.hsn = read_cell(name, typed)[0]
         work.save_answer(answer)
+    return _finish(work, invoice, before, row, name)
+
+
+def accept_correction(
+    session: Session, client: Client, claim_id: int, row_id: int, seen: int, part: Part
+) -> Changed:
+    """Corrects the rate or the tax as suggested. It's worked out again, from the same row."""
+    work = Work(session, client, claim_id)
+    invoice, row = take_row(work, row_id, seen)
+    correction = find_correction(invoice, row, part)
+    allow(correction is not None)
+    correct(invoice, row, correction)
     return work.finish()
+
+
+def _finish(
+    work: Work, invoice: SheetInvoice, before: SheetRow, row: SheetRow, name: str
+) -> Changed:
+    """With what to correct too, unless the row was joined with another one."""
+    changed = work.finish()
+    part = part_to_correct(before, row, name)
+    if part and any(each is row for each in invoice.rows):
+        changed.correction = find_correction(invoice, row, part)
+    return changed
 
 
 def list_offers(session: Session, client: Client, claim_id: int) -> list[Offer]:

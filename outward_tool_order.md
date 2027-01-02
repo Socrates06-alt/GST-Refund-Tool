@@ -492,6 +492,8 @@ The utility doesn't check that the tax is value × rate. That check is the tool'
 | Type, document type, number or date | Every row of that document changes, with the note "Changed from GSTR-1" |
 | The HSN of an item that was asked | Every blank line of that item is filled, and it's saved in the outward master |
 | The HSN of any other row | Only that row changes, and nothing is saved |
+| Value or rate | The tax is calculated again |
+| Tax | If it no longer fits the rate, a [small pop-up](tool_order.md#value-rate-and-tax-together) suggests the rate that fits. Only if the row then equals GSTR-1 |
 | Value, rate, tax or cess | The document must still equal GSTR-1, within ₹1. If not: "Doesn't add up to GSTR-1" |
 | Anything that makes two rows the same (HSN and rate) | They're joined into one |
 
