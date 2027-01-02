@@ -72,6 +72,19 @@ def test_filter_search_and_pages(review):
     assert review.page(search="100%").rows == []
 
 
+def test_kept_rows_stay_whatever_the_filter(review):
+    boxes = review.row("BP/2").row.id
+    only = {"only": Filter.ERRORS, "statuses": ["Unusual rate"]}
+    assert [r.row.id for r in review.page(**only).rows] == [boxes]
+    review.type("BP/2", "rate", 15)
+    assert review.page(**only).found == 0
+    kept = review.page(**only, keep=[boxes])
+    assert ([r.row.id for r in kept.rows], kept.found) == ([boxes], 1)
+    assert kept.to_correct == ["hsn"]  # its own columns
+    assert review.page(search="nothing like this", keep=[boxes]).found == 1
+    assert review.page(keep=[boxes]).found == 9
+
+
 def statuses(review, only):
     return [(one.name, one.count) for one in review.page().statuses[only]]
 

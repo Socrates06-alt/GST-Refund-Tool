@@ -878,7 +878,11 @@ def test_filter_and_search(screen):
     screen.button("Errors 5").click()
     expect(screen.page.locator("tbody tr")).to_have_count(5)
     screen.type("HF-118", "HSN/SAC", "996511")
-    expect(screen.page.locator("tbody tr")).to_have_count(4)  # it's ready, so not here any more
+    expect(screen.status("HF-118")).to_have_text("Ready")
+    expect(screen.button("Errors 4")).to_be_visible()
+    expect(screen.page.locator("tbody tr")).to_have_count(5)  # a changed row stays
+    screen.button("Errors 4").click()  # until a tab, a filter or a search is used
+    expect(screen.page.locator("tbody tr")).to_have_count(4)
     screen.page.get_by_role("searchbox").fill("bp/3")
     expect(screen.page.locator("tbody tr")).to_have_count(1)
     screen.page.get_by_role("searchbox").fill("nothing like this")
@@ -959,11 +963,38 @@ def test_the_status_filter(screen):
     expect(status).to_have_text("Unusual rate")
     expect(status).to_have_class("b only-icon dark")  # black while it's on
     expect(rows).to_have_count(1)
-    # Once none is left, the rest of the errors are shown
-    screen.type("BP/2", "Tax Rate", "15")
+    # It stays through each of its errors, and the next error is never lost
+    screen.type("BP/2", "Tax Rate", "12")
+    expect(screen.status("BP/2")).to_contain_text("HSN missing")
+    screen.type("BP/2", "HSN/SAC", "4819")
+    expect(screen.status("BP/2")).not_to_contain_text("HSN missing")
+    expect(status).to_have_text("Unusual rate")
+    expect(rows).to_have_count(1)
+    screen.button("Undo").click()
+    expect(screen.status("BP/2")).to_contain_text("HSN missing")
+    expect(rows).to_have_count(1)
+    # After Recheck, no row has it, so the rest of the errors are shown
+    screen.button("Recheck").click()
     expect(status).to_have_text("All errors")
     expect(status).to_have_class("b only-icon")
     expect(rows).to_have_count(5)
+
+
+def test_an_added_row_stays_with_its_invoice(screen):
+    screen.to_review()
+    screen.page.get_by_label("Filter by status").click()
+    screen.page.get_by_role("option").filter(has_text="Unusual rate").click()
+    screen.page.keyboard.press("Escape")
+    rows = screen.page.locator("tbody tr")
+    expect(rows).to_have_count(1)
+    screen.choose("BP/2", "Add row")
+    for name, typed in (("HSN/SAC", "4819"), ("Tax Rate", "18"), ("Taxable Value", "5000")):
+        screen.box.get_by_label(name, exact=True).fill(typed)
+    screen.pick(screen.box.get_by_label("Category", exact=True), "Inputs")
+    screen.button("Add").click()
+    expect(rows).to_have_count(2)
+    screen.type("BP/2", "Tax Rate", "12")
+    expect(rows).to_have_count(2)
 
 
 def test_a_long_sheet(screen):

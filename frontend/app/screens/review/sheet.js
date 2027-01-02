@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "../../lib.js";
 import { sayProblem } from "../../parts.js";
 
 const PAGE = 200; // rows loaded at once
+const KEPT = 500; // the most rows kept, so the address of a request isn't too long
 
 export class Sheet {
   constructor(path, redraw, only) {
     Object.assign(this, { path, redraw, only, picked: [], search: "", rows: new Map(), found: 0, counts: null, statuses: null, lastChange: null, toCorrect: [], suggestions: 0 });
     this.view = [0, 1];
+    this.kept = []; // ids of rows the client changed. They stay until the filter is changed
     this.loading = new Set(); // pages asked for
     this.asked = 0; // goes up when the rows shown must be loaded afresh
     this.queue = Promise.resolve();
@@ -20,7 +22,7 @@ export class Sheet {
   }
 
   async #page(number) {
-    return api.get(`${this.path}/rows`, { only: this.only, status: this.picked, search: this.search, start: number * PAGE, limit: PAGE });
+    return api.get(`${this.path}/rows`, { only: this.only, status: this.picked, search: this.search, keep: this.kept, start: number * PAGE, limit: PAGE });
   }
 
   #take(number, page) {
@@ -68,6 +70,7 @@ export class Sheet {
     if (asked !== this.asked) return undefined;
     this.rows = new Map();
     pages.forEach((page, n) => this.#take(numbers[n], page));
+    if (this.kept.length) return this.redraw(); // still working on them
     // Once the last row with a status is corrected, it's no longer picked. With none left, the whole tab is shown
     const left = this.picked.filter((name) => this.statuses[this.only].some((one) => one.name === name));
     if (left.length < this.picked.length) return this.filter({ picked: left });
@@ -76,7 +79,7 @@ export class Sheet {
   }
 
   filter(change) {
-    Object.assign(this, change);
+    Object.assign(this, change, { kept: [] });
     this.view = [0, 1];
     return this.reload();
   }
@@ -92,6 +95,7 @@ export class Sheet {
         const row = id === null ? null : this.row(id);
         if (id !== null && !row) return null; // it's gone since
         const answer = await request(row);
+        this.#keep(answer, row);
         await this.#apply(answer);
         return answer;
       } catch (problem) {
@@ -105,6 +109,14 @@ export class Sheet {
     return work;
   }
 
+  /** The invoice's rows that are on the screen stay there, and so does one just added to it. */
+  #keep({ rows, row: added }, changed) {
+    const invoice = (changed ?? rows.find((row) => row.id === added))?.invoice_id;
+    if (invoice === undefined) return;
+    const ids = [...this.rows.values()].filter((row) => row.invoice_id === invoice).map((row) => row.id);
+    this.kept = [...new Set([...this.kept, ...ids, ...(added ? [added] : [])])].slice(-KEPT);
+  }
+
   /** Asks for something once the changes before it are done. */
   after(request) {
     return this.queue.then(request);
@@ -114,6 +126,7 @@ export class Sheet {
   recheck() {
     const work = this.queue.then(async () => {
       const { filled } = await api.post(`${this.path}/recheck`);
+      this.kept = [];
       await this.reload();
       return filled;
     });
@@ -130,7 +143,7 @@ export class Sheet {
       else if (invoices.includes(row.invoice_id)) gone = true;
     }
     Object.assign(this, { counts, statuses, lastChange, suggestions });
-    // With a filter or a search, a corrected row may not belong here any more
+    // With a filter or a search, other rows corrected with it may not belong here any more
     if (moved || gone || this.only !== "All" || this.picked.length || this.search) await this.reload();
     else this.redraw();
   }

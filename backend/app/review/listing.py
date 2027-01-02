@@ -114,11 +114,15 @@ def list_rows(
     only: Filter = Filter.ALL,
     statuses: Sequence[str] = (),
     search: str = "",
+    keep: Collection[int] = (),
     start: int = 0,
     limit: int | None = PAGE,
     of: Collection[int] | None = None,
 ) -> Page:
-    """One page of the sheet, or only the rows of some invoices, such as after a change."""
+    """One page of the sheet, or only the rows of some invoices, such as after a change.
+
+    The rows to keep are shown whatever the filter and search are.
+    """
     claim = get_own(session, Claim, client.id, claim_id)
     invoices, its_rows = side.tables.invoices, side.tables.rows
     conditions = _Conditions(side)
@@ -135,6 +139,8 @@ def list_rows(
         .subquery()
     )
     wanted = (*conditions.of_filter[only], *conditions.has_any(statuses), *_matches(side, search))
+    if keep and wanted:
+        wanted = (or_(and_(*wanted), its_rows.id.in_(keep)),)
     query = (
         select(
             its_rows,

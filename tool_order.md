@@ -406,9 +406,15 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 - A row is found by any of its errors, not only the first one in Status.
 - All unusual rates are one line, "Unusual rate".
 - Each has a tick circle before it. Several can be ticked, and rows with any of them are shown. The list stays open meanwhile, and its first line clears them all.
-- Once the last row with a status is corrected, it's no longer ticked. With none left, the whole tab is shown again.
+- Once the last row with a status is corrected, and no [changed row](#changed-rows) is being kept, it's no longer ticked. With none left, the whole tab is shown again.
 - Picking another tab clears it.
 - The icon is black while any is picked, and resting the mouse on it shows which.
+
+<a id="changed-rows"></a>**A changed row stays:** whatever tab, status filter or search is on, a row the client changes stays where it is, through each of its errors and once it's Ready.
+- If the invoice has several rows, those on the screen stay with it, and so does a row just added.
+- The counts on the tabs change straight away.
+- Rows only filled with the same answer go once they no longer match, and so do those filled from Suggestions.
+- It ends when the client picks a tab or a status, searches, clicks **Recheck** or opens the review again. Rows that no longer match go then.
 
 **Flagged:** a button under **Errors**, beside the filter, so the client doesn't have to scroll sideways.
 - Off, the sheet has every 1A column. On, it has only Status, the supplier's name, the invoice number, the taxable value, and the columns with an error in the rows shown.

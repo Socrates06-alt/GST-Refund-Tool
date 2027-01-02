@@ -480,7 +480,7 @@ The utility doesn't check that the tax is value × rate. That check is the tool'
 **Screen:** [Review](tool_order.md#screen-4-review), the same one as inward. A switch at the top, **Inward** and **Outward**, changes the sheet, and shows how many errors each has.
 
 - The outward sheet has the 12 cells of [What 1A needs](#what-1a-needs), with the same names and order, and **Status** after Sr. No.
-- Filters, the status filter, search, **Flagged**, **Recheck** and **Undo** work as on the inward sheet, each for the side that's open.
+- Filters, the status filter, [changed rows staying](tool_order.md#changed-rows), search, **Flagged**, **Recheck** and **Undo** work as on the inward sheet, each for the side that's open.
 - **Flagged** shows Status, No., HSN/SAC and Taxable Value, and the columns with an error.
 - Clicking a status shows what it means and what to do. For an HSN, it also gives what the client needs to answer: the item's name, or the buyer for a note. GSTR-1 has only the buyer's GSTIN, so the name comes from the sales register, if that buyer is in it.
 - **Suggestions** is there as long as any suggestion is open, or any HSN can be picked from a list.

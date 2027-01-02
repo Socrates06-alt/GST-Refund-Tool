@@ -276,6 +276,7 @@ def make_router(
         only: Filter = Filter.ALL,
         status: Annotated[Sequence[str], Query()] = (),
         search: str = "",
+        keep: Annotated[Sequence[int], Query(max_length=1000)] = (),
         start: int = Query(0, ge=0),
         limit: int = Query(PAGE, ge=1, le=1000),
     ) -> PageShape:
@@ -288,6 +289,7 @@ def make_router(
                 only=only,
                 statuses=status,
                 search=search,
+                keep=keep,
                 start=start,
                 limit=limit,
             )
