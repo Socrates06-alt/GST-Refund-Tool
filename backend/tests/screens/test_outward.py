@@ -67,11 +67,12 @@ def test_suggestions_with_several_hsns(screen):
     groups.get_by_role("checkbox").check()
     expect(item.get_by_role("checkbox")).to_be_checked()
     expect(several.get_by_role("checkbox")).to_be_disabled()
-    expect(screen.button("Fill the HSN on 10 rows")).to_be_enabled()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 10 rows")
     several.get_by_role("combobox").click()
     screen.page.get_by_role("option", name="4202").click()
     expect(several.get_by_role("checkbox")).to_be_checked()
-    screen.button("Fill the HSN on 11 rows").click()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 11 rows")
+    screen.button("Fill").click()
     screen.page.get_by_text("Fill and save to the master").click()
     screen.message("HSN filled on 11 rows. Saved to the master")
     screen.errors(0)
@@ -107,7 +108,7 @@ def test_from_the_files_to_the_json(outward):
     expect(screen.side("Outward")).to_have_text(re.compile("Outward 4$"))
 
     screen.button("Suggestions").click()
-    expect(screen.page.locator("dialog h2")).to_have_text("Suggestions for missing HSNs")
+    expect(screen.page.locator("dialog h2")).to_have_text("Suggestions")
     expect(screen.page.locator("dialog tbody tr")).to_have_text([
         "Use 640299",
         "SANDAL C6402991SF/2",
@@ -127,16 +128,18 @@ def test_from_the_files_to_the_json(outward):
     expect(why).to_have_count(0)
     expect(screen.page.locator("dialog h2")).to_be_visible()  # only the explanation closes
     use = screen.page.locator("dialog .offer").get_by_role("checkbox")
-    expect(screen.button("Fill the HSN")).to_be_disabled()  # nothing is ticked at first
+    expect(screen.button("Fill")).to_be_disabled()  # nothing is ticked at first
     use.nth(0).check()
-    expect(screen.button("Fill the HSN on 1 row")).to_be_enabled()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 1 row")
     use.nth(1).check()
-    screen.button("Fill the HSN on 2 rows").click()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 2 rows")
+    screen.button("Fill").click()
     screen.sees("this item gets its HSN from the master every month")
     screen.page.keyboard.press("Escape")
     expect(screen.page.get_by_text("Fill and save to the master")).to_have_count(0)
     expect(screen.page.locator("dialog .offer")).to_have_count(2)  # nothing is filled yet
-    screen.button("Fill the HSN on 2 rows").click()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 2 rows")
+    screen.button("Fill").click()
     screen.page.get_by_text("Fill and save to the master").click()
     screen.message("HSN filled on 2 rows. Saved to the master")
     expect(screen.page.locator("dialog")).to_have_count(0)
@@ -321,7 +324,8 @@ def test_the_3b_check(outward):
     expect(groups).to_have_count(2)
     for group in groups.all():
         group.check()
-    screen.button("Fill the HSN on 2 rows").click()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 2 rows")
+    screen.button("Fill").click()
     screen.page.get_by_text("Fill and save to the master").click()
     screen.errors(2)
     screen.type("SF/3", "HSN/SAC", "4203")

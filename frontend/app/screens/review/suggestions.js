@@ -50,13 +50,13 @@ function explainCategory({ title, why, offers }) {
  */
 const KINDS = {
   inward: {
-    title: "Suggestions for missing categories", fills: "category", heads: ["Supplier", "HSN", "Suggested category"],
+    fills: "category", heads: ["Supplier", "HSN", "Suggested category"],
     valuesOf: (one) => [one.category], saves: () => true, explain: explainCategory,
     labelOf: (one) => `${one.supplier}, ${one.hsn}`, namesOf: (one) => [one.supplier, one.hsn],
     reminder: (n) => `From now on, ${n === 1 ? "this supplier's HSN gets its" : `these ${n} suppliers' HSNs get their`} category from the master every month, without asking again.`,
   },
   outward: {
-    title: "Suggestions for missing HSNs", fills: "HSN", heads: ["HSN missing on", "Suggested HSN"],
+    fills: "HSN", heads: ["HSN missing on", "Suggested HSN"],
     valuesOf: (one) => one.hsns, saves: (one) => Boolean(one.item), explain: explainHsn,
     labelOf: nameOf, namesOf: (one) => [nameOf(one)],
     reminder: (n) => `From now on, ${n === 1 ? "this item gets its" : `these ${n} items get their`} HSN from the master every month, without asking again.`,
@@ -127,7 +127,7 @@ export function Suggestions({ side, offers, onUse, onClose }) {
       </tr>`;
   };
   return html`
-    <${AddBox} title=${kind.title} action=${rows ? `Fill the ${fills} on ${count(rows, "row")}` : `Fill the ${fills}`} ready=${rows > 0} wide onClose=${onClose} onAdd=${fill}>
+    <${AddBox} title="Suggestions" counter=${rows ? `Fills ${count(rows, "row")}` : ""} action="Fill" ready=${rows > 0} wide onClose=${onClose} onAdd=${fill}>
       ${() => html`
         <div class="scroll"><table class="t offers">
           <thead><tr><th scope="col">Fill</th>${kind.heads.map((head) => html`<th scope="col">${head}</th>`)}<th scope="col" class="n">Rows</th><th scope="col">Invoices</th></tr></thead>

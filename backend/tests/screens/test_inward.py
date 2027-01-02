@@ -14,7 +14,7 @@ def test_suggested_categories(screen):
     screen.to_review(two_b=TWO_B, register=REGISTER)
     screen.errors(9)
     screen.button("Suggestions").click()
-    expect(screen.page.locator("dialog h2")).to_have_text("Suggestions for missing categories")
+    expect(screen.page.locator("dialog h2")).to_have_text("Suggestions")
     expect(screen.page.locator("dialog tbody tr")).to_have_text([
         "Use Inputs",
         "Bluefern Packaging640620Inputs1BP/1",
@@ -43,16 +43,17 @@ def test_suggested_categories(screen):
     expect(ticks).to_have_count(6)
     for tick in ticks.all():
         expect(tick).not_to_be_checked()
-    expect(screen.button("Fill the category")).to_be_disabled()
+    expect(screen.button("Fill")).to_be_disabled()
     ticks.nth(4).check()  # the heading of the last group
     expect(ticks.nth(5)).to_be_checked()
-    expect(screen.button("Fill the category on 2 rows")).to_be_enabled()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 2 rows")
     ticks.nth(4).uncheck()
     expect(ticks.nth(5)).not_to_be_checked()
     ticks.nth(1).check()
     expect(ticks.nth(0)).to_be_checked()  # as it's the only one under it
     ticks.nth(5).check()
-    screen.button("Fill the category on 3 rows").click()
+    expect(screen.page.locator("dialog").get_by_role("status")).to_have_text("Fills 3 rows")
+    screen.button("Fill").click()
     screen.sees("these 2 suppliers' HSNs get their category from the master every month")
     screen.page.get_by_text("Fill and save to the master").click()
     screen.message("Category filled on 3 rows. Saved to the master")

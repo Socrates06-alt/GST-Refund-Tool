@@ -11,8 +11,9 @@ const isBlank = (box) => (box.matches("button") ? Boolean(box.querySelector(".no
  * Nothing is wrong until Add is pressed. If it's refused then, each error is shown below its box.
  * `onAdd` gets the button, sends it, and closes the pop-up if that worked. The children are drawn by a function that
  * gets the problem. `action` is its button, which waits until it's `ready`. `names` are of the boxes that show their own errors. The rest come at the bottom.
+ * `counter` is shown beside the title.
  */
-export function AddBox({ title, action = "Add", ready = true, names = [], wide, onAdd, onClose, children }) {
+export function AddBox({ title, action = "Add", ready = true, names = [], counter, wide, onAdd, onClose, children }) {
   const box = useRef();
   const [problem, setProblem] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -36,7 +37,7 @@ export function AddBox({ title, action = "Add", ready = true, names = [], wide, 
   const others = problem?.errors.filter((error) => !names.includes(error.field)) ?? [];
   return html`
     <dialog ref=${box} class=${wide ? "wide" : null} aria-label=${title} onCancel=${(event) => { event.preventDefault(); onClose(); }}>
-      <div class="bar"><h2>${title}</h2><button type="button" class="round" aria-label="Close" onClick=${onClose}><${Icon} name="close" /></button></div>
+      <div class="bar"><div class="group"><h2>${title}</h2>${counter !== undefined && html`<span role="status">${counter && html`<span class="pill">${counter}</span>`}</span>`}</div><button type="button" class="round" aria-label="Close" onClick=${onClose}><${Icon} name="close" /></button></div>
       <form noValidate onSubmit=${add}>
         ${children(problem)}
         ${others.length > 0 && html`<div>${others.map((error) => html`<${ErrorLine} error=${error} />`)}</div>`}

@@ -312,7 +312,7 @@ A suggestion is only offered, as a button such as **Use 640299** on the row's st
 - **Suggestions,** a button at the top of the sheet, lists them all before anything is filled: what has its HSN missing (the item or the note), the suggested HSN, how many rows, and every invoice it goes on. Those with the same HSN for the same reason are together, under a status such as **Use 640299** or **Choose the HSN**. Resting the mouse on it, or clicking it, says why the HSN is missing, where the suggestion comes from, and what to do.
   - They all start **unticked**, and the client ticks the ones that are right. Each heading also has a tick for its whole group, which ticks or clears every suggestion under it.
   - Those of "Choose the HSN" are there too, with a dropdown. Picking an HSN ticks that one, so the heading has no tick for the group.
-  - Its button says how many rows it fills, such as **Fill the HSN on 12 rows**. If items are ticked, it first reminds the client that their HSNs are saved in the master and used every month, and where to correct a mistake. Then **Fill and save to the master** fills them. **Undo** takes it back in one go.
+  - A counter at the top says how many rows it fills, such as **Fills 12 rows**, and changes with each tick. **Fill** is at the end. If items are ticked, it first reminds the client that their HSNs are saved in the master and used every month, and where to correct a mistake. Then **Fill and save to the master** fills them. **Undo** takes it back in one go.
 
 ### After the client answers
 1. An answer for an **item** fills every blank line of that item, in the whole claim, and is saved in the outward master.
