@@ -87,6 +87,11 @@ def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
     calculated = row.sources.get("rate") == Source.CALCULATED
     if calculated:
         why = f"The tax on this {'invoice' if only_row else 'row'} is {rate}% of its value."
+        if only_row and _is_not_in_register(invoice):
+            why = (
+                "This invoice isn't in the purchase register, so the tool has only 2B's total. "
+                f"The tax is {rate}% of its value."
+            )
     else:
         why = f"This item is at {rate}%."
     if judged is RateAnswer.WRONG_HSN:
@@ -103,6 +108,11 @@ def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:
         choices = (Choice.ADD_ROW,)
     name = f"Unusual rate {rate}%"
     return Mark(name, line, "rate", why, choices=choices, group="Unusual rate")
+
+
+def _is_not_in_register(invoice: SheetInvoice) -> bool:
+    """Only if it's sure. A note can be there with other amounts, and a match can be removed."""
+    return not (invoice.match or invoice.match_removed or invoice.two_b.is_note)
 
 
 def _category(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:

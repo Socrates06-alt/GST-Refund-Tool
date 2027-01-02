@@ -341,6 +341,28 @@ def test_changed_from_2b():
     assert only_note(with_details(port_code="X"))[1] == why
 
 
+def test_an_unusual_rate_says_if_it_is_not_in_the_register():
+    rest = (
+        "is 14.75% of its value. There was no such GST rate on the invoice's date. "
+        "The bill may have items at different rates, or an amount in it may be wrong."
+    )
+    missing = "This invoice isn't in the purchase register, so the tool has only 2B's total. "
+
+    def why(made):
+        return marks(made)[0].errors[0].why
+
+    made = sheet(invoice(tax=7375))
+    assert why(made) == f"{missing}The tax {rest}"
+    made.match_removed = True  # the client said that entry is another invoice
+    assert why(made) == f"The tax on this invoice {rest}"
+    # A note isn't matched if its amounts differ, so it may be there
+    assert why(sheet(invoice(value=10000, tax=1475, type=CREDIT))).startswith("The tax on this")
+    in_register = sheet(invoice(tax=7375), item())
+    in_register.rows[0].rate = D("14.75")
+    in_register.rows[0].sources["rate"] = Source.CALCULATED
+    assert missing not in " ".join(one.why for one in marks(in_register)[0].errors)
+
+
 # --- One error waits for another ----------------------------------------------------------
 
 

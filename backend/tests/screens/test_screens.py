@@ -376,6 +376,7 @@ def test_the_status_list(screen):
     screen.choose("BP/2", "Unusual rate 15%")
     expect(screen.cell("BP/2", "Tax Rate")).to_be_focused()
     screen.status("BP/2").click()
+    screen.sees("This invoice isn't in the purchase register, so the tool has only 2B's total.")
     screen.sees("There was no such GST rate on the invoice's date")
     screen.page.keyboard.press("Escape")
     expect(screen.page.locator(".pop")).to_have_count(0)
