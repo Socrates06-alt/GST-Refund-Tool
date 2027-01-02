@@ -639,7 +639,7 @@ Saved only **after the recheck**, when the entry has no error:
 
 ### After every change
 - The rules run again at once on that invoice, and on every other row it affects: an invoice it clashes with, and rows filled with the same category or 17(5) answer.
-- The whole claim is also checked when the review opens, and once more before the export.
+- The whole claim is also checked when the review opens, if anything has changed since the last check: a row, the master, the 17(5) list, the files, another claim, or the day. It's always checked once more before the export.
 - **Recheck**, at the top, does it for the whole claim at any time. It's for what changed elsewhere, such as in the master or the 17(5) list. It first fills blank categories and 17(5) answers that those lists have by now, and **Undo** takes that back. What the client typed stays. A blank HSN also stays, as the item may be another one of that supplier.
 - If two rows of one invoice become the same (HSN, rate and category), the tool merges them and adds their amounts. If their 17(5) answers differ, it becomes Partially.
 

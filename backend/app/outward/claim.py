@@ -20,7 +20,7 @@ from app.outward.from_gstr1 import (
     fill_details,
 )
 from app.outward.hsn import Hsns
-from app.outward.review.recheck import recheck
+from app.outward.review.side import OUTWARD
 from app.outward.review.store import TABLES
 from app.outward.rows import Row
 from app.readers.register_lines import usable_hsn
@@ -32,6 +32,7 @@ from app.review.fill import (
     numbered,
     save_filled,
 )
+from app.review.last_check import check_all
 from app.setup.claims import NotAllowed, get_draft
 from app.setup.items import usable_items
 from app.setup.upload import check_claim_files
@@ -71,7 +72,7 @@ def fill_claim(session: Session, client: Client, claim_id: int, tell: Tell = tel
     session.flush()
     forget_changes(session, SideName.OUTWARD, claim)
     tell("Checking every row", 3, 3)
-    recheck(session, client, claim)
+    check_all(session, OUTWARD, client, claim)
     return filled
 
 

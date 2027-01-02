@@ -11,7 +11,7 @@ The part of the tool that works behind the screens. The steps are in [plan.md](.
 | `app/readers` | Reads the 2B, GSTR-1, GSTR-3B, register and master files. Never fixes or fills |
 | `app/storage` | Saved data: the database tables, uploaded files, and backups |
 | `app/setup` | Accounts, and screens 1 to 3: clients, client box and new claim |
-| `app/review` | What the two reviews share: saving rows, comparing and checking amounts, Undo (`change`) and the sheet as shown (`listing`). `side.py` says what each side gives it |
+| `app/review` | What the two reviews share: saving rows, comparing and checking amounts, Undo (`change`), the sheet as shown (`listing`), and checking a whole side only if something has changed (`last_check`). `side.py` says what each side gives it |
 | `app/inward`, `app/outward` | Fill their side of 1A, one file for each step. Only `claim.py` reads or saves anything |
 | `app/inward/review`, `app/outward/review` | The Review screen of each side: checking (`check_…`), what follows from an edit (`edit`) and the client's actions (`actions`) |
 | `app/export` | The Export screen: the last check, the summary and the JSON. Each side has its own two files, and `summary` and `json_file` are for both |

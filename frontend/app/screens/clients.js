@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { html, useState } from "../lib.js";
 import { Icon, NoScreen, Pop, Remove, Search, Status, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
+import { Wait } from "../stage.js";
 import { AccountButton } from "./account.js";
 
 const COLUMNS = [
@@ -17,6 +18,7 @@ export function Clients() {
   const [removing, setRemoving] = useState(null); // { client, anchor }, while asked if it's to go
   const list = useLoaded(() => api.get("/clients"), []);
   if (list.problem) return html`<${NoScreen} problem=${list.problem} />`;
+  if (!list.value) return html`<${Wait} />`;
   const added = (client) => {
     setAdding(false);
     list.again();
@@ -34,7 +36,7 @@ export function Clients() {
   };
   const ask = (client, anchor) => setRemoving((now) => (now?.anchor === anchor ? null : { client, anchor }));
   const wanted = search.trim().toLowerCase();
-  const shown = list.value?.filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
+  const shown = list.value.filter((c) => `${c.name} ${c.gstin}`.toLowerCase().includes(wanted));
   return html`
     <div class="page">
       <${Top} title="Clients">
@@ -44,8 +46,8 @@ export function Clients() {
       <//>
       ${adding && html`<${AddClient} onAdded=${added} onClose=${() => setAdding(false)} />`}
       <main class="card">
-        ${shown?.length > 0 && html`<${Table} clients=${shown} onRemove=${ask} />`}
-        ${shown?.length === 0 && (list.value.length
+        ${shown.length > 0 && html`<${Table} clients=${shown} onRemove=${ask} />`}
+        ${shown.length === 0 && (list.value.length
           ? html`<div class="empty"><strong>No match</strong></div>`
           : html`<div class="empty"><strong>No clients yet</strong></div>`)}
       </main>

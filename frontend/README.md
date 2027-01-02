@@ -9,6 +9,7 @@ The five screens: Clients, Client box, New claim (Files), Review and Export. The
 | `app/main.js` | Which address opens which screen |
 | `app/places.js` | The address of each screen |
 | `app/api.js` | Every request to the backend |
+| `app/stage.js` | Keeps the last screen until the next one is ready. `Wait` stands for what's still loading |
 | `app/parts.js` | What the screens share: tables, cells, tabs, messages |
 | `app/pop.js` | The lists that open under a button, and next to an error |
 | `app/tour.js` | The tour for a new user: what it says about each button. A button is marked with `data-tip` |

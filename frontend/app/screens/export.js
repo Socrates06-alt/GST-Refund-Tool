@@ -3,6 +3,7 @@ import { api, Problem } from "../api.js";
 import { html, useState } from "../lib.js";
 import { ErrorLine, Icon, NoScreen, Top, say, sayProblem, useLoaded } from "../parts.js";
 import { places } from "../places.js";
+import { Wait } from "../stage.js";
 import { count, isZero, writeAmount } from "../write.js";
 import { Opened, pathOf } from "./claim.js";
 import { ofInward, ofOutward } from "./good-to-know.js";
@@ -28,7 +29,7 @@ function Checked({ path, ...more }) {
   const files = useLoaded(() => api.get(`${path}/export/files`), []);
   const summary = useLoaded(() => api.get(`${path}/export/summary`), []);
   if (files.problem) return html`<${NoScreen} problem=${files.problem} />`;
-  if (!files.value || !(summary.value || summary.problem)) return html`<div class="page narrow" />`;
+  if (!files.value || !(summary.value || summary.problem)) return html`<${Wait} />`;
   return html`<${Summary} path=${path} files=${files.value} summary=${summary.value} problem=${summary.problem} ...${more} />`;
 }
 

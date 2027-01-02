@@ -146,6 +146,8 @@ button.pill { height: 32px; }
 
 .page.sign-in, .page.waiting { align-items: center; justify-content: center; }
 .page.waiting { color: var(--body); }
+/* The last screen, until the next one is ready. It fades only if that takes long */
+.leaving { opacity: .5; cursor: progress; transition: opacity .2s .3s; }
 .sign-in .card { box-sizing: border-box; width: 100%; max-width: 400px; gap: 24px; }
 .sign-in h1 { margin: 0; font: var(--heading); }
 .sign-in .b.dark { margin-top: 8px; }

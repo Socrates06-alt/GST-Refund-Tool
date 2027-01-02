@@ -16,7 +16,6 @@ from app.outward.review.change import Work
 from app.outward.review.check_invoice import alike_key
 from app.outward.review.check_row import Context, check_row
 from app.outward.review.columns import DETAILS, read_cell
-from app.outward.review.recheck import recheck
 from app.outward.review.sheet import SheetInvoice, SheetRow
 from app.outward.review.side import OUTWARD
 from app.outward.review.suggestions import Offer, Suggestions, load_suggestions
@@ -24,6 +23,7 @@ from app.readers.register_lines import item_key
 from app.review.actions import allow, is_offered, take_invoice, take_row
 from app.review.change import Changed
 from app.review.check_details import number_finding
+from app.review.last_check import check_all
 from app.review.marks import Choice
 from app.setup.wording import hsn_finding
 from app.storage.records import Outdated
@@ -177,7 +177,7 @@ def recheck_all(session: Session, client: Client, claim_id: int) -> int:
     filled = work.fill_from_lists()
     if filled:
         work.finish()
-    recheck(session, client, work.claim)
+    check_all(session, OUTWARD, client, work.claim)
     return filled
 
 

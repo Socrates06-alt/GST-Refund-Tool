@@ -74,7 +74,7 @@ const isWanted = (name) => (again ? again.includes(name) : !kept.skipped && !kep
 
 /** The first one in view, as a sheet has the same button in every row. */
 function buttonOf(name) {
-  const all = [...document.querySelectorAll("[data-tip]")].filter((one) => one.dataset.tip === name && one.getClientRects().length);
+  const all = [...document.querySelectorAll("[data-tip]")].filter((one) => one.dataset.tip === name && one.getClientRects().length && !one.closest("[inert]"));
   return all.find(inView) ?? all[0];
 }
 
@@ -154,7 +154,7 @@ export function Tour() {
       if (latest.current) look();
       else timer = setTimeout(() => look(), CALM);
     };
-    const moved = () => { done.current = 0; again = null; };
+    const moved = () => { done.current = 0; again = null; show(null); };
     // The button itself can be clicked meanwhile, and then it needs no explaining
     const clicked = ({ target }) => { if (latest.current && buttonOf(latest.current.name)?.contains(target)) next(); };
     const watcher = new MutationObserver(changed);

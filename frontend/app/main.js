@@ -9,21 +9,25 @@ import { Export } from "./screens/export.js";
 import { Files } from "./screens/files.js";
 import { Review } from "./screens/review/index.js";
 import { SignIn } from "./screens/sign-in.js";
+import { Stage } from "./stage.js";
 import { Tour } from "./tour.js";
 
 const CLAIM_SCREENS = { files: Files, review: Review, export: Export }; // the names in the address
 
 function Screen() {
-  const [, client, part, claim, screen, side, only] = usePlace();
-  const key = `${client}/${claim}/${screen ?? part}`; // so nothing of one claim is left on another's screen
-  const ClaimScreen = CLAIM_SCREENS[screen];
-  if (part === "claims" && ClaimScreen) return html`<${ClaimScreen} key=${key} client=${client} claim=${claim} side=${side} only=${only} />`;
-  if (part === "new-claim") {
-    const NewScreen = CLAIM_SCREENS[claim] ?? Files; // nothing is made yet, so there's no number
-    return html`<${NewScreen} key=${key} client=${client} />`;
-  }
-  if (client) return html`<${ClientBox} key=${key} client=${client} />`;
-  return html`<${Clients} />`;
+  const place = usePlace();
+  const [, client, part, claim, screen, side, only] = place;
+  const id = `${client}/${claim}/${screen ?? part}`; // so nothing of one claim is left on another's screen
+  const draw = () => {
+    const ClaimScreen = CLAIM_SCREENS[screen];
+    if (part === "claims" && ClaimScreen) return html`<${ClaimScreen} client=${client} claim=${claim} side=${side} only=${only} />`;
+    if (part === "new-claim") {
+      const NewScreen = CLAIM_SCREENS[claim] ?? Files; // nothing is made yet, so there's no number
+      return html`<${NewScreen} client=${client} />`;
+    }
+    return client ? html`<${ClientBox} client=${client} />` : html`<${Clients} />`;
+  };
+  return html`<${Stage} id=${id} place=${place.join("/")}>${draw()}<//>`;
 }
 
 /** Nothing else is drawn until someone is signed in. The address stays, so they go on where they were. */

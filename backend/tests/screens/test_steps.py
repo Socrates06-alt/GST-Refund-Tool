@@ -42,3 +42,56 @@ def test_while_the_files_are_not_finished(screen):
     screen.title("Review March 2025")
     screen.step("Export").click()
     screen.title("Export March 2025")
+
+
+WATCH = """() => {
+    window.blanks = 0;
+    const look = () => {
+        const pages = [...document.querySelectorAll("#app .page")];
+        if (!pages.some((page) => page.offsetHeight && page.textContent.trim())) window.blanks++;
+        requestAnimationFrame(look);
+    };
+    look();
+}"""
+
+
+def test_the_last_screen_stays_until_the_next_is_ready(screen):
+    screen.to_review()
+    page, leaving, held = screen.page, screen.page.locator(".leaving"), []
+    page.evaluate(WATCH)
+    page.route("**/api/**", lambda route: held.append(route))
+    claim = page.url.split("/review")[0]
+
+    def go(place):
+        page.evaluate("(to) => { location.href = to; }", place)
+
+    def answer_until(count):
+        """Lets go on what was asked so far, and what's asked after it."""
+        while held or leaving.count() != count:
+            while held:
+                held.pop(0).continue_()
+            page.wait_for_timeout(20)
+
+    client = claim.split("/claims")[0]
+    for place in (f"{claim}/export", f"{claim}/files", f"{claim}/review", client):
+        before = page.locator("#app .page").text_content()
+        go(place)
+        expect(leaving).to_have_attribute("inert", "")  # seen, but it can't be clicked any more
+        expect(leaving).to_be_visible()
+        assert leaving.text_content() == before
+        answer_until(0)
+    screen.title("Sample Footwear Exports")
+
+    # Back to the same screen before the next one is ready
+    go(f"{claim}/export")
+    expect(leaving).to_have_count(1)
+    page.go_back()
+    expect(leaving).to_have_count(0)
+    screen.title("Sample Footwear Exports")
+    # And on to another one
+    go(f"{claim}/export")
+    go(f"{claim}/files")
+    expect(leaving).to_have_count(1)
+    answer_until(0)
+    screen.title("March 2025")
+    assert page.evaluate("window.blanks") == 0

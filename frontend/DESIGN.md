@@ -59,6 +59,7 @@ No shadows and no colour blends.
 - Every Add button opens the same pop-up, with a cross to close it. Nothing in it is wrong until Add is pressed, and then each error is below its own box.
 - In a list that opens, nothing is grey until the mouse is on it, or the arrow keys are used.
 - The three steps of a claim are always shown: Files, Review, Export. All of them open at any time, even before a file is uploaded, and say what's needed first. A step that still has errors has its number, not a tick.
+- The last screen stays until the next one is ready, so the page is never blank. It can't be clicked meanwhile, and fades a little if that takes long.
 - Export is one card with a closed line for each part, showing only its result. Clicking a line opens it.
 - Buttons say what they do in words, with the same icon each time. Only the bin, the filter, the calendar and the ? beside a title have no words. The filter and "Flagged" are black while they're on.
 - Colour is never the only sign: an error also has its name.

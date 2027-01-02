@@ -507,7 +507,7 @@ GSTR-1's own values are always kept, for matching and for the export summary.
 Only after the recheck, when the HSN has no error: the item and its HSN, in the client's [outward master](#client-box-outward-master).
 
 ### After every change
-The rules run again at once on that document, on any document it clashes with, and on every row the answer filled. The whole claim is checked when the review opens, and once more before the export.
+The rules run again at once on that document, on any document it clashes with, and on every row the answer filled. The whole claim is checked when the review opens, if anything has changed since the last check, and always once more before the export.
 
 ---
 

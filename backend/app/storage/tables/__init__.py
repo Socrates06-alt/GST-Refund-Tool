@@ -3,6 +3,7 @@
 from app.storage.tables.accounts import Account, SignIn
 from app.storage.tables.base import Base
 from app.storage.tables.changes import Change
+from app.storage.tables.checks import LastCheck
 from app.storage.tables.claims import Claim, ClaimMonth, ClaimStatus
 from app.storage.tables.clients import BlockedCreditAnswer, Client, Filing, ItemHsn, MasterEntry
 from app.storage.tables.exports import ExportedFile
@@ -40,6 +41,7 @@ __all__ = [
     "Job",
     "JobKind",
     "JobStatus",
+    "LastCheck",
     "MasterEntry",
     "OutwardInvoice",
     "OutwardRow",

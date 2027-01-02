@@ -11,13 +11,14 @@ from app.core.side_name import SideName
 from app.inward.fill import Choices, Filled, FilledInvoice, fill_all
 from app.inward.from_2b import DETAIL_SOURCES, TwoBInvoice, is_covered
 from app.inward.review.actions import join_added_rows
-from app.inward.review.recheck import recheck
 from app.inward.review.sheet import ADDED
+from app.inward.review.side import INWARD
 from app.inward.review.store import TABLES
 from app.inward.rows import Master
 from app.readers.register import group_items
 from app.review.fill import FilledInvoice as ToSave
 from app.review.fill import Identity, by_identity, forget_changes, save_filled
+from app.review.last_check import check_all
 from app.setup.blocked_credit import list_answers
 from app.setup.claims import NotAllowed, get_draft
 from app.setup.master import usable_master
@@ -50,7 +51,7 @@ def fill_claim(session: Session, client: Client, claim_id: int, tell: Tell = tel
     join_added_rows(session, client, claim)
     forget_changes(session, SideName.INWARD, claim)
     tell("Checking every row", 3, 3)
-    recheck(session, client, claim)
+    check_all(session, INWARD, client, claim)
     return filled
 
 

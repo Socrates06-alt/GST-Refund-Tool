@@ -256,11 +256,13 @@ def make_router(
             for column, name in side.columns.items()
         ]
 
-    @router.post("/open", status_code=204)
-    def check_again(box: Box, claim_id: int) -> None:
-        """When the screen opens, as the master may have changed since."""
+    @router.post("/open")
+    def check_again(box: Box, claim_id: int, only: Filter = Filter.ALL) -> PageShape:
+        """The first rows, when the screen opens. The master may have changed since."""
         with box() as (session, client):
             open_review(session, side, client, claim_id)
+            page = list_rows(session, side, client, claim_id, only=only)
+            return PageShape(**_page(side, page))
 
     @router.post("/recheck")
     def recheck_all(box: Box, claim_id: int) -> Rechecked:

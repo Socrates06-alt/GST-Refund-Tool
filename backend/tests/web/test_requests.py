@@ -348,8 +348,9 @@ def test_opening_the_review_checks_again(browser, claim):
     client = claim.split("/claims")[0]
     for entry in browser.ask("GET", f"{client}/master"):
         browser.ask("DELETE", f"{client}/master/{entry['id']}", params={"seen": entry["version"]})
-    browser.ask("POST", f"{claim}/inward/open", 204)
-    assert rows(browser, claim, only="Errors") == []
+    opened = browser.ask("POST", f"{claim}/inward/open?only=Errors")
+    assert opened == browser.ask("GET", f"{claim}/inward/rows", params={"only": "Errors"})
+    assert opened["rows"] == []
 
 
 # --- Export -------------------------------------------------------------------------------

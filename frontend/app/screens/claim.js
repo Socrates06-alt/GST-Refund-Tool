@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { html, useState } from "../lib.js";
 import { NoScreen, Top, useLoaded } from "../parts.js";
 import { places } from "../places.js";
+import { Wait } from "../stage.js";
 
 export const pathOf = (client, about) => [["Clients", places.clients()], [about.name, places.client(client)]];
 
@@ -14,13 +15,12 @@ export function Opened({ client, claim: id, step, children }) {
   const [filling, setFilling] = useState("");
   const path = `/clients/${client}/claims/${id}`;
   const loaded = useLoaded(async () => {
-    const about = await api.get(`/clients/${client}`);
-    if (!id) return { about };
     const find = async () => {
       const claims = await api.get(`/clients/${client}/claims`);
       return claims.find((one) => String(one.id) === id) ?? await api.get(`${path}/files`); // gives "Not found"
     };
-    const claim = await find();
+    const [about, claim] = await Promise.all([api.get(`/clients/${client}`), id && find()]);
+    if (!id) return { about };
     if (claim.status !== "Draft" || !claim.needs_filling) return { about, claim };
     const screen = await api.get(`${path}/files`);
     if (!screen.ready) return { about, claim, started: screen.files.length > 0 };
@@ -29,7 +29,7 @@ export function Opened({ client, claim: id, step, children }) {
     return { about, claim: await find() };
   }, []);
   if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
-  if (!loaded.value) return html`<div class="page waiting">${filling && html`<main aria-live="polite">${filling}…</main>`}</div>`;
+  if (!loaded.value) return html`<${Wait} text=${filling} />`;
   const { about, claim, started } = loaded.value;
   const closed = step === "Review" && claim && claim.status !== "Draft";
   if (claim && !claim.needs_filling && !closed) return children({ about, claim, path });

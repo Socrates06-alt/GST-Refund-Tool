@@ -1,5 +1,6 @@
 """Exporting a claim: the last check, the summary, and the JSON files."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
@@ -21,6 +22,7 @@ from app.export.reversals import Reversals
 from app.export.with_3b import MonthCheck, compare_1a, reversals_of
 from app.inward.review.side import INWARD
 from app.outward.review.side import OUTWARD
+from app.review.last_check import check_all, check_if_changed
 from app.review.listing import Filter, count_rows
 from app.review.store import load_sheet
 from app.setup.claims import NotAllowed, get_draft, mark_exported, one_at_a_time
@@ -73,7 +75,7 @@ def show_summary(
     wrong = ToCorrect()
     if claim.status is ClaimStatus.DRAFT:
         claim = get_draft(session, client, claim_id)
-        wrong = _check_once_more(session, client, claim, today or today_in_india())
+        wrong = _check(session, client, claim, today or today_in_india(), check_if_changed)
     files = list_files(session, claim)
     return Summary(
         wrong,
@@ -99,7 +101,7 @@ def create_files(
     one_at_a_time(session, client)
     claim = get_draft(session, client, claim_id)
     tell("Checking every row", 1, 3)
-    wrong = _check_once_more(session, client, claim, today or today_in_india())
+    wrong = _check(session, client, claim, today or today_in_india(), check_all)
     if count := wrong.inward + wrong.outward:
         rows = "1 row" if count == 1 else f"{count} rows"
         raise Refused(Finding("Errors still open", f"Correct {rows} in Review"))
@@ -153,15 +155,17 @@ def read_exported(
     return file.name, store.read(file.stored_as)
 
 
-def _check_once_more(session: Session, client: Client, claim: Claim, today: date) -> ToCorrect:
-    """Every rule again, on the whole claim. Only the rows with an error are left to the caller."""
+def _check(
+    session: Session, client: Client, claim: Claim, today: date, check: Callable[..., None]
+) -> ToCorrect:
+    """Every rule, on the whole claim. Only the rows with an error are left to the caller."""
     if claim.needs_filling:
         raise NotAllowed
     refuse_if(check_claim_files(session, client, claim, today=today).findings)
 
     counts = []
     for side, _ in _SIDES:
-        side.recheck(session, client, claim, None, today=today)
+        check(session, side, client, claim, today=today)
         counts.append(count_rows(session, side, claim))
     refuse_if(
         [

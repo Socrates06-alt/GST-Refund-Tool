@@ -5,6 +5,7 @@ import { Cell, ErrorLine, FileButton, Icon, MonthRange, NoScreen, Remove, Top, s
 import { go, places } from "../places.js";
 import { monthName, monthsBetween, readDate, readMonth, writeDate } from "../write.js";
 import { pathOf } from "./claim.js";
+import { Wait } from "../stage.js";
 import { With3b } from "./with-3b.js";
 
 const TWO_B = "GSTR-2B";
@@ -29,7 +30,7 @@ export function Files({ client, claim }) {
     return { about, next: next.month, screen };
   }, []);
   if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
-  if (!loaded.value) return html`<div class="page narrow" />`;
+  if (!loaded.value) return html`<${Wait} />`;
   return html`<${Screen} client=${client} ...${loaded.value} />`;
 }
 

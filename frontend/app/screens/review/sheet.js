@@ -35,6 +35,11 @@ export class Sheet {
     return Array.from({ length: to - from + 1 }, (_, n) => from + n);
   }
 
+  /** The first rows. They're checked again first, if anything has changed since. */
+  async open() {
+    this.#take(0, await api.post(`${this.path}/open?only=${this.only}`));
+  }
+
   /** Called while scrolling. Loads the rows in view that aren't here yet. */
   async show(first, last) {
     this.view = [first, last];

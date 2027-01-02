@@ -4,6 +4,7 @@ import { html, useCallback, useEffect, useRef, useState } from "../../lib.js";
 import { Cell, Filter, Icon, LongTable, NoScreen, Pop, Search, Tabs, Top, say, sayProblem, useKept, useLoaded } from "../../parts.js";
 import { go, places } from "../../places.js";
 import { useHover } from "../../pop.js";
+import { Wait } from "../../stage.js";
 import { count, readMonth, today } from "../../write.js";
 import { Opened, pathOf } from "../claim.js";
 import { AddRow } from "./add-row.js";
@@ -19,30 +20,19 @@ const cellId = (row, column) => `${column}-${row}`;
 
 /** `side` is the sheet that's open. `only` is what Export sent the client to: "errors", or nothing. */
 export const Review = ({ client, claim, side = "inward", only }) => html`
-  <${Opened} client=${client} claim=${claim} step="Review">${(about) => html`<${Checked} client=${client} open=${side} only=${only} ...${about} />`}<//>`;
-
-function Checked({ path, ...more }) {
-  const loaded = useLoaded(async () => {
-    const load = async (name) => {
-      await api.post(`${path}/${name}/open`);
-      return [name, await api.get(`${path}/${name}/columns`)];
-    };
-    return Object.fromEntries(await Promise.all(Object.keys(SIDES).map(load)));
-  }, []);
-  if (loaded.problem) return html`<${NoScreen} problem=${loaded.problem} />`;
-  if (!loaded.value) return html`<div class="page" />`;
-  return html`<${Sides} path=${path} columns=${loaded.value} ...${more} />`;
-}
+  <${Opened} client=${client} claim=${claim} step="Review">${(about) => html`<${Sides} client=${client} open=${side} only=${only} ...${about} />`}<//>`;
 
 /** Both sheets are kept, so each is as it was left, and the errors of both are known. */
-function Sides({ path, open, only, columns, ...more }) {
+function Sides({ path, open, only, ...more }) {
   const first = (side) => (only === "errors" && side === open ? "Errors" : "All");
   const sheets = { inward: useSheet(`${path}/inward`, first("inward")), outward: useSheet(`${path}/outward`, first("outward")) };
-  const [problem, setProblem] = useState(null);
-  useEffect(() => { Promise.all(Object.values(sheets).map((sheet) => sheet.reload())).catch(setProblem); }, []);
-  if (problem) return html`<${NoScreen} problem=${problem} />`;
-  if (!Object.values(sheets).every((sheet) => sheet.counts)) return html`<div class="page" />`;
-  return html`<${SheetScreen} key=${open} side=${SIDES[open]} sheets=${sheets} sheet=${sheets[open]} columns=${columns[open]} ...${more} />`;
+  const columns = useLoaded(async () => {
+    const load = async ([name, sheet]) => [name, (await Promise.all([api.get(`${path}/${name}/columns`), sheet.open()]))[0]];
+    return Object.fromEntries(await Promise.all(Object.entries(sheets).map(load)));
+  }, []);
+  if (columns.problem) return html`<${NoScreen} problem=${columns.problem} />`;
+  if (!columns.value) return html`<${Wait} />`;
+  return html`<${SheetScreen} key=${open} side=${SIDES[open]} sheets=${sheets} sheet=${sheets[open]} columns=${columns.value[open]} ...${more} />`;
 }
 
 function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {

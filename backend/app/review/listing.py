@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.text import clean_text
 from app.review.change import last_change
+from app.review.last_check import check_if_changed
 from app.review.marks import ROW, Choice
 from app.review.side import Side
 from app.review.to_correct import columns_to_correct
@@ -100,8 +101,8 @@ class _Conditions:
 
 
 def open_review(session: Session, side: Side, client: Client, claim_id: int) -> None:
-    """Checks everything again, as the client's lists or another claim may have changed since."""
-    side.recheck(session, client, get_draft(session, client, claim_id), None)
+    """Checks the rows again if anything has changed since, such as the master or another claim."""
+    check_if_changed(session, side, client, get_draft(session, client, claim_id))
 
 
 def list_rows(

@@ -3,6 +3,7 @@ import { api } from "../../api.js";
 import { html, useState } from "../../lib.js";
 import { Icon, NoScreen, Tabs, Top, useLoaded } from "../../parts.js";
 import { places } from "../../places.js";
+import { Wait } from "../../stage.js";
 import { Answers } from "./answers.js";
 import { Claims } from "./claims.js";
 import { Items } from "./items.js";
@@ -24,7 +25,7 @@ export function ClientBox({ client }) {
   };
   const problem = about.problem ?? Object.values(lists).find((list) => list.problem)?.problem;
   if (problem) return html`<${NoScreen} problem=${problem} />`;
-  if (!about.value || Object.values(lists).some((list) => !list.value)) return html`<div class="page" />`;
+  if (!about.value || Object.values(lists).some((list) => !list.value)) return html`<${Wait} />`;
   const tabOf = (name, names) => {
     const rows = names.flatMap((one) => lists[one].value);
     return { name, count: rows.length, dot: rows.some((row) => row.errors?.length) && "red" };

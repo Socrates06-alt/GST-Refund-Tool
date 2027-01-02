@@ -31,7 +31,7 @@ export function usePlace() {
   const read = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const [place, setPlace] = useState(read);
   useEffect(() => {
-    const changed = () => { setPlace(read()); scrollTo(0, 0); };
+    const changed = () => setPlace(read());
     addEventListener("hashchange", changed);
     if (read().join() !== place.join()) changed(); // it changed while the page was opening
     return () => removeEventListener("hashchange", changed);
