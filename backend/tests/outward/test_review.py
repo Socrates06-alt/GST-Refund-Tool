@@ -135,7 +135,7 @@ def test_a_note_is_asked_by_its_buyer(opened):
 def test_all_suggestions_are_one_change(opened):
     bills = [one(), one("SF/2", (NAMELESS,)), one("SF/3", (NAMELESS,)), one("CN/1", kind=CREDIT)]
     review = opened(bills)
-    assert review.page().suggestions == 3
+    assert review.page().suggestions == len(review.offers()) == 2
     before = review.everything()
     review.use_suggestions()
     assert (names(review), review.page().suggestions) == ([], 0)

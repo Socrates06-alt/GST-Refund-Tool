@@ -12,11 +12,18 @@ TWO_B = samples.to_bytes(samples.gstr_2b([*INVOICES, MACHINE, GLUE, AGAIN, OTHER
 REGISTER = samples.to_bytes(samples.register([*SAMPLE.items, *BOUGHT]))
 
 
+def suggestions(screen):
+    """The button, which has their number beside its name."""
+    return screen.page.locator("[data-tip=use-suggestions]")
+
+
 def test_suggested_categories(screen):
     screen.to_review(two_b=TWO_B, register=REGISTER)
     screen.errors(9)
-    screen.button("Suggestions").click()
+    number = suggestions(screen).locator(".count").inner_text()
+    suggestions(screen).click()
     expect(screen.page.locator("dialog h2")).to_have_text("Suggestions")
+    expect(screen.page.locator("dialog .offer")).to_have_count(int(number))
     expect(screen.page.locator("dialog tbody tr")).to_have_text([
         "Use Inputs",
         "Bluefern Packaging640620Inputs1BP/1",
@@ -78,7 +85,7 @@ def test_a_supplier_is_written_in_whole_words(screen):
     register = samples.register([*SAMPLE.items, *BOUGHT, *items])
     screen.to_review(two_b=samples.to_bytes(two_b), register=samples.to_bytes(register))
     screen.page.set_viewport_size({"width": 700, "height": 800})
-    screen.button("Suggestions").click()
+    suggestions(screen).click()
     lines = """(cell, word) => {
         const text = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT).nextNode();
         const range = document.createRange();

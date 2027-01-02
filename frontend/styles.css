@@ -107,7 +107,7 @@ h2 { margin: 0; font: var(--heading); }
 .tabs button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--full); background: transparent; font: var(--button); color: var(--charcoal); white-space: nowrap; }
 .tabs button:hover { color: var(--ink); }
 .tabs [aria-pressed="true"] { border-color: var(--line-strong); background: var(--canvas); color: var(--ink); }
-.tabs .count { font-weight: 400; color: var(--body); }
+:is(.tabs, .b) .count { font-weight: 400; color: var(--body); }
 
 /* --- Cards, boxes to type in, and marks --- */
 

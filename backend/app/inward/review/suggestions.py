@@ -114,8 +114,8 @@ def load_offers(session: Session, claim: Claim) -> list[Offer]:
 
 
 def count_suggested(session: Session, claim: Claim) -> int:
-    """How many rows have a category to confirm."""
-    return sum(len(offer.numbers) for offer in load_offers(session, claim))
+    """How many suggestions there are to confirm. One can fill several rows."""
+    return len(load_offers(session, claim))
 
 
 def _blank_rows(claim: Claim) -> Select:

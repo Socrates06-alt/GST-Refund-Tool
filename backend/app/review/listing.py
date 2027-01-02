@@ -69,7 +69,7 @@ class Page:
     counts: dict[Filter, int]
     statuses: dict[Filter, list[StatusCount]]  # those that can be picked under each filter
     last_change: int | None  # to undo
-    suggestions: int  # rows with one to accept or to pick
+    suggestions: int  # how many there are to accept or to pick
     to_correct: list[str]  # the columns needed to correct these rows. Only under Errors
     to_leave_out: int = 0  # invoices that can be left out together, with these statuses
 

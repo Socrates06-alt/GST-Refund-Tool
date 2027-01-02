@@ -99,7 +99,7 @@ def test_what_is_offered(review):
         (BLUEFERN[0], "8452", CAPITAL, ["BP/4"]),
         (BLUEFERN[0], "3506", INPUTS, ["BP/5", "BP/6"]),
     ]
-    assert review.page().suggestions == 4
+    assert review.page().suggestions == 3  # as many as the list has, not as the rows they fill
     assert review.errors("HF/7") == ["Category missing"]  # asked, as nothing is likely
     review.leave_out("BP/5")
     assert review.page().suggestions == 3
@@ -124,7 +124,7 @@ def test_all_at_once_are_one_change(review):
     assert review.page().suggestions == 0
     assert review.row("BP/4").row.category == CAPITAL
     review.undo()
-    assert review.page().suggestions == 4
+    assert review.page().suggestions == 3
 
 
 def test_only_what_was_offered(review):

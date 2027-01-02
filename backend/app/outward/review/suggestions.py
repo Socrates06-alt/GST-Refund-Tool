@@ -169,16 +169,17 @@ def load_suggestions(session: Session, claim: Claim) -> Suggestions:
 
 
 def count_suggested(session: Session, claim: Claim) -> int:
-    """How many rows have an HSN to accept or to pick, as last checked."""
+    """How many suggestions there are, as last checked. An item is one, however many rows it has."""
     path = '$[*] ? (@.field == "hsn" && exists(@.options[0]))'
     offered = func.jsonb_path_exists(OutwardRow.errors, cast(path, JSONPATH))
     query = (
-        select(func.count())
-        .select_from(OutwardRow)
+        select(OutwardRow.id, OutwardRow.items)
         .join(OutwardInvoice, OutwardInvoice.id == OutwardRow.invoice_id)
         .where(OutwardInvoice.claim_id == claim.id, offered)
     )
-    return session.scalar(query)
+    return len(
+        {item_key(items[0]) if items else row_id for row_id, items in session.execute(query)}
+    )
 
 
 def _rows(claim: Claim, which: ColumnElement[bool], *columns: ColumnElement) -> Select:

@@ -35,6 +35,11 @@ FILES = {
 NO_INWARD = [workbooks.Invoice(workbooks.NORTHGATE, "NS/1", "04/03/2025", 1000, cgst=90, sgst=90)]
 
 
+def suggestions(screen):
+    """The button, which has their number beside its name."""
+    return screen.page.locator("[data-tip=use-suggestions]")
+
+
 @pytest.fixture
 def outward(screen):
     screen.to_outward(
@@ -55,7 +60,7 @@ def test_suggestions_with_several_hsns(screen):
         "sales.xlsx": workbooks.to_bytes(sales.sales_register(sold)),
     }
     screen.to_outward(outward=files)
-    screen.button("Suggestions").click()
+    suggestions(screen).click()
     lines = screen.page.locator("dialog .offer")
     item, several = lines.nth(0), lines.nth(1)
     expect(item).not_to_contain_text("SF/11")
@@ -118,8 +123,10 @@ def test_from_the_files_to_the_json(outward):
     expect(screen.side("Inward")).to_have_text(re.compile("Inward 1$"))
     expect(screen.side("Outward")).to_have_text(re.compile("Outward 4$"))
 
-    screen.button("Suggestions").click()
+    number = suggestions(screen).locator(".count").inner_text()
+    suggestions(screen).click()
     expect(screen.page.locator("dialog h2")).to_have_text("Suggestions")
+    expect(screen.page.locator("dialog .offer")).to_have_count(int(number))
     expect(screen.page.locator("dialog tbody tr")).to_have_text([
         "Use 640299",
         "SANDAL C6402991SF/2",
@@ -155,7 +162,7 @@ def test_from_the_files_to_the_json(outward):
     screen.message("HSN filled on 2 rows. Saved to the master")
     expect(screen.page.locator("dialog")).to_have_count(0)
     screen.errors(2)
-    expect(screen.button("Suggestions")).to_have_count(0)
+    expect(suggestions(screen)).to_have_count(0)
     screen.button("Undo").click()
     screen.errors(4)
     screen.choose("SF/2", "Use 640299")
@@ -330,7 +337,7 @@ def test_the_3b_check(outward):
     screen.button("Continue to review").click()
     screen.title("Review March 2025")
     screen.side("Outward").click()
-    screen.button("Suggestions").click()
+    suggestions(screen).click()
     groups = screen.page.locator("dialog .why").get_by_role("checkbox")
     expect(groups).to_have_count(2)
     for group in groups.all():

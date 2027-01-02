@@ -192,7 +192,7 @@ function SheetScreen({ client, side, sheets, sheet, about, claim, columns }) {
             onClick=${() => { setOpen(null); keepOnlyWrong(!onlyWrong); }}><${Icon} name="columns" />Flagged</button>`}
         </div>
         <div class="group" style="flex: 1 1 220px; justify-content: flex-end">
-          ${sheet.suggestions > 0 && html`<button type="button" class="b" data-tip="use-suggestions" onClick=${showSuggestions}><${Icon} name="tick" />Suggestions</button>`}
+          ${sheet.suggestions > 0 && html`<button type="button" class="b" data-tip="use-suggestions" onClick=${showSuggestions}><${Icon} name="tick" />Suggestions <span class="count">${sheet.suggestions}</span></button>`}
           <${Search} label=${side.search} value=${search} onInput=${find} />
           <button type="button" class="b" data-tip="add-row" onClick=${() => startAdding(current)}><${Icon} name="plus" />Add row</button>
         </div>

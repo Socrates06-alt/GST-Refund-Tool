@@ -335,7 +335,7 @@ When a row's category is blank because its supplier + HSN isn't in the master, t
 | F | 4819 | PACKING | Question 3: some PACKING items are Inputs, some Capital Goods | None |
 
 **In the review**
-1. **Suggestions**, a button at the top of the inward sheet, lists them all, as in [outward](outward_tool_order.md#suggestions): the supplier, the HSN, the suggested category, and why. Those with the same category for the same reason are together.
+1. **Suggestions**, a button at the top of the inward sheet, shows how many there are, and lists them all, as in [outward](outward_tool_order.md#suggestions): the supplier, the HSN, the suggested category, and why. Those with the same category for the same reason are together.
 2. They all start **unticked**. The client ticks the ones that are right, and picks the category of the others in the review.
 3. Resting the mouse on a heading, or clicking it, says why it's suggested and what to do. Each heading has a tick for its whole group. It ticks or clears every suggestion under it, and the client can still change any one of them.
 4. A counter at the top, such as **Fills 12 rows**, changes with each tick. **Fill**, at the end, fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
