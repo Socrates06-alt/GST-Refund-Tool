@@ -117,7 +117,10 @@ def test_an_account_from_the_settings(saved, monkeypatch, caplog):
         assert not accounts.has_account(session)
     assert "Password too short" in caplog.text
 
-    start_with(PASSWORD)
+    assert "is ready" not in caplog.text
+
+    start_with(f" {PASSWORD}\n")  # what can't be seen at its ends isn't part of it
+    assert "is ready" in caplog.text
     account = accounts.check_sign_in(saved, EMAIL, PASSWORD)
     with action(saved) as session:
         secret = accounts.start(session, account)

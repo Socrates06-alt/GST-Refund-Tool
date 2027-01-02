@@ -120,6 +120,7 @@ def add_from_settings(engine: Engine) -> None:
     if given is None:
         return
     email, password = given
+    log = logging.getLogger("gst")
     try:
         with action(engine) as session:
             account = _find(session, email)
@@ -127,8 +128,9 @@ def add_from_settings(engine: Engine) -> None:
                 add_account(session, email, password)
             elif not _is_right(password, account.password):
                 set_password(session, account, password)
+        log.warning("The account in ACCOUNT_EMAIL is ready")  # a warning, so the logs show it
     except Refused as refused:
-        logging.getLogger("gst").error("ACCOUNT_EMAIL or ACCOUNT_PASSWORD: %s", refused)
+        log.error("ACCOUNT_EMAIL or ACCOUNT_PASSWORD: %s", refused)
 
 
 def change_password(session: Session, account: Account, old: str, password: str) -> None:
