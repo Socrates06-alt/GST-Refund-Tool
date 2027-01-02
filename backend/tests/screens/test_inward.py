@@ -241,3 +241,16 @@ def test_ticking_two_statuses_quickly(screen):
     options.filter(has_text="Ready").click()
     expect(options.and_(screen.page.locator("[aria-selected=true]"))).to_have_count(2)
     expect(screen.page.locator("tbody tr:not(.gap)")).to_have_count(5)
+
+
+def test_pointing_at_ready(screen):
+    """It opens as an error does, and so does one that's left out."""
+    screen.to_review()
+    pop = screen.page.locator(".pop")
+    screen.status("NS/2207").hover()
+    pop.get_by_role("button", name="Leave out invoice").click()
+    screen.message("NS/2207 left out")
+    screen.status("NS/2207").hover()
+    expect(pop.get_by_role("button", name="Bring back invoice")).to_be_visible()
+    screen.page.mouse.move(1200, 60)
+    expect(pop).to_have_count(0)

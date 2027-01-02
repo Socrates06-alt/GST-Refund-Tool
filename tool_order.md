@@ -450,7 +450,7 @@ The sheet has three filters: **All**, **Errors** and **Ready**. Rows with only a
 
 If a row has an error too, the error comes first, and the note is in its list.
 
-**Other choices:** clicking the status of any row also offers **Leave out invoice**, which takes out all its rows. A row added by hand has **Remove this row** instead, which takes out only that row. If an invoice with several rows doesn't add up to 2B, any of its rows can be removed, as the register may have an item that isn't on the bill. There's no separate column for these. Only a mixed invoice, shown as "Unusual rate, whole invoice", also has **Add row** here, and [**Split by rates**](#split-by-rates) if it isn't in the register. For any other invoice, it's only at the top.
+**Other choices:** resting the mouse on the status of any row, or clicking it, also offers **Leave out invoice**, which takes out all its rows. A row added by hand has **Remove this row** instead, which takes out only that row. If an invoice with several rows doesn't add up to 2B, any of its rows can be removed, as the register may have an item that isn't on the bill. There's no separate column for these. Only a mixed invoice, shown as "Unusual rate, whole invoice", also has **Add row** here, and [**Split by rates**](#split-by-rates) if it isn't in the register. For any other invoice, it's only at the top.
 
 ### Editing and adding rows
 **Editing:** every cell of all 1A columns can be edited, whether it has an error or not. Only two aren't typed: Sr. No., which the tool numbers again after each change, and Status, which comes from the rules.

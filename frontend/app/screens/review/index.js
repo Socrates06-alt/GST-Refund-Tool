@@ -236,7 +236,7 @@ function Row({ row, looks, columns, short, on, start, hover, onPick, onType, act
     <tr class=${`${on ? "on" : ""} ${row.left_out ? "out" : ""}`} onClick=${() => onPick(id)} onFocusIn=${() => onPick(id)}>
       <td>${row.serial}</td>
       <td><button type="button" data-tip="status" class=${`pill ${colour}`} aria-haspopup="true" aria-label=${`Status ${who}, ${status}${extra}`}
-        data-row=${id} onPointerMove=${explains ? hover.over : null} onPointerLeave=${explains ? hover.leave : null}
+        data-row=${id} onPointerMove=${hover.over} onPointerLeave=${hover.leave}
         onClick=${(event) => onOpen({ id, pill: event.currentTarget })}>
         <span class=${`dot ${colour}`} aria-hidden="true" />${status}${extra}<${Icon} name=${explains ? "info" : "down"} size="14" /></button></td>
       ${columns.map(({ column, name, options, of_invoice: ofInvoice }) => {
