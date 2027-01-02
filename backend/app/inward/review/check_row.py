@@ -79,8 +79,15 @@ def _hsn(invoice: SheetInvoice, row: SheetRow, context: Context) -> Mark | None:
         )
         line = "Pick the one on the bill, or type another"
         return Mark("Choose the HSN", line, "hsn", why, options=known)
+    if known:
+        why = (
+            "The tool couldn't get this item's HSN from the register. The master has only "
+            f"{known[0].value} for this supplier, and it may be for another item."
+        )
+        line = f"If the bill has {known[0].value}, click it. If not, type the one on the bill"
+        return Mark("HSN missing", line, "hsn", why, options=known)
     why = "The tool looked for this item's HSN in the register and the master, and found none."
-    return Mark("HSN missing", FROM_BILL, "hsn", "" if known else why, options=known)
+    return Mark("HSN missing", FROM_BILL, "hsn", why)
 
 
 def _rate(invoice: SheetInvoice, row: SheetRow) -> Mark | None:

@@ -633,7 +633,7 @@ Status shows the name, with a small info icon. Resting the mouse on it, or click
 | Date before GST | GST began on 01-07-2017, so an invoice from before that can't be in a GST refund. | Correct the date from the bill, or leave the invoice out |
 | Date in the future | This date hasn't come yet, so it can't be right. | Correct it from the bill |
 | Date after the claim | This invoice is dated 01-04-2025, but the claim ends on 31-03-2025. | Correct the date from the bill, or leave the invoice out |
-| HSN missing | The tool looked for this item's HSN in the register and the master, and found none. | Type it from the bill |
+| HSN missing | The tool looked for this item's HSN in the register and the master, and found none. Or, if the master has one for that supplier: The tool couldn't get this item's HSN from the register. The master has only 640620 for this supplier, and it may be for another item. | Type it from the bill. Or: If the bill has 640620, click it. If not, type the one on the bill |
 | Choose the HSN | The tool couldn't get this item's HSN from the register. The master has 2 HSNs for this supplier, so it can't tell which one is right. | Pick the one on the bill, or type another |
 | HSN invalid | An HSN has 4, 6 or 8 digits, and nothing else. | Type 4, 6 or 8 digits |
 | Rate missing | The tool couldn't get a rate for this item from the register, or work it out from the tax. | Type it from the bill |

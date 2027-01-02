@@ -276,6 +276,18 @@ def test_a_good_invoice_is_ready():
         assert all(not found.errors and not found.notes for found in marks(good, using=using))
 
 
+def test_one_in_the_master():
+    """It's offered, and says where it comes from, as the item may be another one."""
+    [mark] = marks(with_row(hsn="", category=""))[0].errors
+    assert (mark.name, mark.options) == ("HSN missing", (Option("640620", "Inputs"),))
+    assert mark.why == (
+        "The tool couldn't get this item's HSN from the register. The master has only 640620 "
+        "for this supplier, and it may be for another item."
+    )
+    assert mark.line == "If the bill has 640620, click it. If not, type the one on the bill"
+    assert in_the_docs("HSN missing", mark.why, mark.line)
+
+
 def test_several_in_the_master():
     several = master(("640620", "Inputs"), ("6402", "Capital Goods"))
     [mark] = marks(sheet(invoice(), using=several), using=several)[0].errors
