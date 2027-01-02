@@ -336,7 +336,7 @@ When a row's category is blank because its supplier + HSN isn't in the master, t
 
 **In the review**
 1. **Suggestions**, a button at the top of the inward sheet, lists them all, as in [outward](outward_tool_order.md#suggestions): the supplier, the HSN, the suggested category, and why. Those with the same category for the same reason are together.
-2. They're ticked, and the client can clear any that are wrong.
+2. They're ticked, and the client can clear any that are wrong. But **Inputs** suggested for an HSN starting with 82, 84, 85 or 90 (mostly tools, machines, electrical goods and instruments) starts **unticked**, as it may be Capital Goods, which aren't part of the refund. The client ticks it after checking the bill, or picks Capital Goods in the review.
 3. One button fills the ticked ones on every row of that supplier + HSN in the claim. Before that, the client is reminded that they're saved in the master and used every month.
 4. **Undo** takes it back in one go.
 
