@@ -7,22 +7,31 @@ import { Cell, ErrorLine, Field, sayProblem } from "./parts.js";
 /** A dropdown is a button, which says "Pick one" while it's blank. */
 const isBlank = (box) => (box.matches("button") ? Boolean(box.querySelector(".none")) : !box.value);
 
-/**
- * Nothing is wrong until Add is pressed. If it's refused then, each error is shown below its box.
- * `onAdd` gets the button, sends it, and closes the pop-up if that worked. The children are drawn by a function that
- * gets the problem. `action` is its button, which waits until it's `ready`. `names` are of the boxes that show their own errors. The rest come at the bottom.
- * `counter` is shown beside the title.
- */
-export function AddBox({ title, action = "Add", ready = true, names = [], counter, wide, onAdd, onClose, children }) {
+/** Opens over the screen, with a cross to close it. `counter` is shown beside the title. */
+export function PopUp({ title, counter, wide, onClose, children }) {
   const box = useRef();
-  const [problem, setProblem] = useState(null);
-  const [saving, setSaving] = useState(false);
   useLayoutEffect(() => {
     const before = document.activeElement;
     box.current.showModal();
     [...box.current.querySelectorAll(".f")].find(isBlank)?.focus();
     return () => before?.focus();
   }, []);
+  return html`
+    <dialog ref=${box} class=${wide ? "wide" : null} aria-label=${title} onCancel=${(event) => { event.preventDefault(); onClose(); }}>
+      <div class="bar"><div class="group"><h2>${title}</h2>${counter !== undefined && html`<span role="status">${counter && html`<span class="pill">${counter}</span>`}</span>`}</div><button type="button" class="round" aria-label="Close" onClick=${onClose}><${Icon} name="close" /></button></div>
+      ${children}
+    </dialog>`;
+}
+
+/**
+ * Nothing is wrong until Add is pressed. If it's refused then, each error is shown below its box.
+ * `onAdd` gets the button, sends it, and closes the pop-up if that worked. The children are drawn by a function that
+ * gets the problem. `action` is its button, which waits until it's `ready`. `names` are of the boxes that show their own errors. The rest come at the bottom.
+ * The rest is as for a PopUp.
+ */
+export function AddBox({ title, action = "Add", ready = true, names = [], counter, wide, onAdd, onClose, children }) {
+  const [problem, setProblem] = useState(null);
+  const [saving, setSaving] = useState(false);
   const add = async (event) => {
     event.preventDefault();
     setSaving(true);
@@ -36,14 +45,13 @@ export function AddBox({ title, action = "Add", ready = true, names = [], counte
   };
   const others = problem?.errors.filter((error) => !names.includes(error.field)) ?? [];
   return html`
-    <dialog ref=${box} class=${wide ? "wide" : null} aria-label=${title} onCancel=${(event) => { event.preventDefault(); onClose(); }}>
-      <div class="bar"><div class="group"><h2>${title}</h2>${counter !== undefined && html`<span role="status">${counter && html`<span class="pill">${counter}</span>`}</span>`}</div><button type="button" class="round" aria-label="Close" onClick=${onClose}><${Icon} name="close" /></button></div>
+    <${PopUp} title=${title} counter=${counter} wide=${wide} onClose=${onClose}>
       <form noValidate onSubmit=${add}>
         ${children(problem)}
         ${others.length > 0 && html`<div>${others.map((error) => html`<${ErrorLine} error=${error} />`)}</div>`}
         <div class="bar" style="justify-content: flex-end"><button type="submit" class="b dark" disabled=${saving || !ready}>${action}</button></div>
       </form>
-    </dialog>`;
+    <//>`;
 }
 
 /** What's typed so far. `now()` gives it at once, even before the screen is drawn again. */

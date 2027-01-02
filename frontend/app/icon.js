@@ -12,6 +12,7 @@ const ICONS = {
   next: "M3 8h10M9 4l4 4-4 4",
   back: "M13 8H3M7 4L3 8l4 4",
   down: "M4 6.2l4 4 4-4",
+  open: "M6.2 4l4 4-4 4",
   calendar: "M3 4.5h10v8.7H3zM3 7.4h10M5.7 2.8v2.6M10.3 2.8v2.6",
   left: "M10 4L6 8l4 4",
   right: "M6 4l4 4-4 4",

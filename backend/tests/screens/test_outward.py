@@ -321,10 +321,13 @@ def test_the_3b_check(outward):
     screen = outward
     screen.link("Files").click()
     screen.title("March 2025")
-    shown = screen.page.get_by_label("3B check", exact=True)
-    expect(shown).to_have_count(0)
+    opens = screen.button(re.compile("^3B check"))
+    shown = screen.page.get_by_role("dialog", name="3B check")
+    expect(opens).to_have_count(0)
     made = gstr_3b(**THREE_B, other_itc=(0, 590, 90, 0))
     screen.pick_file("Upload the 3B of March 2025", "3b.pdf", made)
+    expect(opens).to_have_text("1 difference")
+    opens.click()
     expect(shown.get_by_role("button", name=re.compile("^March"))).to_contain_text("1 difference")
     row = shown.get_by_role("row")
     expect(row.filter(has_text="ITC on all other purchases")).to_contain_text("500.00 more in 3B")
@@ -332,6 +335,9 @@ def test_the_3b_check(outward):
     screen.button("ITC on all other purchases 4(A)(5)").click()
     expect(row.filter(has_text="Central Tax")).to_contain_text("590.0090.00500.00 more in 3B")
     expect(row.filter(has_text="State/UT Tax")).to_contain_text("Agrees")
+
+    shown.get_by_role("button", name="Close").click()
+    expect(shown).to_have_count(0)
 
     # It doesn't stop the client, and nothing is filled again
     screen.button("Continue to review").click()
@@ -358,9 +364,8 @@ def test_the_3b_check(outward):
     expect(screen.fold("3B check")).to_contain_text("2 differences")
     screen.unfold("3B check")
     expect(screen.fold("3B check")).to_contain_text("In 1A")
-    expect(row.filter(has_text="ITC reversed under section 17(5)")).to_contain_text(
-        "6.00 more in 3B"
-    )
+    reversed_ = screen.fold("3B check").get_by_role("row").filter(has_text="under section 17(5)")
+    expect(reversed_).to_contain_text("6.00 more in 3B")
     expect(screen.fold("Reversals")).to_contain_text("Filled from 3B")
     screen.unfold("Reversals")
     for name in ("Inward", "Outward", "Good to know"):

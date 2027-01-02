@@ -1,4 +1,5 @@
 // The 3B check: GSTR-3B beside the portal's other files and, on Export, 1A
+import { PopUp } from "../add.js";
 import { html, useState } from "../lib.js";
 import { Icon } from "../parts.js";
 import { count, isZero, writeAmount } from "../write.js";
@@ -6,17 +7,22 @@ import { count, isZero, writeAmount } from "../write.js";
 /** The months that have a 3B and something to compare it with. */
 export const compared = (months) => months.filter((one) => one.sides.length);
 
+const differing = (months) => months.flatMap(({ sides }) => sides.flatMap((side) => side.lines)).filter((one) => !one.agrees).length;
+
 /** How many lines differ, in words. */
 export function Differences({ months }) {
-  const differ = months.flatMap(({ sides }) => sides.flatMap((side) => side.lines)).filter((one) => !one.agrees).length;
+  const differ = differing(months);
   return html`<span class=${differ ? "differs" : "agrees"}>${differ ? count(differ, "difference") : "Agrees"}</span>`;
 }
 
-/** On the Files screen. `months` are as the tool gives them. Nothing shows until a 3B is uploaded. */
+/** On the Files screen: a button with how many differ, which opens the rest. `months` are those compared. */
 export function With3b({ months }) {
-  const shown = compared(months);
-  if (!shown.length) return null;
-  return html`<section class="card check-3b" aria-label="3B check"><h2 data-tip="with-3b">3B check</h2><${Months} months=${shown} /></section>`;
+  const [open, setOpen] = useState(false);
+  const differ = differing(months);
+  const result = differ ? count(differ, "difference") : "Agrees";
+  return html`
+    <button type="button" class="file opener" data-tip="with-3b" aria-label=${`3B check, ${result}`} onClick=${() => setOpen(true)}><span class=${`dot ${differ ? "red" : "green"}`} /><span>${result}</span><${Icon} name="open" size="14" /></button>
+    ${open && html`<${PopUp} title="3B check" wide onClose=${() => setOpen(false)}><div class="check-3b"><${Months} months=${months} /></div><//>`}`;
 }
 
 /** An amount, or a dash if it isn't known. */

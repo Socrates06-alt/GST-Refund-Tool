@@ -3,7 +3,7 @@
 import json
 import re
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from playwright.sync_api import expect
@@ -207,25 +207,10 @@ def test_earlier_claims_and_months(screen):
     screen.pick_file("Upload the 2B of March 2025", "mar.xlsx", month_2b("March"))
     expect(screen.page.get_by_text("2B missing")).to_have_count(0)
 
-    screen.sees("Claim by 20-03-2027")
-    screen.button("Change due date").click()
-    due = screen.page.get_by_label("3B due date of February 2025", exact=True)
-    for typed, error in (
-        ("20-03-2023", "It's more than 2 years since the 3B due date"),
-        ("soon", "Type the 3B due date"),
-    ):
-        due.fill(typed)
-        due.press("Tab")
-        screen.sees(error)
-        expect(screen.button("Continue to review")).to_be_disabled()
-    due.fill("24-03-2025")
-    due.press("Tab")
-    screen.sees("Claim by 24-03-2027")
-    screen.page.get_by_label("Calendar, 3B due date of February 2025").click()
-    screen.page.get_by_label("25 March 2025", exact=True).click()
-    screen.sees("Claim by 25-03-2027")
+    screen.sees("20-03-2027")  # the first of its last days to claim
+    expect(screen.page.get_by_text("3B due date")).to_have_count(0)  # as there's time
     screen.page.reload()  # the address is the claim's own by now
-    screen.sees("Claim by 25-03-2027")
+    screen.sees("20-03-2027")
 
     screen.link("Sample Footwear Exports").click()
     screen.button("Remove February 2025 to April 2025").click()
@@ -1089,6 +1074,34 @@ def test_the_outward_master(screen):
     expect(lines.filter(has_text="Ready")).to_have_count(4)
 
 
+def test_an_extended_due_date(screen):
+    """It's asked for only once the time is over, and stays if it was changed."""
+    screen.add_client()
+    screen.start_claim()
+    old = samples.to_bytes(samples.gstr_2b(period=("April", "2023-24")))
+    screen.pick_file("Upload files", "2b.xlsx", old)
+    screen.title("April 2023")
+    over = "It's more than 2 years since the 3B due date"
+    screen.sees(over)
+    screen.sees("20-05-2025")
+    due = screen.page.get_by_label("3B due date of April 2023", exact=True)
+    for typed, error in (("soon", "Type the 3B due date"), ("21-05-2023", over)):
+        due.fill(typed)
+        due.press("Tab")
+        screen.sees(error)
+        expect(screen.button("Continue to review")).to_be_disabled()
+    late = date.today().replace(day=1) - timedelta(days=300)
+    due.fill(f"{late:%d-%m-%Y}")
+    due.press("Tab")
+    expect(screen.page.get_by_text(over)).to_have_count(0)
+    screen.page.reload()
+    expect(due).to_have_value(f"{late:%d-%m-%Y}")
+    screen.page.get_by_label("Calendar, 3B due date of April 2023").click()
+    other = late.replace(day=25)
+    screen.page.get_by_label(f"{other.day} {other:%B %Y}", exact=True).click()
+    expect(due).to_have_value(f"{other:%d-%m-%Y}")
+
+
 @pytest.mark.parametrize("new_user", [True])
 def test_the_tour(screen):
     """Each button is explained once, on the first visit or the first time it's there."""
@@ -1105,7 +1118,7 @@ def test_the_tour(screen):
     screen.start_claim()
     screen.tours("From and To", "Upload files", "Continue to review")
     screen.pick_file("Upload files", "2b.xlsx", TWO_B)
-    screen.tours("Final 2B", "Change due date")
+    screen.tours("Final 2B")
     screen.page.get_by_label("This is the final 2B").check()
     screen.pick_file("Upload files", "r1.json", GSTR_1)
     screen.button("Continue to review").click()

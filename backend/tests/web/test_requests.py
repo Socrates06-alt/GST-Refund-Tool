@@ -235,8 +235,11 @@ def test_the_last_day_to_claim(browser):
     def change(due_date):
         new = {"month": "042023", "due_date": due_date}
         [month] = browser.ask("PUT", f"{claim}/due-date", json=new)["months"]
+        assert month["due_changed"] is (due_date != "2023-05-20")
         return month["last_day"], month["error"] and month["error"]["name"]
 
+    assert not month["due_changed"]
+    assert change("2023-05-20") == ("2025-05-20", "Time limit over")
     assert change("2023-07-20") == ("2025-07-20", None)
     assert change(None) == (None, "Due date missing")
     browser.ask("PUT", f"{claim}/due-date", 404, json={"month": "052023", "due_date": None})

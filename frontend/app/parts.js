@@ -248,7 +248,7 @@ export function Filter({ label, tip, every, options, picked, onPick }) {
 }
 
 /** A month, as 032025, picked from a calendar. It opens at `start` if there's none yet. */
-function MonthBox({ label, value, start, bad, disabled, onPick }) {
+export function MonthBox({ label, value, start, bad, disabled, onPick }) {
   const button = useRef();
   const [open, setOpen] = useState(false);
   const pick = (month) => {
@@ -259,7 +259,7 @@ function MonthBox({ label, value, start, bad, disabled, onPick }) {
   };
   return html`
     <button type="button" ref=${button} role="combobox" aria-haspopup="dialog" aria-expanded=${open} aria-label=${label} aria-invalid=${Boolean(bad)} disabled=${disabled}
-      class=${`f pick shown${bad ? " bad" : ""}`} style="width: 180px" onClick=${() => setOpen(!open)}>
+      class=${`f pick shown${bad ? " bad" : ""}`} onClick=${() => setOpen(!open)}>
       <span class=${value ? "" : "none"}>${value ? monthName(value) : "Pick one"}</span><${Icon} name="calendar" /></button>
     ${open && html`<${Calendar} by="month" value=${readMonth(value)} start=${readMonth(start)} last=${today()} anchor=${button.current} onPick=${pick} onClose=${() => setOpen(false)} />`}`;
 }

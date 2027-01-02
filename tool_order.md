@@ -165,7 +165,7 @@ The client picks the months, From and To, and uploads each file in its own place
 - The claim is saved once its months are picked or its first file is added. Until it has a month, it's called "New claim".
 - The Claims list shows the next month to claim.
 
-**The time limit:** the screen shows the last day to claim, 2 years from the 3B due date. The due date is the 20th of the next month, and each month's can be changed if it was extended.
+**The time limit:** the screen shows the last day to claim, 2 years from the 3B due date. The due date is taken as the 20th of the next month. If the time is over, that month's **3B due date** is shown to change, as it may have been extended. Once changed, it stays on the screen.
 
 The client also ticks:
 - "This is the final 2B, made after the IMS actions" (from Oct 2024)
@@ -193,7 +193,7 @@ Each error is shown beside its file:
 | 16 | Register | Register uploaded twice | The same file again, which would double its items | Removes one |
 | 17 | Register | Right client not ticked | – | Ticks it, or removes the file |
 
-Shown beside the month's 3B due date:
+Shown below the month's 3B due date:
 
 | # | Error | When | Client does |
 |---|---|---|---|
@@ -773,7 +773,7 @@ A side with an error has no totals yet, but the other side does.
 ## 3B check
 Shows whether the month's GSTR-3B has the same totals. It's on two screens:
 
-1. **New claim:** 3B against the **2B** and **GSTR-1**, as soon as they're uploaded. Each side shows once its file is there.
+1. **New claim:** 3B against the **2B** and **GSTR-1**, as soon as they're uploaded. Each side shows once its file is there. The screen has one button, **4 differences** or **Agrees**, which opens the rest.
 2. **Export:** 3B, the 2B or GSTR-1, and the **finished 1A** side by side, with whatever the client changed, added or left out. The difference is between 3B and 1A. Until no row has an error, 1A has a dash, and the difference is with 2B or GSTR-1.
 
 | Line | In 3B | In 2B | In 1A | Difference |

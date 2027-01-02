@@ -1,12 +1,12 @@
 // Screen 3: New claim. Its months, and a place to upload each file
 import { api, Problem } from "../api.js";
-import { html, useEffect, useRef, useState } from "../lib.js";
-import { Cell, ErrorLine, FileButton, Icon, MonthRange, NoScreen, Remove, Top, sayProblem, useDropped, useLoaded } from "../parts.js";
+import { html, useRef, useState } from "../lib.js";
+import { Cell, ErrorLine, FileButton, Icon, MonthBox, NoScreen, Remove, Top, sayProblem, useDropped, useLoaded } from "../parts.js";
 import { go, places } from "../places.js";
 import { monthName, monthsBetween, readDate, readMonth, writeDate } from "../write.js";
 import { pathOf } from "./claim.js";
 import { Wait } from "../stage.js";
-import { With3b } from "./with-3b.js";
+import { compared, With3b } from "./with-3b.js";
 
 const TWO_B = "GSTR-2B";
 const GSTR_1 = "GSTR-1";
@@ -124,26 +124,23 @@ function Screen({ client, about, next, screen: first }) {
   const own = months.length ? { first: claim.first, last: claim.last } : picked;
   const shown = monthsError?.months ?? own;
   const wanted = months.length || !own.first ? months : monthsBetween(own.first, own.last).map((month) => ({ month }));
+  const with3b = compared(screen?.with_3b ?? []);
+  const asked = screen && (screen.final_2b.shown || screen.registers_are_for_client.shown);
   return html`
-    <div class="page narrow">
+    <div class="page narrow files-page">
       <${Top} title=${claim?.title ?? "New claim"} path=${pathOf(client, about)} here=${months.length ? "Files" : "New claim"} step="Files" links=${places.steps(client, number.current)}>
         ${!locked && html`<${FileButton} tip="upload-files" takes="all" many onFiles=${(files) => upload(files)}>Upload files<//>`}
       <//>
       <main class="stack">
-        <section class="months" aria-label="Months">
-          <div class="group" data-tip="months"><${MonthRange} months=${shown} error=${monthsError} disabled=${busy} onPick=${pickMonth} /></div>
-          <${ErrorLine} error=${monthsError} />
-        </section>
-        <section class=${`card padded${over ? " over" : ""}`} aria-label="Files">
+        <section class=${`files${over ? " over" : ""}`} aria-label="Files">
+          <${ClaimMonths} picked=${shown} months=${months} error=${monthsError} disabled=${busy} onPick=${pickMonth} onChange=${changeDue} />
+          <hr />
           <${List} files=${screen?.files ?? []} months=${wanted} working=${working} busy=${busy} stopped=${locked} upload=${upload} remove=${remove} />
-          ${screen && html`
-            <div class="ticks">
-              <${Tick} id="final_2b" tip="final-2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
-              <${Tick} id="registers_are_for_client" tip="own-register" tick=${screen.registers_are_for_client} text=${`These registers are for ${about.name}`} onTick=${tick} disabled=${busy} />
-            </div>`}
+          ${with3b.length > 0 && html`<hr /><strong>3B check</strong><div class="slot one"><${With3b} months=${with3b} /></div>`}
+          ${asked && html`<hr /><strong>Confirm</strong><div class="ticks">
+            <${Tick} id="final_2b" tip="final-2b" tick=${screen.final_2b} text="This is the final 2B, made after the IMS actions" onTick=${tick} disabled=${busy} />
+            <${Tick} id="registers_are_for_client" tip="own-register" tick=${screen.registers_are_for_client} text=${`These registers are for ${about.name}`} onTick=${tick} disabled=${busy} /></div>`}
         </section>
-        ${screen && html`<${With3b} months=${screen.with_3b} />`}
-        ${months.length > 0 && html`<${ClaimBy} months=${months} disabled=${busy} onChange=${changeDue} />`}
       </main>
       <div class="bar" style="flex-wrap: nowrap"><span class="soft" aria-live="polite">${working.length ? "Reading the files" : ""}</span>
         <button type="button" class="b dark" data-tip="to-review" disabled=${busy || !screen?.ready} onClick=${() => go(places.review(client, number.current))}>Continue to review<${Icon} name="next" /></button></div>
@@ -196,7 +193,6 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
   const ofAnyMonth = (kind) => reading((one) => !known.length && !one.month && !one.insteadOf && one.kind === kind);
   const coming = reading((one) => !one.insteadOf && !one.month && !REGISTERS.includes(one.kind) && (known.length || !one.kind));
   return html`
-    <div class="files">
       ${strays.length > 0 && html`<strong>To correct</strong><div class="slots one">${strays.map((file) => chip(file, [file.kind, file.month && monthName(file.month)].filter(Boolean).join(", ")))}</div>`}
       ${coming.length > 0 && html`<strong>Reading</strong><div class="slots">${coming}</div>`}
       <span class="first" />${Object.entries(OF_MONTH).map(([kind, { optional }]) => html`<span class="head">${kind}${optional && " (optional)"}</span>`)}
@@ -206,8 +202,7 @@ function List({ files, months, working, busy, stopped, upload, remove }) {
         return html`<div class="slot" data-kind=${kind}>${here.length ? here : place({ key: kind, label: `Upload the ${short}`, at: { kind } })}</div>`;
       })}`}
       <hr />
-      ${REGISTERS.map(ofRegister)}
-    </div>`;
+      ${REGISTERS.map(ofRegister)}`;
 }
 
 /** What the file picker shows for a place. */
@@ -219,24 +214,24 @@ const Working = ({ name, step }) => html`
 const Tick = ({ id, tip, tick, text, onTick, disabled }) => tick.shown && html`
   <label class="tick" data-tip=${tip} for=${id}><input id=${id} type="checkbox" checked=${tick.ticked} disabled=${disabled} onChange=${(event) => onTick(id, event.target.checked)} />${text}</label>`;
 
-/** The last day to claim. The due dates open only if one was extended, or if the time is over. */
-function ClaimBy({ months, disabled, onChange }) {
-  const [opened, setOpened] = useState(false);
-  const wrong = months.some((one) => one.error);
+/**
+ * From, To and the last day to claim. A 3B due date is shown only if the time is over, as it may
+ * have been extended, or if it was changed before.
+ */
+function ClaimMonths({ picked, months, error, disabled, onPick, onChange }) {
   const first = months.map((one) => one.last_day).filter(Boolean).sort()[0];
-  useEffect(() => { if (wrong) setOpened(true); }, [wrong]); // stays open once it's corrected
+  const dues = months.filter((one) => one.error || one.due_changed);
+  const box = (name, label, other) => html`<div class="slot" data-kind=${label.split(" ")[0]}><${MonthBox} label=${label} bad=${error} disabled=${disabled} value=${picked[name]} start=${picked[other]} onPick=${(month) => onPick(name, month)} /></div>`;
   return html`
-    <section aria-label="Time limit">
-      <div class="bar">
-        <strong>${first && !wrong ? `Claim by ${writeDate(first)}` : "Time limit"}</strong>
-        ${!opened && html`<button type="button" class="b" data-tip="due-date" disabled=${disabled} onClick=${() => setOpened(true)}>Change due date</button>`}
-      </div>
-      ${opened && months.map(({ month, due_date: due, error }) => html`
-        <div key=${month} class="due">
-          <label for=${`due-${month}`}>3B due date of ${monthName(month)}</label>
-          <${Cell} id=${`due-${month}`} label=${`3B due date of ${monthName(month)}`} calendar="day" start=${readMonth(month)} value=${writeDate(due)} bad=${error} placeholder="dd-mm-yyyy"
-            disabled=${disabled} onSave=${(typed) => onChange(month, readDate(typed))} />
-          <${ErrorLine} error=${error} />
-        </div>`)}
-    </section>`;
+    <span class="first" /><span class="head">From</span><span class="head">To</span><span class="head">${first && "Claim by"}</span>
+    <strong>Months</strong>
+    <div class="pair" data-tip="months">${box("first", "From month", "last")}${box("last", "To month", "first")}</div>
+    ${first ? html`<div class="slot" data-kind="Claim by"><span class="plain">${writeDate(first)}</span></div>` : html`<span class="first" />`}
+    ${error && html`<div class="below"><${ErrorLine} error=${error} /></div>`}
+    ${dues.length > 0 && html`<span class="first" /><span class="head due">3B due date</span>`}
+    ${dues.map(({ month, due_date: due, error: wrong }) => html`
+      <strong key=${month}>${monthName(month)}</strong>
+      <div class="slot one" data-kind="3B due date" data-tip="due-date"><${Cell} id=${`due-${month}`} label=${`3B due date of ${monthName(month)}`} calendar="day" start=${readMonth(month)} value=${writeDate(due)} bad=${wrong} placeholder="dd-mm-yyyy"
+        disabled=${disabled} onSave=${(typed) => onChange(month, readDate(typed))} /></div>
+      ${wrong && html`<div class="below"><${ErrorLine} error=${wrong} /></div>`}`)}`;
 }

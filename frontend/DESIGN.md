@@ -19,7 +19,7 @@ Nunito and Inter are the free fonts that file names in place of Apple's.
 
 ## Spacing
 
-Only 4, 8, 12, 16, 24 and 32px. Cards have 32px inside. Buttons are 36px high with 20px at the sides, and boxes are 40px, or 36px in a table. The form screens are 720px wide.
+Only 4, 8, 12, 16, 24 and 32px. Cards have 32px inside. Buttons are 36px high with 20px at the sides, and boxes are 40px, or 36px in a table. The form screens are 720px wide, and New claim 800px.
 
 ## Corners
 
@@ -56,6 +56,7 @@ No shadows and no colour blends.
 - An error opens beside its name, so the names below stay in reach.
 - What can be done about an error is a small button below it, in line with its text. If it's a value for a cell, the cell has the same values in a dropdown, and can still be typed in. What's for the whole row is at the bottom, below a line.
 - A suggestion for one cell opens right below it: an amber dot, a short question, the value now and the new one, then **Use** in black and **Keep** in white. It never takes the keys, so the client can go on typing.
+- New claim is one grey panel without a border, in four columns: a name, then its ovals, all of one length and 36px high. What's only to read, such as Claim by, has no oval.
 - A file is as small as a button: a tick and its name, with its error below. In New claim each month is one line, with its 2B, GSTR-1 and 3B. An empty place is dashed, and one that's missing is red and says so.
 - What can't be undone asks once, in a list under its bin, which says what goes, in a few words.
 - A button that fills many rows first shows what goes where, and the client can clear any of it. Its own button says how many rows it fills.

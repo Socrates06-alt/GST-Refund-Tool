@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.file_kind import REGISTERS, FileKind
 from app.export.with_3b import MonthCheck, compare_files
-from app.setup.claim_period import last_day_to_claim
+from app.setup.claim_period import last_day_to_claim, usual_due_date
 from app.setup.claims import set_due_date
 from app.setup.upload import (
     check_claim_files,
@@ -47,6 +47,7 @@ class MonthShape(DueDate):
     last_day: date | None  # to claim. None if the due date is blank
     missing: Error | None  # if it has no 2B
     gstr_1_missing: Error | None
+    due_changed: bool  # by the client, as it was extended
     error: Error | None  # in its due date
 
 
@@ -89,6 +90,7 @@ def _screen(session: Session, client: Client, claim: Claim) -> UploadShape:
                 month=month.month,
                 due_date=month.due_date,
                 last_day=month.due_date and last_day_to_claim(month.due_date),
+                due_changed=month.due_date != usual_due_date(month.month),
                 missing=as_error(check.missing.get((FileKind.TWO_B, month.month))),
                 gstr_1_missing=as_error(check.missing.get((FileKind.GSTR_1, month.month))),
                 error=as_error(check.due_dates.get(month.month)),
