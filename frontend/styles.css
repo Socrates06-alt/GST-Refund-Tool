@@ -261,7 +261,9 @@ dialog form { display: grid; gap: 20px; margin-top: 16px; }
 .offers .why > th { height: auto; padding: 16px 16px 4px; border: 0; }
 .offers .why > th > div { display: flex; align-items: center; gap: 8px; }
 .offers .why .pill:first-child { margin-left: calc(22px + 8px); } /* in line with those that have a circle */
-.offers .offer > td:first-child { padding-left: 32px; } /* further in than its group's */
+.offers .offer > td:first-child { padding-inline: 32px 0; } /* further in than its group's, and close to its name */
+.offers .offer > td:first-child .tick { margin-left: 16px; }
+.offers tr:not(.why) > :nth-child(2) { padding-left: 8px; }
 .offers .offer .tick input { width: 16px; height: 16px; margin-top: 2px; background-size: 9px; }
 .offers .offer > th { min-width: 160px; overflow-wrap: break-word; } /* only between words */
 .offers thead th:first-child { width: 1px; padding-left: 16px; }

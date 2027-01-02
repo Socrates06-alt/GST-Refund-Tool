@@ -68,6 +68,13 @@ def test_suggestions_with_several_hsns(screen):
     circle = groups.get_by_role("checkbox").bounding_box()
     headings = [one.bounding_box()["x"] for one in groups.locator(".pill").all()]
     assert set(headings) == {circle["x"] + circle["width"] + 8}
+    small = item.get_by_role("checkbox").bounding_box()
+    name = item.get_by_text("SANDAL C").evaluate("""(cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return range.getBoundingClientRect().x;
+    }""")
+    assert name == small["x"] + small["width"] + 8
     groups.get_by_role("checkbox").check()
     expect(item.get_by_role("checkbox")).to_be_checked()
     expect(several.get_by_role("checkbox")).to_be_disabled()
